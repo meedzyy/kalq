@@ -194,6 +194,32 @@ fn fit_survives_the_last_digit() {
         near(r.params[1], reference.params[1]);
     }
 }
+/// From a start where the curve is flat, the search cannot move. That is not an answer.
+#[test]
+fn a_bad_start_is_not_called_an_answer() {
+    let x: Vec<f64> = (0..14).map(f64::from).collect();
+    let y = [
+        0.663, 0.258, 1.328, -0.118, -0.600, 0.242, 0.153, 0.791, 2.876, 7.206, 8.179, 8.383,
+        9.281, 8.047,
+    ];
+    // Three starts far away: too steep, everything on the flat top, everything on the flat foot.
+    for start in [[69.35, 26.7, 2.44], [10., 0.8, -100.], [10., 0.8, 1000.]] {
+        let r = fit_logistic(&x, &y, start);
+        assert!(r.is_err(), "{start:?} gave {:?}", r.unwrap().params);
+    }
+    // From a sensible start the same data has its answer.
+    let r = fit_logistic(&x, &y, [9., 1., 8.]).unwrap();
+    assert!(
+        r.r2 > 0.97 && (r.params[2] - 8.35).abs() < 0.3,
+        "{:?}",
+        r.params
+    );
+    // An exponential that is zero everywhere but at one point.
+    let x = [0., 1., 2., 3., 4.];
+    let y = x.map(|x: f64| 2. * (0.3 * x).exp());
+    let model = |x: f64, p: &[f64]| p[0] * (p[1] * x).exp();
+    assert!(curve_fit(&x, &y, &[2., -1000.], model, FitOptions::default()).is_err());
+}
 #[test]
 fn fit_iteration_limit() {
     assert!(curve_fit(

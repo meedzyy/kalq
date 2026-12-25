@@ -106,10 +106,11 @@ pub fn curve_fit<F: Fn(f64, &[f64]) -> f64>(
     let mut residual = vec![0.; n];
     let mut candidate = vec![0.; n];
     let mut lambda: f64 = 1e-3;
-    // Set while the search only moves within the rounding of the cost: `Some(true)` when it got
-    // there with a tiny step, which is an answer although no further step can improve it.
-    let mut settled: Option<bool> = None;
+    // The last step changed nothing that counts: it was tiny, or within the rounding of the cost.
+    let mut still = false;
     let y_norm = y.iter().map(|v| v * v).sum::<f64>().sqrt();
+    let y_mean = y.iter().sum::<f64>() / n as f64;
+    let y_spread = y.iter().map(|v| (v - y_mean).powi(2)).sum::<f64>().sqrt();
     let mut cost = x
         .iter()
         .zip(y)
@@ -143,7 +144,15 @@ pub fn curve_fit<F: Fn(f64, &[f64]) -> f64>(
         let gradient = (0..k)
             .map(|j| (0..n).map(|i| jac[(i, j)] * residual[i]).sum::<f64>().abs())
             .fold(0., f64::max);
-        if gradient <= options.tolerance * (1. + cost.sqrt()) {
+        // A small gradient or a tiny step alone proves nothing: where the curve is flat (a bad
+        // start) both are small far from any answer. At a minimum every parameter has an effect
+        // and what is left over points along none of them, whatever the units.
+        let at_minimum = (0..k).all(|j| {
+            let effect = (0..n).map(|i| jac[(i, j)].powi(2)).sum::<f64>().sqrt();
+            let along = (0..n).map(|i| jac[(i, j)] * residual[i]).sum::<f64>().abs();
+            effect > 0. && (along <= 1e-6 * effect * cost.sqrt() || cost.sqrt() <= 1e-8 * y_spread)
+        });
+        if at_minimum && (still || gradient <= options.tolerance * (1. + cost.sqrt())) {
             return fit_result(x, y, p, &model, iteration);
         }
         let delta = jac.qr().solve_lstsq(&rhs);
@@ -156,36 +165,23 @@ pub fn curve_fit<F: Fn(f64, &[f64]) -> f64>(
             .map(|(&x, &y)| (model(x, &trial) - y).powi(2))
             .sum::<f64>();
         let step = (0..k).map(|j| delta[(j, 0)].powi(2)).sum::<f64>().sqrt();
-        let small_step = step <= 1e-7 * (1. + p.iter().map(|p| p * p).sum::<f64>().sqrt());
+        let size = 1. + p.iter().map(|p| p * p).sum::<f64>().sqrt();
         // Each model value carries a rounding error of about its own size times EPSILON; this is
         // what that can change in the sum of squares.
         let rounding = 8. * f64::EPSILON * (cost.sqrt() * y_norm + n as f64 * cost);
+        let within_rounding = (new_cost - cost).abs() <= rounding && step <= 1e-7 * size;
         if new_cost.is_finite() && new_cost < cost {
-            let improvement = cost - new_cost;
-            settled = if improvement <= rounding && small_step {
-                Some(settled.unwrap_or(true))
-            } else {
-                None
-            };
+            still = within_rounding || step <= options.tolerance * size;
             p.copy_from_slice(&trial);
             cost = new_cost;
             lambda = (lambda / 3.).max(1e-15);
-            if step <= options.tolerance * (1. + p.iter().map(|p| p * p).sum::<f64>().sqrt())
-                || improvement <= options.tolerance.powi(2) * (1. + cost)
-            {
-                return fit_result(x, y, p, &model, iteration + 1);
-            }
         } else {
-            let within = new_cost - cost <= rounding;
-            settled = Some(within && settled.unwrap_or(small_step));
+            still = within_rounding;
             lambda *= 10.;
             if !lambda.is_finite() {
                 break;
             }
         }
-    }
-    if settled == Some(true) {
-        return fit_result(x, y, p, &model, options.max_iterations);
     }
     Err(Error::Numerical(
         "Levenberg–Marquardt did not converge".into(),

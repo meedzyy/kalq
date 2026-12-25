@@ -8,6 +8,7 @@
 //! 2. a control: the same path IS readable by an engine without the lock, so the file really
 //!    exists and the spelling really leads to it;
 //! 3. a file inside the project IS readable with the lock.
+//!
 //! A case that this machine cannot set up (no second drive, no admin share, short names off, no
 //! right to make a link) prints a line starting with `NOT RUN:` and the reason; the workflow
 //! shows those lines. It never counts as passed in silence.
