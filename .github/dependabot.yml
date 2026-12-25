@@ -4,9 +4,12 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-    open-pull-requests-limit: 10
+    # Version-update requests are off until the first release. This doesn't change security alerts.
+    open-pull-requests-limit: 0
 
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
+    # Version-update requests are off until the first release. This doesn't change security alerts.
+    open-pull-requests-limit: 0

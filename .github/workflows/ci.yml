@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push cancels a running build, except on main: there it finishes first.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -70,7 +71,9 @@ jobs:
           fi
           echo "KALQ_DUCKDB_EXT_DIR=$fixture" >> "$GITHUB_ENV"
       - run: python -m unittest discover -s scripts -p test_sqlite_staging.py
-      - run: cargo test --workspace --features kalq-engine/bundled
+      # Two tests read the dependency list offline, for every platform, so fetch it all first.
+      - run: cargo fetch --locked
+      - run: cargo test --workspace --features kalq-engine/bundled --no-fail-fast
 
   deny:
     name: cargo-deny
