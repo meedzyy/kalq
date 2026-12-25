@@ -1,0 +1,23 @@
+{
+  "mark": "bar",
+  "title": "Confirmed exoplanet discoveries by year and method",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT disc_year, CASE WHEN discoverymethod IN ('Transit','Radial Velocity','Microlensing','Imaging') THEN discoverymethod ELSE 'Other' END AS method, count(*) AS planets FROM exoplanets WHERE disc_year >= 1995 GROUP BY 1, 2 ORDER BY 1"
+  },
+  "encodings": {
+    "x": {
+      "field": "disc_year"
+    },
+    "y": {
+      "field": "planets"
+    },
+    "color": {
+      "field": "method"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Kepler (2014\u20132016) and TESS (2019\u2013present) transit surges",
+  "source_note": "Source: NASA Exoplanet Archive (pscomppars TAP composite parameters, public domain)."
+}

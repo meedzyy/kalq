@@ -1,0 +1,189 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  MACOSX_DEPLOYMENT_TARGET: "12.0"
+
+jobs:
+  build:
+    name: build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    env:
+      RUSTFLAGS: ${{ matrix.rustflags }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            archive: tar.gz
+          - os: ubuntu-22.04-arm
+            target: aarch64-unknown-linux-gnu
+            archive: tar.gz
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            archive: tar.gz
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            archive: tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
+            ext: ".exe"
+            # Static C runtime: no extra Microsoft package is needed (windows.yml checks the DLL list).
+            rustflags: "-C target-feature=+crt-static"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Build kalq, kalq-mcp, and kalq-studio
+        shell: bash
+        run: cargo build --release --locked --target ${{ matrix.target }} -p kalq-cli -p kalq-mcp -p kalq-server --features kalq-engine/bundled
+
+      - name: Smoke test native binaries; inspect cross-built Mac
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          EXT: ${{ matrix.ext }}
+        run: |
+          set -euo pipefail
+          bin="$PWD/target/$TARGET/release"
+          if [[ "$TARGET" == x86_64-apple-darwin && "$(uname -m)" == arm64 ]] && ! arch -x86_64 /usr/bin/true; then
+            lipo -verify_arch x86_64 "$bin/kalq" "$bin/kalq-mcp" "$bin/kalq-studio"
+          else
+            "$bin/kalq$EXT" --version
+            "$bin/kalq$EXT" --project example-projects/sales eval '=SUM(Sales[Amount])' | grep -w 230
+            "$bin/kalq$EXT" --project example-projects/garden query "SELECT Crop, sum(Kilos) AS Total FROM Harvest GROUP BY Crop ORDER BY Total DESC" | grep -w 120
+            "$bin/kalq-studio$EXT" --project example-projects/sales --port 18765 --no-open > studio.log 2>&1 &
+            studio_pid=$!
+            trap 'kill "$studio_pid"; wait "$studio_pid" || true' EXIT
+            for attempt in {1..30}; do
+              if curl --fail http://127.0.0.1:18765/ -o studio.html; then break; fi
+              sleep 1
+            done
+            test -s studio.html
+          fi
+
+      - name: Package
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          ARCHIVE: ${{ matrix.archive }}
+          EXT: ${{ matrix.ext }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          ext="$EXT"
+          name="kalq-${VERSION}-${TARGET}"
+          mkdir -p "stage/$name" dist
+          cp "target/$TARGET/release/kalq$ext" "stage/$name/kalq$ext"
+          cp "target/$TARGET/release/kalq-mcp$ext" "stage/$name/kalq-mcp$ext"
+          cp "target/$TARGET/release/kalq-studio$ext" "stage/$name/kalq-studio$ext"
+          cp LICENSE NOTICE THIRD-PARTY.md README.md CHANGELOG.md SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md "stage/$name/"
+          python scripts/fetch-sqlite-extension.py --target "$TARGET" --stage "stage/$name"
+          shots=crates/server/tests/e2e/screenshots
+          mkdir -p "stage/$name/$shots" "stage/$name/crates/plugins" "stage/$name/packaging/usb"
+          cp "$shots"/0[1-4]*.png "stage/$name/$shots/"
+          cp crates/plugins/ABI.md "stage/$name/crates/plugins/"
+          cp -R crates/plugins/examples "stage/$name/crates/plugins/"
+          cp packaging/usb/README.md "stage/$name/packaging/usb/"
+          mkdir -p "stage/$name/crates/viz/assets"
+          cp crates/viz/assets/{NOTICE,LICENSE,LICENSE-echarts-gl} "stage/$name/crates/viz/assets/"
+          cp -R docs example-projects "stage/$name/"
+          if [[ "$ARCHIVE" == "zip" ]]; then
+            # Python writes forward slashes and plain files, which the USB assembler requires.
+            (cd stage && python -m zipfile -c "../dist/$name.zip" "$name")
+            mkdir check && python -m zipfile -e "dist/$name.zip" check
+          else
+            tar -C stage -czf "dist/$name.tar.gz" "$name"
+            mkdir check && tar -C check -xzf "dist/$name.tar.gz"
+          fi
+          if [[ "$TARGET" != x86_64-apple-darwin || "$(uname -m)" != arm64 ]] || arch -x86_64 /usr/bin/true; then
+            (cd "check/$name" && "./kalq$EXT" --project example-projects/sales eval '=SUM(Sales[Amount])' | grep -w 230)
+          fi
+          ls -l dist
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: kalq-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: publish release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: kalq-*
+          path: dist
+          merge-multiple: true
+
+      - name: Extract this tag’s changelog entry
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if grep -q 'RELEASE-DATE' CHANGELOG.md; then echo 'Set the release date in CHANGELOG.md' >&2; exit 1; fi
+          awk 'BEGIN { tag = ENVIRON["TAG"]; sub(/^v/, "", tag); heading = "[" tag "]" } /^## / { active = ($2 == heading); next } /^\[/ { active = 0 } active { print }' CHANGELOG.md > release-notes.md
+          grep -q '[^[:space:]]' release-notes.md || {
+            echo "Missing CHANGELOG.md entry for $TAG" >&2
+            exit 1
+          }
+
+      - name: Generate SHA256SUMS
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          archives=(kalq-*.tar.gz kalq-*.zip)
+          test "${#archives[@]}" -eq 5
+          sha256sum "${archives[@]}" > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Generate SBOM (CycloneDX)
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: dist/kalq-sbom.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          files: |
+            dist/kalq-*.tar.gz
+            dist/kalq-*.zip
+            dist/SHA256SUMS
+            dist/kalq-sbom.cdx.json
+          body_path: release-notes.md
+          draft: true # a person opens the downloads, then publishes
+          fail_on_unmatched_files: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

@@ -1,0 +1,20 @@
+{
+  "mark": "bar",
+  "title": "Cumulative CPI-adjusted catastrophe losses by peril (1980\u20132024, $B)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT disaster_type, total_cost_bn FROM cat_by_peril"
+  },
+  "encodings": {
+    "x": {
+      "field": "disaster_type"
+    },
+    "y": {
+      "field": "total_cost_bn"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Tropical cyclones dominate tail severity; severe storms dominate frequency",
+  "source_note": "Source: NOAA NCEI Billion-Dollar Disasters (1980\u20132024) & CAS Meyers\u2013Shi Schedule P Loss Triangles."
+}

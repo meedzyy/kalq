@@ -1,0 +1,23 @@
+{
+  "mark": "scatter",
+  "title": "Annual home price growth vs 30-year mortgage rate (1988\u2013present)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT mortgage_30y, hpi_yoy_pct, regime FROM national_real WHERE hpi_yoy_pct IS NOT NULL"
+  },
+  "encodings": {
+    "x": {
+      "field": "mortgage_30y"
+    },
+    "y": {
+      "field": "hpi_yoy_pct"
+    },
+    "color": {
+      "field": "regime"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Annual change in nominal home prices by mortgage rate",
+  "source_note": "Source: FRED (S&P CoreLogic Case-Shiller, Freddie Mac PMMS, U.S. Census, BLS CPI)."
+}

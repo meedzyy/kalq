@@ -1,0 +1,40 @@
+{
+  "mark": "line",
+  "title": "Growth by region",
+  "subtitle": "Unweighted median among reporting economies in each region.",
+  "source_note": "World Bank WDI (CC BY 4.0); vintage and endpoint coverage: data/SOURCES.md.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT region,year,round(median(growth),2) growth FROM economies WHERE year>=1980 GROUP BY region,year ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "growth"
+    },
+    "facet_col": {
+      "field": "region"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {
+    "xAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    },
+    "yAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    }
+  },
+  "facet_opts": {
+    "columns": 3,
+    "shared_y": true,
+    "shared_x": true
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "mark": "line",
+  "title": "Months supply of new homes vs 30-year mortgage rate (2000\u2013present)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT date, '30Y Mortgage (%)' AS metric, mortgage_30y AS val FROM national_real WHERE year >= 2000 UNION ALL SELECT date, 'New Home Supply (months)' AS metric, months_supply AS val FROM national_real WHERE year >= 2000 AND months_supply IS NOT NULL ORDER BY date"
+  },
+  "encodings": {
+    "x": {
+      "field": "date"
+    },
+    "y": {
+      "field": "val"
+    },
+    "color": {
+      "field": "metric"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Existing resale lock-in pushed buyers into new construction while supply normalized",
+  "source_note": "Source: FRED (S&P CoreLogic Case-Shiller, Freddie Mac PMMS, U.S. Census, BLS CPI)."
+}

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Start here · Kalq</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f6ef;--ink:#152d2a;--muted:#425b55;--paper:#fffef9;--line:#cad9ce;--accent:#006b56;--soft:#d9f3df;--key:#e8b760}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1e1d;--ink:#f0f6ec;--muted:#bed2c9;--paper:#172c29;--line:#38524d;--accent:#80e3bd;--soft:#21473c;--key:#ffd383}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:clamp(1.03rem,1rem + .24vw,1.2rem)/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:48rem;margin:auto;padding:2.4rem clamp(1.1rem,4vw,2.4rem) 5rem}
+header{display:flex;align-items:center;gap:.7rem;color:var(--accent);font-weight:780;letter-spacing:.12em;font-size:.86rem}
+header svg{width:2.25rem;height:2.25rem}
+header:after{content:"";height:1px;flex:1;background:var(--line)}
+h1,h2{line-height:1.12;letter-spacing:-.035em;text-wrap:balance}
+h1{font:normal clamp(2.9rem,8vw,5.25rem)/1.04 Georgia,serif;margin:.65em 0 .3em}
+h1+p{font-size:1.24em;color:var(--muted);margin-top:.6em}
+h2{font-size:clamp(1.55rem,4vw,2rem);border-top:1px solid var(--line);margin:1.65em 0 .7em;padding-top:1em}
+strong,a{color:var(--accent)}
+code{font:.9em/1.6 ui-monospace,monospace;background:var(--soft);border-radius:.28em;padding:.12em .26em}
+pre,ul,section{background:var(--paper);border:1px solid var(--line);padding:1.3em;border-radius:.85rem;margin-block:1.4em}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;border-left:.3rem solid var(--accent)}
+pre code{background:none;padding:0}
+ol{padding:0;list-style:none;counter-reset:steps}
+ol li{position:relative;padding-left:2.75rem;margin:1.15em 0}
+ol li:before{counter-increment:steps;content:counter(steps);position:absolute;left:0;top:.08rem;border-radius:50%;color:var(--accent);background:var(--soft);width:2rem;text-align:center;font-weight:bold;line-height:2rem}
+ul{list-style:none}
+ul li{display:grid;grid-template-columns:4.6em 1fr 2em;align-items:center;gap:.65em;line-height:2.25}
+ul li:before{content:"";grid-column:2;grid-row:1;height:.75rem;border-radius:.1rem;background:var(--accent)}
+ul li:nth-child(2):before{width:50%;opacity:.8}
+ul li:last-child:before{width:41.6667%;opacity:.65}
+ul strong{text-align:right;font-variant-numeric:tabular-nums}
+section h2{margin:0;padding:0;border:0}
+section p:last-child{margin-bottom:0}
+nav{display:flex;flex-wrap:wrap;gap:.65rem;margin:1.5rem 0}
+nav a{padding:.55em 1em;background:var(--soft);font-weight:700;border-radius:2rem;text-decoration:none}
+nav a:hover,nav a:focus{text-decoration:underline}
+:target{outline:3px solid var(--key);scroll-margin-top:1rem}
+@media print{body{background:white;color:black}section,pre,ul{break-inside:avoid}h2{break-after:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header><svg aria-hidden="true" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="5"><path d="M5 3V33M30 3 13 18 30 33"/><circle cx="29" cy="18" r="3" fill="var(--key)" stroke="none"/></svg>KALQ</header>
+<h1>Open your first chart</h1>
+<p>Explore six purchases in a small shop. Check that the drive has the folder for your computer before you start. No account, installation or internet connection is required.</p>
+<p><strong>First, copy the entire Kalq-USB folder</strong> to Documents on your computer. Work from that copy so your changes stay with you. Use only a copy from someone you trust. These copies do not carry a verified developer signature.</p>
+<p>A copy with just one Mac folder can be complete. Follow only the steps for a folder you have. If yours is missing, ask the person who made the copy. This release offers Mac, Linux and Windows downloads. The Windows version is new: when this page was written nobody had opened it by hand on a real Windows computer.</p>
+<nav aria-label="Choose your computer"><a href="#mac">Mac</a><a href="#linux">Linux</a><a href="#windows">Other copies with Windows</a></nav>
+<section id="windows">
+<h2>Only if you have a Windows folder</h2>
+<ol>
+<li>Open <strong>Windows</strong> inside the copied folder.</li>
+<li>Double-click <strong>Start Kalq Studio.bat</strong>. Windows may hide the .bat ending.</li>
+<li>A window with words opens. It says to leave it open, and that closing it stops Kalq. Your web browser then opens Kalq.</li>
+<li>Windows usually shows a blue box called <strong>Windows protected your PC</strong>, because this early copy has no verified developer signature. Click <strong>More info</strong>, then <strong>Run anyway</strong>. On some computers a feature called <strong>Smart App Control</strong> blocks the file and there is no such button: then stop and ask the person who gave you the copy. Do not switch any protection off. Nothing has been installed.</li>
+</ol>
+</section>
+<section id="mac">
+<h2>Mac</h2>
+<ol>
+<li>Choose Apple menu → About This Mac. The build targets macOS 12 or newer. We tested a newer Mac with an Apple chip. We have not tried macOS 12 or Intel Mac. For an M-series chip open <strong>Mac (Apple chip)</strong>. For an Intel processor open <strong>Mac (Intel)</strong>.</li>
+<li>Double-click <strong>Start Kalq Studio.command</strong>. If the file cannot run because it lost permission, ask the person who made the copy to restore it.</li>
+<li>macOS may warn you that it can’t check who made this file. That’s true: this early copy has no verified developer signature. You can stop here. Nothing has been installed. Ask the person who gave you the copy whether the file is theirs, and don’t change a security setting unless you both agree. The warning may name <strong>Start Kalq Studio.command</strong> first and <strong>kalq-studio</strong> second.</li>
+</ol>
+</section>
+<section id="linux">
+<h2>Linux</h2>
+<ol>
+<li>Open <strong>Linux</strong>, right-click empty space and choose <strong>Open in Terminal</strong>.</li>
+<li>On an Intel or AMD computer, first check that <code>kalq-studio</code> is directly inside Linux. If you see only arm64, ask for the Intel or AMD copy. Otherwise paste these lines and press Enter.</li>
+</ol>
+<pre><code>chmod +x kalq kalq-mcp kalq-studio
+./kalq-studio --project ../example-projects/sales</code></pre>
+<p>On ARM64, use these lines instead from the same Linux folder if <strong>arm64</strong> is included.</p>
+<pre><code>chmod +x arm64/kalq arm64/kalq-mcp arm64/kalq-studio
+./arm64/kalq-studio --project ../example-projects/sales</code></pre>
+</section>
+<h2>What you should see</h2>
+<p>Leave the command window open. Studio tries to open a browser page on this computer. If the browser stays closed, copy the entire address starting with <code>http://127.0.0.1</code> from the window into your browser. Keep that address private.</p>
+<ol>
+<li>Click <strong>Sales</strong> in the sidebar to see six purchases.</li>
+<li>Under <strong>Saved charts</strong>, choose <strong>by_product</strong>. Widget leads with 120, followed by Gadget with 60 and Gizmo with 50. Expand <strong>Chart data</strong> below the bars for the exact amounts.</li>
+<li>To finish, press <strong>Ctrl+C</strong> in the command window (Control+C on Mac) and close the browser tab.</li>
+</ol>
+<p>The project is in <code>example-projects/sales</code>. The second example is optional. On Mac, press Command+Space, type Terminal and press Return. Type <code>cd</code> and a space, drag the matching Mac folder from Documents into Terminal and press Return. On other systems, open a terminal in your platform folder. Then paste the command below and press Return. On Windows PowerShell use <code>.\kalq.exe</code> instead of <code>./kalq</code>. On ARM Linux use <code>./arm64/kalq</code>.</p>
+<pre><code>./kalq --project ../example-projects/mathematical-research/golden query "SELECT pi_1e9, max_gap FROM findings"</code></pre>
+<p><strong>Your own data:</strong> this version opens CSV, Excel, JSON and Parquet files. It can’t open SQLite files or other databases. Save the table you need as CSV first.</p>
+<p>Ten research examples include saved results. Five require you to bring your own data. Rebuilding the original studies requires extra data and software. This is a pre-alpha version. Keep your original files safe.</p>
+<p><a href="docs/what-is-kalq.html">What is Kalq?</a> · <a href="docs/guide/how-to.html">Step-by-step guide</a></p>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,16 @@
+target/
+node_modules/
+dist/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.duckdb.wal
+.env*
+bench/data/
+bench/results/raw/
+__pycache__/
+*.pyc
+.venv/
+example-projects/*/data/raw/
+crates/*/.cache/
+Kalq-USB/

@@ -1,0 +1,114 @@
+{
+  "name": "climate-warming",
+  "title": "Global Surface Warming Acceleration (1880\u20132026)",
+  "version": 2,
+  "theme": "auto",
+  "cross_filter": true,
+  "filters": [],
+  "pages": [
+    {
+      "id": "overview",
+      "title": "Acceleration & Coupling",
+      "columns": 12,
+      "tiles": [
+        {
+          "id": "kpi_latest_temp",
+          "kind": "kpi",
+          "x": 0,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "title": "Latest full-year global anomaly",
+          "sql": "SELECT year, anomaly_c AS v FROM annual_global ORDER BY year",
+          "format": {
+            "kind": "number",
+            "decimals": 2,
+            "suffix": " \u00b0C"
+          }
+        },
+        {
+          "id": "kpi_co2",
+          "kind": "kpi",
+          "x": 4,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "title": "Latest Mauna Loa annual CO2",
+          "sql": "SELECT year, co2_ppm AS v FROM annual_coupled ORDER BY year",
+          "format": {
+            "kind": "number",
+            "decimals": 1,
+            "suffix": " ppm"
+          }
+        },
+        {
+          "id": "kpi_arctic",
+          "kind": "kpi",
+          "x": 8,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "title": "Latest Arctic (64N\u201390N) anomaly",
+          "sql": "SELECT year, round(arctic_c, 2) AS v FROM polar_amplification ORDER BY year",
+          "format": {
+            "kind": "number",
+            "decimals": 2,
+            "suffix": " \u00b0C"
+          }
+        },
+        {
+          "id": "t_curve",
+          "kind": "chart",
+          "x": 0,
+          "y": 2,
+          "w": 6,
+          "h": 5,
+          "chart": "global_warming_curve"
+        },
+        {
+          "id": "t_polar",
+          "kind": "chart",
+          "x": 6,
+          "y": 2,
+          "w": 6,
+          "h": 5,
+          "chart": "polar_amplification_lines"
+        },
+        {
+          "id": "t_scatter",
+          "kind": "chart",
+          "x": 0,
+          "y": 7,
+          "w": 6,
+          "h": 5,
+          "chart": "co2_vs_temp_scatter"
+        },
+        {
+          "id": "t_heat",
+          "kind": "chart",
+          "x": 6,
+          "y": 7,
+          "w": 6,
+          "h": 5,
+          "chart": "monthly_heatmap"
+        }
+      ]
+    },
+    {
+      "id": "hemispheres",
+      "title": "Hemispheric Asymmetry",
+      "columns": 12,
+      "tiles": [
+        {
+          "id": "t_hemi",
+          "kind": "chart",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 6,
+          "chart": "hemisphere_gap"
+        }
+      ]
+    }
+  ]
+}

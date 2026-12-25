@@ -1,0 +1,18 @@
+{
+  "note": "Synthetic stand-in with the columns fetch.py writes; not real FRED data.",
+  "files": {
+    "data/raw/yield_credit_monthly.parquet": [
+      "WITH m AS (SELECT range::DATE AS day, row_number() OVER (ORDER BY range) AS i",
+      "  FROM range(DATE '1986-01-01', DATE '2026-01-01', INTERVAL 1 MONTH))",
+      "SELECT strftime(day, '%Y-%m') AS ym,",
+      "  CASE WHEN year(day) IN (1989, 2000, 2006, 2007, 2019, 2022, 2023, 2024) THEN -0.4 ELSE 1.0 + sin(i / 20.0) END AS t10y2y,",
+      "  CASE WHEN year(day) IN (1989, 2000, 2006, 2019, 2022, 2023) THEN -0.6 ELSE 1.5 + sin(i / 20.0) END AS t10y3m,",
+      "  2.0 + 0.5 * sin(i / 15.0) AS baa_spread, 1.0 + 0.3 * sin(i / 15.0) AS aaa_spread,",
+      "  CASE WHEN year(day) < 1990 THEN NULL ELSE 18 + 5 * sin(i / 10.0) END AS vix,",
+      "  3.0 + 2 * sin(i / 40.0) AS fed_funds, 5.0 + sin(i / 30.0) AS unrate,",
+      "  (CASE WHEN year(day) IN (1990, 2001, 2008, 2020) THEN 1 ELSE 0 END)::BIGINT AS usrec,",
+      "  strftime(day, '%Y-%m-01') AS date, year(day)::BIGINT AS year",
+      "FROM m"
+    ]
+  }
+}

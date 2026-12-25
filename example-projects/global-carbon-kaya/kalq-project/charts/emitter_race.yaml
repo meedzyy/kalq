@@ -1,0 +1,23 @@
+{
+  "mark": "bar_race",
+  "title": "Top 12 CO2-emitting nations (1960\u2013present)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT country, year, round(co2, 1) AS co2_mt FROM co2 WHERE is_country AND year >= 1960 AND co2 IS NOT NULL QUALIFY rank() OVER (PARTITION BY year ORDER BY co2 DESC) <= 12"
+  },
+  "encodings": {
+    "x": {
+      "field": "country"
+    },
+    "y": {
+      "field": "co2_mt"
+    },
+    "time": {
+      "field": "year"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Annual territorial fossil CO2 (Mt)",
+  "source_note": "Source: Global Carbon Project via Our World in Data (CC BY 4.0). Territorial & trade-adjusted CO2."
+}

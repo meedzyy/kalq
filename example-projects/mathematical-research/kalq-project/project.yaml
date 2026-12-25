@@ -1,0 +1,15 @@
+name: mathematical-research
+version: 1
+tables:
+- name: primes
+  source:
+    path: data/raw/prime_gaps.parquet
+  format: parquet
+formulas:
+- name: F1_pi
+  table: primes
+  expr: COUNT(primes[p])
+  syntax: excel
+charts:
+- name: showcase
+  spec_path: charts/showcase.yaml

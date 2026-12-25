@@ -1,0 +1,56 @@
+# Draft platform project file (format is provisional, spec section 4.7)
+name: great-earthquake-aftershocks
+title: Great-earthquake aftershock statistics 2000-2026 and the 2025 M8.8 Kamchatka sequence
+version: 0.1.0
+licence: Apache-2.0 (code); data public domain (USGS)
+status: exploratory original analysis, not peer-reviewed
+
+sources:
+  usgs_comcat:
+    kind: http_api
+    url: https://earthquake.usgs.gov/fdsnws/event/1/query
+    params: {format: csv, minmagnitude: 2.5, eventtype: earthquake, starttime: "2000-01-01", endtime: "2026-11-20"}
+    paging: {by: month, row_cap: 20000, split_on_cap: true}
+    cache: kalq-project/data/raw/csv/quakes_*.csv
+    refresh: python fetch.py
+
+tables:
+  - name: quakes_csv
+    source: kalq-project/data/raw/csv/quakes_*.csv
+    format: csv
+    options: {header: true, glob: true, timestamp_format: iso8601}
+  - name: quakes
+    source: kalq-project/data/raw/quakes.parquet
+    format: parquet
+    rows_expected: 707771
+    computed_columns:
+      year: "=YEAR([@time])"
+      region: "=LOOKUP_REGION([@longitude], [@latitude])   # see formulas.md #2"
+      depth_class: '=IFS([@depth] < 70, "shallow", [@depth] <= 300, "intermediate", TRUE, "deep")'
+  - name: regions
+    source: kalq-project/data/regions.csv
+    format: csv
+  - name: seq
+    source: golden/aftershock_sequences.csv
+    format: csv
+  - name: grid5
+    source: golden/grid5_year_counts.csv
+    format: csv
+
+notebooks:
+  - analysis.py          # reference implementation (Python kernel)
+  - formulas.md          # formula + SQL equivalents
+
+dashboards:
+  - name: world-seismicity-animated
+    visual: map_scatter
+    table: grid5
+    encodings: {lon: lon5, lat: lat5, size: n, color: mean_depth, frame: year}
+  - name: great-sequences
+    visual: scatter
+    table: seq
+    encodings: {x: mag, y: omori_p, size: n_m50, color: region, tooltip: [time, b, bath_dm]}
+
+golden:
+  findings: golden/findings.json
+  tolerances: {default_rel: 0.01, b: 0.02, omori_p: 0.02}

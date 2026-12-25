@@ -1,0 +1,20 @@
+{
+  "mark": "bar",
+  "title": "Exoplanet radius distribution showing the 1.7\u20131.9 R\u2295 valley",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT round(floor(pl_rade * 5) / 5.0, 1) AS radius_bin_re, count(*) AS planets FROM small_close_planets GROUP BY 1 ORDER BY 1"
+  },
+  "encodings": {
+    "x": {
+      "field": "radius_bin_re"
+    },
+    "y": {
+      "field": "planets"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "0.2 R\u2295 bins for confirmed worlds with P < 100 days",
+  "source_note": "Source: NASA Exoplanet Archive (pscomppars TAP composite parameters, public domain)."
+}

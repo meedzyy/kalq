@@ -1,0 +1,23 @@
+{
+  "mark": "line",
+  "title": "Global cereal yield, population, and cereal land indexed to 1961 = 100",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT year, 'Cereal Yield (1961=100)' AS metric, yield_idx_1961 AS idx FROM world_borlaug UNION ALL SELECT year, 'World Population (1961=100)' AS metric, pop_idx_1961 AS idx FROM world_borlaug UNION ALL SELECT year, 'Cereal Land Area (1961=100)' AS metric, land_idx_1961 AS idx FROM world_borlaug ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "idx"
+    },
+    "color": {
+      "field": "metric"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Yield growth outpaced world population while physical cereal acreage stayed nearly flat",
+  "source_note": "Source: FAOSTAT & World Bank via Our World in Data (CC BY 4.0). Borlaug counterfactual baseline = 1961 yield."
+}

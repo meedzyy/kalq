@@ -1,0 +1,45 @@
+{
+  "name": "lollipop",
+  "label": "Lollipop",
+  "description": "A lighter bar chart: a thin stem and a dot per category.",
+  "group": "Built-in",
+  "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><path d=\"M3 21h18M6 21V11M12 21V5M18 21v-7\"/><circle cx=\"6\" cy=\"9\" r=\"2.2\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"4\" r=\"2.2\" fill=\"currentColor\"/><circle cx=\"18\" cy=\"12\" r=\"2.2\" fill=\"currentColor\"/></svg>",
+  "slots": [
+    {"id": "category", "label": "Category", "kind": "category", "required": true},
+    {"id": "value", "label": "Value", "kind": "number", "required": true, "aggregate": "sum"}
+  ],
+  "option": {
+    "grid": {"left": 12, "right": 24, "top": 40, "bottom": 16, "containLabel": true},
+    "tooltip": {"trigger": "axis", "axisPointer": {"type": "line", "lineStyle": {"color": "{{theme.axis}}"}}},
+    "xAxis": {
+      "type": "category",
+      "name": "{{slot.category}}", "nameLocation": "middle", "nameGap": 30,
+      "nameTextStyle": {"color": "{{theme.muted}}"},
+      "axisLine": {"lineStyle": {"color": "{{theme.axis}}"}},
+      "axisTick": {"show": false},
+      "axisLabel": {"color": "{{theme.muted}}", "hideOverlap": true}
+    },
+    "yAxis": {
+      "type": "value",
+      "name": "{{slot.value}}",
+      "nameTextStyle": {"color": "{{theme.muted}}", "align": "left"},
+      "splitLine": {"lineStyle": {"color": "{{theme.grid}}", "type": "dashed"}},
+      "axisLabel": {"color": "{{theme.muted}}"}
+    },
+    "series": [
+      {
+        "name": "{{slot.value}}", "type": "bar", "barWidth": 3, "silent": true,
+        "tooltip": {"show": false},
+        "itemStyle": {"color": "{{theme.axis}}", "borderRadius": 2},
+        "encode": {"x": "category", "y": "value"}
+      },
+      {
+        "name": "{{slot.value}}", "type": "scatter", "symbolSize": 15, "z": 3,
+        "itemStyle": {"color": "{{theme.accent}}", "borderColor": "{{theme.surface}}", "borderWidth": 2},
+        "label": {"show": true, "position": "top", "distance": 8, "color": "{{theme.text}}", "fontSize": 11},
+        "emphasis": {"scale": 1.25},
+        "encode": {"x": "category", "y": "value"}
+      }
+    ]
+  }
+}

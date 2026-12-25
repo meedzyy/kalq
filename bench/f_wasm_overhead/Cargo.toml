@@ -1,0 +1,15 @@
+[package]
+name = "f_wasm_overhead"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Track F: wasmtime call overhead and vectorised-UDF throughput vs native Rust"
+
+[dependencies]
+wasmtime = { version = "51", default-features = false, features = ["cranelift", "wat", "runtime"] }
+
+[profile.release]
+opt-level = 3
+
+# standalone: not part of the repo workspace
+[workspace]

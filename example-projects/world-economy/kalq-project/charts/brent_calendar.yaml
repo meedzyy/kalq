@@ -1,0 +1,21 @@
+{
+  "mark": "calendar",
+  "title": "Brent daily price calendar (USD/barrel)",
+  "subtitle": "Most recent daily calendar year not after the GDP ranking year. Reported trading days only; no imputation.",
+  "source_note": "FRED; US EIA / Federal Reserve Board, public domain. Only reported trading days; no imputation.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT iso3,year,date,round(value,2) value FROM fred WHERE series='DCOILBRENTEU' AND year=(SELECT max(year) FROM fred WHERE series='DCOILBRENTEU' AND year<=(SELECT max(rank_year) FROM dim_country))"
+  },
+  "encodings": {
+    "x": {
+      "field": "date"
+    },
+    "y": {
+      "field": "value"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {}
+}

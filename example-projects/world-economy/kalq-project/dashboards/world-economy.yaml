@@ -1,0 +1,996 @@
+name: world-economy
+title: Economic analysis of the world
+version: 2
+theme: auto
+filters:
+- id: country
+  field: country
+  label: Country
+  kind: list
+  source: SELECT country FROM dim_country WHERE NOT is_aggregate ORDER BY country
+  default: []
+  scope:
+  - overview_gdp_pc_map
+  - overview_gdp_ranking
+  - overview_gdp_share
+  - growth_gdp_growth
+  - growth_real_index
+  - growth_investment
+  - growth_productivity
+  - growth_rd
+  - growth_growth_ridges
+  - growth_convergence
+  - growth_growth_facets
+  - prices_inflation
+  - prices_inflation_heatmap
+  - prices_rates
+  - prices_inflation_rate_scatter
+  - prices_brent_calendar
+  - prices_yield_calendar
+  - prices_yields
+  - prices_us_cpi
+  - prices_policy_paths
+  - trade_trade
+  - trade_current_account
+  - trade_fdi
+  - trade_reserves
+  - trade_trade_balance
+  - trade_fx
+  - fiscal_debt
+  - fiscal_debt_change
+  - fiscal_interest
+  - fiscal_revenue
+  - fiscal_expense
+  - fiscal_debt_growth
+  - people_unemployment
+  - people_participation
+  - people_female_participation
+  - people_ageing
+  - people_fertility
+  - people_life
+  - people_population_tree
+  - people_life_slope
+  - climate_renewables
+  - climate_energy
+  - climate_co2
+  - climate_carbon_intensity
+  - climate_electricity
+  - climate_renewables_polar
+  - indicator_table
+- id: region
+  field: region
+  label: Region
+  kind: list
+  source: SELECT DISTINCT region FROM dim_country WHERE NOT is_aggregate ORDER BY 1
+  default: []
+  scope:
+  - overview_gdp_pc_map
+  - overview_gdp_ranking
+  - overview_gdp_share
+  - growth_gdp_growth
+  - growth_real_index
+  - growth_investment
+  - growth_productivity
+  - growth_rd
+  - growth_growth_ridges
+  - growth_convergence
+  - growth_growth_facets
+  - prices_inflation
+  - prices_inflation_heatmap
+  - prices_rates
+  - prices_inflation_rate_scatter
+  - prices_brent_calendar
+  - prices_yield_calendar
+  - prices_yields
+  - prices_us_cpi
+  - prices_policy_paths
+  - trade_trade
+  - trade_current_account
+  - trade_fdi
+  - trade_reserves
+  - trade_trade_balance
+  - trade_fx
+  - fiscal_debt
+  - fiscal_debt_change
+  - fiscal_interest
+  - fiscal_revenue
+  - fiscal_expense
+  - fiscal_debt_growth
+  - people_unemployment
+  - people_participation
+  - people_female_participation
+  - people_ageing
+  - people_fertility
+  - people_life
+  - people_population_tree
+  - people_life_slope
+  - climate_renewables
+  - climate_energy
+  - climate_co2
+  - climate_carbon_intensity
+  - climate_electricity
+  - climate_renewables_polar
+  - indicator_table
+- id: year
+  field: year
+  label: Year
+  kind: range
+  source: null
+  default: []
+  scope: all
+- id: deep_country
+  field: country
+  label: Deep Dive country
+  kind: single
+  source: SELECT country FROM dim_country WHERE NOT is_aggregate ORDER BY country
+  default: []
+  scope:
+  - country_country_gdp
+  - country_country_growth
+  - country_country_prices
+  - country_country_trade
+  - country_country_debt
+  - country_country_people
+  - country_country_energy
+  - country_country_income
+- id: indicator
+  field: indicator
+  label: WDI indicator
+  kind: single
+  source: SELECT DISTINCT indicator FROM wdi ORDER BY 1
+  default:
+  - GDP (current US$)
+  scope:
+  - indicator_table
+cross_filter: true
+pages:
+- id: overview
+  title: Overview
+  columns: 12
+  tiles:
+  - id: world_gdp
+    kind: kpi
+    x: 0
+    y: 0
+    w: 3
+    h: 2
+    title: World GDP
+    sql: SELECT year,round(gdp_usd/1e12,2) v FROM panel WHERE iso3='WLD' AND gdp_usd IS NOT NULL ORDER BY year
+    chart: null
+    spec: null
+    markdown: null
+    filter: null
+    format:
+      decimals: 2
+      kind: number
+      suffix: ' tn USD'
+  - id: top20_share
+    kind: kpi
+    x: 3
+    y: 0
+    w: 3
+    h: 2
+    title: Top 20 share of world GDP
+    sql: SELECT year,round(sum(world_share),2) v FROM gdp_shares WHERE top20 GROUP BY year ORDER BY year
+    chart: null
+    spec: null
+    markdown: null
+    filter: null
+    format:
+      decimals: 2
+      kind: number
+      suffix: '%'
+  - id: median_growth
+    kind: kpi
+    x: 6
+    y: 0
+    w: 3
+    h: 2
+    title: Median country growth
+    sql: SELECT year,round(median(growth),2) v FROM economies GROUP BY year HAVING count(growth)>=100 ORDER BY year
+    chart: null
+    spec: null
+    markdown: null
+    filter: null
+    format:
+      decimals: 2
+      kind: number
+      suffix: '%'
+  - id: median_inflation
+    kind: kpi
+    x: 9
+    y: 0
+    w: 3
+    h: 2
+    title: Median country inflation
+    sql: SELECT year,round(median(inflation),2) v FROM economies GROUP BY year HAVING count(inflation)>=100 ORDER BY year
+    chart: null
+    spec: null
+    markdown: null
+    filter: null
+    format:
+      decimals: 2
+      kind: number
+      suffix: '%'
+  - id: overview_gdp_pc_map
+    kind: map
+    x: 0
+    y: 2
+    w: 6
+    h: 5
+    title: GDP per person (current USD)
+    sql: null
+    chart: gdp_pc_map
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: overview_gdp_ranking
+    kind: chart
+    x: 6
+    y: 2
+    w: 6
+    h: 5
+    title: Largest economies in the ranking year
+    sql: null
+    chart: gdp_ranking
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: overview_gdp_share
+    kind: chart
+    x: 0
+    y: 7
+    w: 6
+    h: 5
+    title: Share of world nominal GDP (%)
+    sql: null
+    chart: gdp_share
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: overview_gfc_covid
+    kind: chart
+    x: 6
+    y: 7
+    w: 6
+    h: 5
+    title: World output through two shocks
+    sql: null
+    chart: gfc_covid
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: source_status
+    kind: text
+    x: 0
+    y: 12
+    w: 12
+    h: 2
+    title: null
+    sql: null
+    chart: null
+    spec: null
+    markdown: '**Coverage:** World KPIs use WLD or all reporting economies; regional aggregates are not summed with countries. Median KPIs are unweighted. IMF forecasts through 2030 use the latest-actual-year fallback documented in data/SOURCES.md.'
+    filter: null
+    format: {}
+- id: growth
+  title: Growth & Productivity
+  columns: 12
+  tiles:
+  - id: growth_gdp_growth
+    kind: chart
+    x: 0
+    y: 0
+    w: 6
+    h: 5
+    title: Growth across the top 20
+    sql: null
+    chart: gdp_growth
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: growth_real_index
+    kind: chart
+    x: 6
+    y: 0
+    w: 6
+    h: 5
+    title: 'Real output: 2015 = 100'
+    sql: null
+    chart: real_index
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: growth_investment
+    kind: chart
+    x: 0
+    y: 5
+    w: 6
+    h: 5
+    title: Fixed investment (% GDP)
+    sql: null
+    chart: investment
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: growth_productivity
+    kind: chart
+    x: 6
+    y: 5
+    w: 6
+    h: 5
+    title: Output per worker (constant PPP dollars)
+    sql: null
+    chart: productivity
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: growth_rd
+    kind: chart
+    x: 0
+    y: 10
+    w: 6
+    h: 5
+    title: Research and development (% GDP)
+    sql: null
+    chart: rd
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: growth_growth_ridges
+    kind: chart
+    x: 6
+    y: 10
+    w: 6
+    h: 5
+    title: Growth distributions through the decades
+    sql: null
+    chart: growth_ridges
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: growth_convergence
+    kind: chart
+    x: 0
+    y: 15
+    w: 6
+    h: 5
+    title: Real PPP income relative to the United States (%)
+    sql: null
+    chart: convergence
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: growth_growth_facets
+    kind: chart
+    x: 6
+    y: 15
+    w: 6
+    h: 5
+    title: Growth by region
+    sql: null
+    chart: growth_facets
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+- id: prices
+  title: Prices & Rates
+  columns: 12
+  tiles:
+  - id: prices_inflation
+    kind: chart
+    x: 0
+    y: 0
+    w: 6
+    h: 5
+    title: Inflation histories (%)
+    sql: null
+    chart: inflation
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: prices_inflation_heatmap
+    kind: chart
+    x: 6
+    y: 0
+    w: 6
+    h: 5
+    title: Inflation across countries and time
+    sql: null
+    chart: inflation_heatmap
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: prices_rates
+    kind: chart
+    x: 0
+    y: 5
+    w: 6
+    h: 5
+    title: Policy rates and interbank proxies (%)
+    sql: null
+    chart: rates
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: prices_inflation_rate_scatter
+    kind: chart
+    x: 6
+    y: 5
+    w: 6
+    h: 5
+    title: Inflation versus the rate environment
+    sql: null
+    chart: inflation_rate_scatter
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: prices_brent_calendar
+    kind: chart
+    x: 0
+    y: 10
+    w: 6
+    h: 5
+    title: Brent daily price calendar (USD/barrel)
+    sql: null
+    chart: brent_calendar
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: prices_yield_calendar
+    kind: chart
+    x: 6
+    y: 10
+    w: 6
+    h: 5
+    title: US 10-year Treasury yield calendar (%)
+    sql: null
+    chart: yield_calendar
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: prices_yields
+    kind: chart
+    x: 0
+    y: 15
+    w: 6
+    h: 5
+    title: Ten-year sovereign bond yields
+    sql: null
+    chart: yields
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: prices_us_cpi
+    kind: chart
+    x: 6
+    y: 15
+    w: 6
+    h: 5
+    title: 'US consumer prices: 1982–84 = 100'
+    sql: null
+    chart: us_cpi
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: prices_policy_paths
+    kind: chart
+    x: 0
+    y: 20
+    w: 6
+    h: 5
+    title: Central bank rates across major economies
+    sql: null
+    chart: policy_paths
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: indicator_table
+    kind: table
+    x: 0
+    y: 25
+    w: 12
+    h: 4
+    title: WDI indicator explorer
+    sql: SELECT iso3,country,indicator,year,round(value,2) value FROM wdi
+    chart: null
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+- id: trade
+  title: Trade & External
+  columns: 12
+  tiles:
+  - id: trade_trade
+    kind: chart
+    x: 0
+    y: 0
+    w: 6
+    h: 5
+    title: Trade openness (% GDP)
+    sql: null
+    chart: trade
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: trade_current_account
+    kind: chart
+    x: 6
+    y: 0
+    w: 6
+    h: 5
+    title: Current account (% GDP)
+    sql: null
+    chart: current_account
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: trade_fdi
+    kind: chart
+    x: 0
+    y: 5
+    w: 6
+    h: 5
+    title: Net FDI inflows (% GDP)
+    sql: null
+    chart: fdi
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: trade_reserves
+    kind: chart
+    x: 6
+    y: 5
+    w: 6
+    h: 5
+    title: Reserves (months of imports)
+    sql: null
+    chart: reserves
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: trade_trade_balance
+    kind: chart
+    x: 0
+    y: 10
+    w: 6
+    h: 5
+    title: Exports and imports in the ranking year
+    sql: null
+    chart: trade_balance
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: trade_fx
+    kind: chart
+    x: 6
+    y: 10
+    w: 6
+    h: 5
+    title: Major exchange rates, first 2000 observation = 100
+    sql: null
+    chart: fx
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+- id: fiscal
+  title: Fiscal & Debt
+  columns: 12
+  tiles:
+  - id: fiscal_debt
+    kind: chart
+    x: 0
+    y: 0
+    w: 6
+    h: 5
+    title: Central government debt (% GDP)
+    sql: null
+    chart: debt
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: fiscal_debt_change
+    kind: chart
+    x: 6
+    y: 0
+    w: 6
+    h: 5
+    title: Annual change in debt (percentage points)
+    sql: null
+    chart: debt_change
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: fiscal_interest
+    kind: chart
+    x: 0
+    y: 5
+    w: 6
+    h: 5
+    title: Interest payments (% government revenue)
+    sql: null
+    chart: interest
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: fiscal_revenue
+    kind: chart
+    x: 6
+    y: 5
+    w: 6
+    h: 5
+    title: Government revenue excluding grants (% GDP)
+    sql: null
+    chart: revenue
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: fiscal_expense
+    kind: chart
+    x: 0
+    y: 10
+    w: 6
+    h: 5
+    title: Government expense (% GDP)
+    sql: null
+    chart: expense
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: fiscal_debt_growth
+    kind: chart
+    x: 6
+    y: 10
+    w: 6
+    h: 5
+    title: 'Debt and growth: association, not causation'
+    sql: null
+    chart: debt_growth
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+- id: people
+  title: Labour & People
+  columns: 12
+  tiles:
+  - id: people_unemployment
+    kind: chart
+    x: 0
+    y: 0
+    w: 6
+    h: 5
+    title: Unemployment (% labour force)
+    sql: null
+    chart: unemployment
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: people_participation
+    kind: chart
+    x: 6
+    y: 0
+    w: 6
+    h: 5
+    title: Labour force participation (%)
+    sql: null
+    chart: participation
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: people_female_participation
+    kind: chart
+    x: 0
+    y: 5
+    w: 6
+    h: 5
+    title: Female labour force participation (%)
+    sql: null
+    chart: female_participation
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: people_ageing
+    kind: chart
+    x: 6
+    y: 5
+    w: 6
+    h: 5
+    title: Population aged 65 and over (%)
+    sql: null
+    chart: ageing
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: people_fertility
+    kind: chart
+    x: 0
+    y: 10
+    w: 6
+    h: 5
+    title: Fertility (births per woman)
+    sql: null
+    chart: fertility
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: people_life
+    kind: chart
+    x: 6
+    y: 10
+    w: 6
+    h: 5
+    title: Life expectancy at birth (years)
+    sql: null
+    chart: life
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: people_population_tree
+    kind: chart
+    x: 0
+    y: 15
+    w: 6
+    h: 5
+    title: Population of the top 20 economies
+    sql: null
+    chart: population_tree
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: people_life_slope
+    kind: chart
+    x: 6
+    y: 15
+    w: 6
+    h: 5
+    title: Longevity before and after the pandemic
+    sql: null
+    chart: life_slope
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+- id: climate
+  title: Energy & Climate
+  columns: 12
+  tiles:
+  - id: climate_renewables
+    kind: chart
+    x: 0
+    y: 0
+    w: 6
+    h: 5
+    title: Renewables (% final energy consumption)
+    sql: null
+    chart: renewables
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: climate_energy
+    kind: chart
+    x: 6
+    y: 0
+    w: 6
+    h: 5
+    title: Energy use (kg oil equivalent per person)
+    sql: null
+    chart: energy
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: climate_co2
+    kind: chart
+    x: 0
+    y: 5
+    w: 6
+    h: 5
+    title: CO₂ emissions (tonnes per person)
+    sql: null
+    chart: co2
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: climate_carbon_intensity
+    kind: chart
+    x: 6
+    y: 5
+    w: 6
+    h: 5
+    title: CO₂ kg per constant GDP dollar
+    sql: null
+    chart: carbon_intensity
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: climate_electricity
+    kind: chart
+    x: 0
+    y: 10
+    w: 6
+    h: 5
+    title: Access to electricity (% population)
+    sql: null
+    chart: electricity
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: climate_renewables_polar
+    kind: chart
+    x: 6
+    y: 10
+    w: 6
+    h: 5
+    title: Renewables around the top 20
+    sql: null
+    chart: renewables_polar
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+- id: country
+  title: Country Deep Dive
+  columns: 12
+  tiles:
+  - id: country_country_gdp
+    kind: chart
+    x: 0
+    y: 0
+    w: 6
+    h: 5
+    title: Nominal GDP (USD billion)
+    sql: null
+    chart: country_gdp
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: country_country_growth
+    kind: chart
+    x: 6
+    y: 0
+    w: 6
+    h: 5
+    title: Real GDP growth (%)
+    sql: null
+    chart: country_growth
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: country_country_prices
+    kind: chart
+    x: 0
+    y: 5
+    w: 6
+    h: 5
+    title: Inflation (%)
+    sql: null
+    chart: country_prices
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: country_country_trade
+    kind: chart
+    x: 6
+    y: 5
+    w: 6
+    h: 5
+    title: Trade openness (% GDP)
+    sql: null
+    chart: country_trade
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: country_country_debt
+    kind: chart
+    x: 0
+    y: 10
+    w: 6
+    h: 5
+    title: Central government debt (% GDP)
+    sql: null
+    chart: country_debt
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: country_country_people
+    kind: chart
+    x: 6
+    y: 10
+    w: 6
+    h: 5
+    title: Life expectancy (years)
+    sql: null
+    chart: country_people
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: country_country_energy
+    kind: chart
+    x: 0
+    y: 15
+    w: 6
+    h: 5
+    title: Renewables (% final energy)
+    sql: null
+    chart: country_energy
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: country_country_income
+    kind: chart
+    x: 6
+    y: 15
+    w: 6
+    h: 5
+    title: Real PPP GDP per person
+    sql: null
+    chart: country_income
+    spec: null
+    markdown: null
+    filter: null
+    format: {}
+  - id: country_slicer
+    kind: slicer
+    x: 0
+    y: 20
+    w: 12
+    h: 1
+    title: null
+    sql: null
+    chart: null
+    spec: null
+    markdown: null
+    filter: deep_country
+    format: {}

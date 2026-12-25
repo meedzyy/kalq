@@ -1,0 +1,23 @@
+{
+  "mark": "area",
+  "title": "Northern vs Southern Hemisphere warming asymmetry (1950\u2013present)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT year, series, round(avg(anomaly_c), 3) AS anomaly_c FROM gistemp_monthly WHERE series IN ('Northern Hemisphere','Southern Hemisphere') AND year >= 1950 GROUP BY year, series ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "anomaly_c"
+    },
+    "color": {
+      "field": "series"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Land-heavy Northern Hemisphere warms substantially faster than ocean-dominated Southern Hemisphere",
+  "source_note": "Source: NASA GISTEMP v4 & NOAA GML Mauna Loa CO2 (public domain). Baseline: 1951\u20131980 mean."
+}

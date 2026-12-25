@@ -1,0 +1,383 @@
+region,year,mc,n_used,b,b_se
+Alaska-Aleutians,2000,4.7,80,0.8042,0.065
+Alaska-Aleutians,2001,4.7,89,0.8775,0.0895
+Alaska-Aleutians,2002,4.7,121,1.0375,0.1052
+Alaska-Aleutians,2003,4.7,128,1.0107,0.1067
+Alaska-Aleutians,2004,4.7,60,1.2064,0.1794
+Alaska-Aleutians,2005,4.7,85,1.1069,0.1217
+Alaska-Aleutians,2006,4.7,129,1.0868,0.0975
+Alaska-Aleutians,2007,4.7,159,0.9597,0.0762
+Alaska-Aleutians,2008,4.7,138,0.9277,0.0739
+Alaska-Aleutians,2009,4.7,100,0.936,0.0869
+Alaska-Aleutians,2010,4.7,160,0.9746,0.0728
+Alaska-Aleutians,2011,4.7,99,0.9177,0.0906
+Alaska-Aleutians,2012,4.7,116,1.0035,0.0994
+Alaska-Aleutians,2013,4.7,139,0.9856,0.0861
+Alaska-Aleutians,2014,4.7,136,1.0236,0.0964
+Alaska-Aleutians,2015,4.7,131,0.9273,0.0757
+Alaska-Aleutians,2016,4.7,91,0.9202,0.0895
+Alaska-Aleutians,2017,4.7,151,0.9665,0.0803
+Alaska-Aleutians,2018,4.7,114,0.9614,0.1015
+Alaska-Aleutians,2019,4.7,88,0.9014,0.0866
+Alaska-Aleutians,2020,4.7,154,0.9137,0.0745
+Alaska-Aleutians,2021,4.7,97,0.8554,0.0912
+Alaska-Aleutians,2022,4.7,96,1.0857,0.1203
+Alaska-Aleutians,2023,4.7,77,1.0946,0.1357
+Alaska-Aleutians,2024,4.7,87,0.8368,0.0734
+Alaska-Aleutians,2025,4.7,105,0.8761,0.0786
+Alaska-Aleutians,2026,4.7,104,0.9143,0.0751
+Andes North,2000,4.7,54,1.0612,0.1382
+Andes North,2001,4.7,221,1.0304,0.0748
+Andes North,2002,4.7,74,1.1947,0.1399
+Andes North,2004,4.7,52,0.9569,0.1247
+Andes North,2005,4.7,109,0.9383,0.0932
+Andes North,2006,4.7,67,1.117,0.1373
+Andes North,2007,4.7,163,0.9395,0.0761
+Andes North,2008,4.7,65,1.2038,0.1427
+Andes North,2009,4.7,79,1.0772,0.1163
+Andes North,2010,4.7,85,1.0212,0.1114
+Andes North,2011,4.7,85,1.3208,0.1822
+Andes North,2012,4.7,78,1.107,0.1496
+Andes North,2013,4.7,72,1.1668,0.1858
+Andes North,2014,4.7,89,1.1555,0.1286
+Andes North,2015,4.7,85,1.1306,0.1681
+Andes North,2016,4.7,124,1.0437,0.1168
+Andes North,2017,4.7,93,1.1204,0.113
+Andes North,2018,4.7,74,1.2554,0.1851
+Andes North,2019,4.7,99,0.9316,0.1145
+Andes North,2020,4.7,83,1.276,0.1205
+Andes North,2021,4.7,100,1.2811,0.1509
+Andes North,2022,4.7,100,1.0053,0.1006
+Andes North,2023,4.7,82,1.1378,0.1161
+Andes North,2024,4.7,83,1.0776,0.133
+Andes North,2025,4.7,92,1.1717,0.117
+Andes North,2026,4.7,86,1.2166,0.1636
+Caribbean,2010,4.7,62,1.0123,0.1267
+Chile-Argentina,2000,4.7,75,1.0259,0.1521
+Chile-Argentina,2001,4.7,119,1.1472,0.1133
+Chile-Argentina,2002,4.7,111,1.141,0.1259
+Chile-Argentina,2003,4.7,84,1.0423,0.1033
+Chile-Argentina,2004,4.7,105,0.9967,0.0999
+Chile-Argentina,2005,4.7,108,1.1302,0.1373
+Chile-Argentina,2006,4.7,149,0.9095,0.0729
+Chile-Argentina,2007,4.7,227,1.035,0.0728
+Chile-Argentina,2008,4.7,127,1.203,0.1121
+Chile-Argentina,2009,4.7,118,1.1594,0.0957
+Chile-Argentina,2010,4.7,888,1.1114,0.0367
+Chile-Argentina,2011,4.7,262,1.0634,0.0702
+Chile-Argentina,2012,4.7,153,1.2181,0.1181
+Chile-Argentina,2013,4.7,146,1.4185,0.1372
+Chile-Argentina,2014,4.7,300,0.9608,0.0562
+Chile-Argentina,2015,4.7,356,0.9291,0.0532
+Chile-Argentina,2016,4.7,182,1.1472,0.0919
+Chile-Argentina,2017,4.7,173,1.0787,0.0831
+Chile-Argentina,2018,4.7,116,1.3051,0.1343
+Chile-Argentina,2019,4.7,142,1.056,0.0904
+Chile-Argentina,2020,4.7,144,0.9504,0.08
+Chile-Argentina,2021,4.7,111,1.1198,0.1065
+Chile-Argentina,2022,4.7,113,1.0657,0.0992
+Chile-Argentina,2023,4.7,106,0.8355,0.0795
+Chile-Argentina,2024,4.7,126,1.1768,0.1071
+Chile-Argentina,2025,4.7,112,1.2191,0.1127
+Chile-Argentina,2026,4.7,102,1.4018,0.159
+Himalaya-Myanmar-China,2000,4.7,96,1.1454,0.1257
+Himalaya-Myanmar-China,2001,4.7,165,1.2808,0.1274
+Himalaya-Myanmar-China,2002,4.7,103,1.1695,0.1392
+Himalaya-Myanmar-China,2003,4.7,122,1.1933,0.1122
+Himalaya-Myanmar-China,2004,4.7,137,1.3091,0.117
+Himalaya-Myanmar-China,2005,4.7,246,1.3288,0.0951
+Himalaya-Myanmar-China,2006,4.7,122,1.4883,0.1335
+Himalaya-Myanmar-China,2007,4.7,143,1.4426,0.1253
+Himalaya-Myanmar-China,2008,4.7,382,1.2399,0.0724
+Himalaya-Myanmar-China,2009,4.7,165,1.153,0.0824
+Himalaya-Myanmar-China,2010,4.7,143,1.261,0.0998
+Himalaya-Myanmar-China,2011,4.7,151,1.348,0.1426
+Himalaya-Myanmar-China,2012,4.7,139,1.2434,0.1099
+Himalaya-Myanmar-China,2013,4.7,173,1.1621,0.094
+Himalaya-Myanmar-China,2014,4.7,111,1.1977,0.1206
+Himalaya-Myanmar-China,2015,4.7,196,1.1142,0.1027
+Himalaya-Myanmar-China,2016,4.7,137,1.1301,0.1128
+Himalaya-Myanmar-China,2017,4.7,124,1.3808,0.1376
+Himalaya-Myanmar-China,2018,4.7,109,1.3821,0.1222
+Himalaya-Myanmar-China,2019,4.7,124,1.5343,0.1326
+Himalaya-Myanmar-China,2020,4.7,143,1.3313,0.1017
+Himalaya-Myanmar-China,2021,4.7,148,1.2082,0.1012
+Himalaya-Myanmar-China,2022,4.7,133,1.1472,0.0927
+Himalaya-Myanmar-China,2023,4.7,123,1.1575,0.1036
+Himalaya-Myanmar-China,2024,4.7,130,1.2574,0.1112
+Himalaya-Myanmar-China,2025,4.7,147,1.1309,0.1024
+Himalaya-Myanmar-China,2026,4.7,172,1.137,0.0751
+Indonesia,2000,4.7,585,1.1457,0.0525
+Indonesia,2001,4.7,485,1.134,0.0544
+Indonesia,2002,4.7,494,1.2039,0.0582
+Indonesia,2003,4.7,514,1.2225,0.0573
+Indonesia,2004,4.7,729,1.115,0.0465
+Indonesia,2005,4.7,1333,1.3841,0.0442
+Indonesia,2006,4.7,830,1.2269,0.0448
+Indonesia,2007,4.7,918,1.1081,0.0386
+Indonesia,2008,4.7,571,1.0604,0.0448
+Indonesia,2009,4.7,796,1.0847,0.0382
+Indonesia,2010,4.7,544,1.1315,0.0537
+Indonesia,2011,4.7,484,1.1776,0.0544
+Indonesia,2012,4.7,733,1.2706,0.0533
+Indonesia,2013,4.7,397,1.3237,0.0695
+Indonesia,2014,4.7,436,1.2532,0.0595
+Indonesia,2015,4.7,486,1.2556,0.06
+Indonesia,2016,4.7,390,1.1224,0.0595
+Indonesia,2017,4.7,402,1.2286,0.0589
+Indonesia,2018,4.7,538,1.1653,0.0496
+Indonesia,2019,4.7,642,1.2018,0.049
+Indonesia,2020,4.7,379,1.1604,0.0606
+Indonesia,2021,4.7,444,1.1498,0.0559
+Indonesia,2022,4.7,455,1.2503,0.057
+Indonesia,2023,4.7,479,1.1098,0.0543
+Indonesia,2024,4.7,388,1.3395,0.0608
+Indonesia,2025,4.7,413,1.2239,0.0597
+Indonesia,2026,4.7,614,1.1509,0.0453
+Japan,2000,4.7,298,1.1313,0.0629
+Japan,2001,4.7,106,1.0322,0.1017
+Japan,2002,4.7,95,1.015,0.1165
+Japan,2003,4.7,212,0.9244,0.0691
+Japan,2004,4.7,192,0.8372,0.0601
+Japan,2005,4.7,154,0.9289,0.0787
+Japan,2006,4.7,75,0.9796,0.0905
+Japan,2007,4.7,86,0.8978,0.0927
+Japan,2008,4.7,129,0.872,0.0779
+Japan,2009,4.7,81,0.9393,0.1089
+Japan,2010,4.7,69,0.9206,0.1098
+Japan,2011,4.7,2193,1.2328,0.0295
+Japan,2012,4.7,451,1.5626,0.0893
+Japan,2013,4.7,262,1.41,0.0986
+Japan,2014,4.7,196,1.4702,0.122
+Japan,2015,4.7,195,1.2612,0.1045
+Japan,2016,4.7,239,1.1815,0.0858
+Japan,2017,4.7,156,1.2905,0.1008
+Japan,2018,4.7,150,1.29,0.1067
+Japan,2019,4.7,136,1.2621,0.1199
+Japan,2020,4.7,133,1.1971,0.0987
+Japan,2021,4.7,163,1.1335,0.0965
+Japan,2022,4.7,181,1.2273,0.0877
+Japan,2023,4.7,179,1.1932,0.0881
+Japan,2024,4.7,161,1.1491,0.1023
+Japan,2025,4.7,190,0.9954,0.076
+Japan,2026,4.7,182,0.9942,0.0779
+Kuril-Kamchatka,2000,4.7,92,1.1963,0.1186
+Kuril-Kamchatka,2001,4.7,129,1.1261,0.1036
+Kuril-Kamchatka,2002,4.7,93,0.9697,0.1039
+Kuril-Kamchatka,2003,4.7,112,1.062,0.1026
+Kuril-Kamchatka,2004,4.7,86,1.1116,0.1342
+Kuril-Kamchatka,2005,4.7,93,1.5386,0.1667
+Kuril-Kamchatka,2006,4.7,502,1.3055,0.0681
+Kuril-Kamchatka,2007,4.7,264,1.4775,0.1071
+Kuril-Kamchatka,2008,4.7,141,1.2259,0.129
+Kuril-Kamchatka,2009,4.7,142,1.2164,0.1191
+Kuril-Kamchatka,2010,4.7,110,1.2249,0.1142
+Kuril-Kamchatka,2011,4.7,113,1.517,0.1449
+Kuril-Kamchatka,2012,4.7,132,1.1699,0.0965
+Kuril-Kamchatka,2013,4.7,186,0.9936,0.0869
+Kuril-Kamchatka,2014,4.7,90,1.6019,0.1677
+Kuril-Kamchatka,2015,4.7,93,1.5213,0.1806
+Kuril-Kamchatka,2016,4.7,90,1.2609,0.1557
+Kuril-Kamchatka,2017,4.7,76,1.381,0.1521
+Kuril-Kamchatka,2018,4.7,126,1.0022,0.0917
+Kuril-Kamchatka,2019,4.7,116,1.3506,0.1247
+Kuril-Kamchatka,2020,4.7,63,1.11,0.1806
+Kuril-Kamchatka,2021,4.7,97,1.23,0.1216
+Kuril-Kamchatka,2022,4.7,96,1.5106,0.1229
+Kuril-Kamchatka,2023,4.7,87,1.0842,0.1148
+Kuril-Kamchatka,2024,4.7,79,1.0705,0.1325
+Kuril-Kamchatka,2025,4.7,1112,1.1567,0.0347
+Kuril-Kamchatka,2026,4.7,219,1.1356,0.0705
+Mediterranean-Turkey-Iran,2000,4.7,74,0.9828,0.1255
+Mediterranean-Turkey-Iran,2001,4.7,51,1.175,0.1598
+Mediterranean-Turkey-Iran,2002,4.7,78,0.9762,0.1094
+Mediterranean-Turkey-Iran,2003,4.7,89,0.9303,0.0986
+Mediterranean-Turkey-Iran,2004,4.7,90,1.2101,0.1353
+Mediterranean-Turkey-Iran,2005,4.7,81,1.0548,0.1045
+Mediterranean-Turkey-Iran,2006,4.7,63,1.119,0.1392
+Mediterranean-Turkey-Iran,2007,4.7,74,1.3973,0.1448
+Mediterranean-Turkey-Iran,2008,4.7,71,0.8723,0.099
+Mediterranean-Turkey-Iran,2009,4.7,82,1.2539,0.1415
+Mediterranean-Turkey-Iran,2010,4.7,73,0.9985,0.1049
+Mediterranean-Turkey-Iran,2011,4.7,109,1.2,0.1209
+Mediterranean-Turkey-Iran,2012,4.7,122,1.1297,0.0908
+Mediterranean-Turkey-Iran,2013,4.7,114,1.1514,0.1278
+Mediterranean-Turkey-Iran,2014,4.7,118,1.1594,0.1075
+Mediterranean-Turkey-Iran,2015,4.7,80,1.5106,0.1809
+Mediterranean-Turkey-Iran,2016,4.7,87,1.1329,0.1217
+Mediterranean-Turkey-Iran,2017,4.7,120,1.1256,0.1104
+Mediterranean-Turkey-Iran,2018,4.7,134,1.3196,0.1138
+Mediterranean-Turkey-Iran,2019,4.7,100,1.2588,0.1223
+Mediterranean-Turkey-Iran,2020,4.7,152,1.1246,0.0942
+Mediterranean-Turkey-Iran,2021,4.7,125,1.1763,0.101
+Mediterranean-Turkey-Iran,2022,4.7,73,1.0802,0.1159
+Mediterranean-Turkey-Iran,2023,4.7,191,1.0285,0.0856
+Mediterranean-Turkey-Iran,2024,4.7,64,1.5106,0.1716
+Mediterranean-Turkey-Iran,2025,4.7,131,1.4135,0.1229
+Mediterranean-Turkey-Iran,2026,4.7,91,1.4664,0.1497
+Mexico-Central America,2000,4.7,86,0.8978,0.0916
+Mexico-Central America,2001,4.7,118,0.786,0.0697
+Mexico-Central America,2002,4.7,106,0.8206,0.0717
+Mexico-Central America,2003,4.7,62,0.6551,0.0739
+Mexico-Central America,2004,4.7,99,0.7523,0.0716
+Mexico-Central America,2005,4.7,84,0.8,0.0728
+Mexico-Central America,2006,4.7,110,0.9117,0.0654
+Mexico-Central America,2007,4.7,137,1.0692,0.0831
+Mexico-Central America,2008,4.7,117,1.038,0.0915
+Mexico-Central America,2009,4.7,156,0.9268,0.0683
+Mexico-Central America,2010,4.7,130,0.9768,0.0771
+Mexico-Central America,2011,4.7,122,0.9119,0.0685
+Mexico-Central America,2012,4.7,194,0.9118,0.0739
+Mexico-Central America,2013,4.7,109,0.9976,0.0954
+Mexico-Central America,2014,4.7,156,0.9384,0.0876
+Mexico-Central America,2015,4.7,120,1.0486,0.0925
+Mexico-Central America,2016,4.7,137,1.0357,0.0919
+Mexico-Central America,2017,4.7,241,1.1636,0.0857
+Mexico-Central America,2018,4.7,149,1.0263,0.0909
+Mexico-Central America,2019,4.7,126,1.0901,0.1023
+Mexico-Central America,2020,4.7,128,1.0181,0.1002
+Mexico-Central America,2021,4.7,136,1.0566,0.0949
+Mexico-Central America,2022,4.7,122,0.9104,0.0851
+Mexico-Central America,2023,4.7,98,0.9629,0.0974
+Mexico-Central America,2024,4.7,134,1.0659,0.0911
+Mexico-Central America,2025,4.7,139,0.9921,0.0854
+Mexico-Central America,2026,4.7,189,1.041,0.0794
+New Zealand,2003,4.7,50,1.044,0.1658
+New Zealand,2009,4.7,74,1.2703,0.1866
+New Zealand,2010,4.7,50,1.9048,0.3992
+New Zealand,2011,4.7,72,1.2359,0.1442
+New Zealand,2016,4.7,169,1.0117,0.0827
+New Zealand,2021,4.7,67,1.0639,0.1323
+Other,2000,4.7,554,1.0331,0.0472
+Other,2001,4.7,557,1.1068,0.0471
+Other,2002,4.7,523,1.1013,0.0493
+Other,2003,4.7,575,1.0785,0.0471
+Other,2004,4.7,828,1.045,0.0338
+Other,2005,4.7,1186,1.2462,0.0373
+Other,2006,4.7,815,1.1314,0.0376
+Other,2007,4.7,820,1.0163,0.0317
+Other,2008,4.7,844,1.0095,0.0296
+Other,2009,4.7,733,1.013,0.0295
+Other,2010,4.7,1036,1.1151,0.0313
+Other,2011,4.7,876,1.2198,0.036
+Other,2012,4.7,751,1.3202,0.0509
+Other,2013,4.7,738,1.3066,0.051
+Other,2014,4.7,991,1.2683,0.0421
+Other,2015,4.7,807,1.3218,0.0507
+Other,2016,4.7,807,1.3263,0.0483
+Other,2017,4.7,742,1.2124,0.0413
+Other,2018,4.7,959,1.2539,0.0407
+Other,2019,4.7,805,1.2404,0.0412
+Other,2020,4.7,732,1.1992,0.0446
+Other,2021,4.7,883,1.2317,0.0389
+Other,2022,4.7,969,1.2575,0.0405
+Other,2023,4.7,836,1.1574,0.0373
+Other,2024,4.7,756,1.197,0.0406
+Other,2025,4.7,827,1.1809,0.0378
+Other,2026,4.7,660,1.1325,0.0395
+PNG-Solomon-Vanuatu,2000,4.7,684,0.9555,0.0371
+PNG-Solomon-Vanuatu,2001,4.7,328,0.912,0.0489
+PNG-Solomon-Vanuatu,2002,4.7,506,1.0371,0.048
+PNG-Solomon-Vanuatu,2003,4.7,466,1.0869,0.0595
+PNG-Solomon-Vanuatu,2004,4.7,440,1.0307,0.0494
+PNG-Solomon-Vanuatu,2005,4.7,414,1.1744,0.0649
+PNG-Solomon-Vanuatu,2006,4.7,446,1.1697,0.0574
+PNG-Solomon-Vanuatu,2007,4.7,785,1.0115,0.0364
+PNG-Solomon-Vanuatu,2008,4.7,477,0.9848,0.0429
+PNG-Solomon-Vanuatu,2009,4.7,509,0.9393,0.0389
+PNG-Solomon-Vanuatu,2010,4.7,660,0.9915,0.0378
+PNG-Solomon-Vanuatu,2011,4.7,680,1.0938,0.0421
+PNG-Solomon-Vanuatu,2012,4.7,485,1.1519,0.0545
+PNG-Solomon-Vanuatu,2013,4.7,874,1.1647,0.0417
+PNG-Solomon-Vanuatu,2014,4.7,740,1.2608,0.0545
+PNG-Solomon-Vanuatu,2015,4.7,588,1.1225,0.0526
+PNG-Solomon-Vanuatu,2016,4.7,669,1.1229,0.0471
+PNG-Solomon-Vanuatu,2017,4.7,539,1.1626,0.054
+PNG-Solomon-Vanuatu,2018,4.7,789,1.112,0.0403
+PNG-Solomon-Vanuatu,2019,4.7,440,1.1001,0.0549
+PNG-Solomon-Vanuatu,2020,4.7,408,1.1351,0.0556
+PNG-Solomon-Vanuatu,2021,4.7,626,1.0657,0.0381
+PNG-Solomon-Vanuatu,2022,4.7,404,0.9851,0.047
+PNG-Solomon-Vanuatu,2023,4.7,591,1.0652,0.0452
+PNG-Solomon-Vanuatu,2024,4.7,395,1.141,0.0548
+PNG-Solomon-Vanuatu,2025,4.7,482,1.2372,0.0509
+PNG-Solomon-Vanuatu,2026,4.7,533,1.1305,0.0483
+Philippines-Taiwan,2000,4.7,147,1.0093,0.0792
+Philippines-Taiwan,2001,4.7,153,1.101,0.0968
+Philippines-Taiwan,2002,4.7,223,1.2221,0.0948
+Philippines-Taiwan,2003,4.7,188,1.1664,0.0969
+Philippines-Taiwan,2004,4.7,147,1.1555,0.0997
+Philippines-Taiwan,2005,4.7,152,1.3724,0.1331
+Philippines-Taiwan,2006,4.7,208,1.285,0.0987
+Philippines-Taiwan,2007,4.7,201,1.2444,0.0859
+Philippines-Taiwan,2008,4.7,220,1.1958,0.0811
+Philippines-Taiwan,2009,4.7,168,0.9575,0.0673
+Philippines-Taiwan,2010,4.7,185,0.9651,0.0789
+Philippines-Taiwan,2011,4.7,183,1.4897,0.1103
+Philippines-Taiwan,2012,4.7,297,1.3035,0.0787
+Philippines-Taiwan,2013,4.7,196,1.3197,0.1006
+Philippines-Taiwan,2014,4.7,205,1.2783,0.0847
+Philippines-Taiwan,2015,4.7,109,1.1674,0.1106
+Philippines-Taiwan,2016,4.7,173,1.3405,0.107
+Philippines-Taiwan,2017,4.7,147,1.1597,0.1032
+Philippines-Taiwan,2018,4.7,160,1.2543,0.1101
+Philippines-Taiwan,2019,4.7,297,1.2027,0.0732
+Philippines-Taiwan,2020,4.7,191,1.2752,0.099
+Philippines-Taiwan,2021,4.7,221,1.2721,0.0904
+Philippines-Taiwan,2022,4.7,273,1.0667,0.0649
+Philippines-Taiwan,2023,4.7,447,1.1935,0.0584
+Philippines-Taiwan,2024,4.7,333,1.2355,0.0703
+Philippines-Taiwan,2025,4.7,268,1.1816,0.0745
+Philippines-Taiwan,2026,4.7,308,1.2397,0.0741
+Scotia-South Sandwich,2002,4.8,59,1.0188,0.1442
+Scotia-South Sandwich,2003,4.8,53,0.9986,0.1418
+Scotia-South Sandwich,2004,4.8,61,1.0092,0.1382
+Scotia-South Sandwich,2005,4.8,56,0.9927,0.1043
+Scotia-South Sandwich,2006,4.8,70,1.0483,0.1402
+Scotia-South Sandwich,2007,4.8,65,1.0514,0.1118
+Scotia-South Sandwich,2008,4.8,69,0.915,0.1054
+Scotia-South Sandwich,2009,4.8,66,1.2572,0.1567
+Scotia-South Sandwich,2010,4.8,79,1.2778,0.1274
+Scotia-South Sandwich,2011,4.8,87,1.3097,0.1473
+Scotia-South Sandwich,2012,4.8,76,1.1663,0.1244
+Scotia-South Sandwich,2013,4.8,151,1.2771,0.1387
+Scotia-South Sandwich,2014,4.8,116,1.3363,0.1329
+Scotia-South Sandwich,2015,4.8,82,1.4021,0.1588
+Scotia-South Sandwich,2016,4.8,158,1.2778,0.1087
+Scotia-South Sandwich,2017,4.8,116,1.3292,0.105
+Scotia-South Sandwich,2018,4.8,119,1.1321,0.0986
+Scotia-South Sandwich,2019,4.8,80,1.1898,0.1393
+Scotia-South Sandwich,2020,4.8,138,1.5021,0.1124
+Scotia-South Sandwich,2021,4.8,544,1.2147,0.0522
+Scotia-South Sandwich,2022,4.8,212,1.2968,0.0772
+Scotia-South Sandwich,2023,4.8,125,1.3192,0.0868
+Scotia-South Sandwich,2024,4.8,83,1.2451,0.0932
+Scotia-South Sandwich,2025,4.8,186,1.0828,0.0855
+Scotia-South Sandwich,2026,4.8,104,1.1348,0.0996
+Tonga-Fiji-Kermadec,2000,4.7,284,0.7796,0.041
+Tonga-Fiji-Kermadec,2001,4.7,368,1.048,0.0576
+Tonga-Fiji-Kermadec,2002,4.7,380,1.0702,0.0586
+Tonga-Fiji-Kermadec,2003,4.7,398,1.0851,0.0553
+Tonga-Fiji-Kermadec,2004,4.7,540,1.1357,0.0504
+Tonga-Fiji-Kermadec,2005,4.7,489,1.1968,0.0536
+Tonga-Fiji-Kermadec,2006,4.7,715,1.2281,0.0487
+Tonga-Fiji-Kermadec,2007,4.7,503,1.0711,0.0443
+Tonga-Fiji-Kermadec,2008,4.7,485,1.1106,0.0489
+Tonga-Fiji-Kermadec,2009,4.7,673,1.099,0.0422
+Tonga-Fiji-Kermadec,2010,4.7,473,1.1802,0.0501
+Tonga-Fiji-Kermadec,2011,4.7,736,1.0992,0.0382
+Tonga-Fiji-Kermadec,2012,4.7,566,1.3848,0.0528
+Tonga-Fiji-Kermadec,2013,4.7,411,1.2865,0.0732
+Tonga-Fiji-Kermadec,2014,4.7,608,1.4212,0.0706
+Tonga-Fiji-Kermadec,2015,4.7,501,1.3199,0.0648
+Tonga-Fiji-Kermadec,2016,4.7,486,1.2109,0.0572
+Tonga-Fiji-Kermadec,2017,4.7,440,1.1709,0.0568
+Tonga-Fiji-Kermadec,2018,4.7,514,1.1614,0.0565
+Tonga-Fiji-Kermadec,2019,4.7,620,1.1748,0.0455
+Tonga-Fiji-Kermadec,2020,4.7,481,1.2475,0.057
+Tonga-Fiji-Kermadec,2021,4.7,943,1.1085,0.0359
+Tonga-Fiji-Kermadec,2022,4.7,690,1.3074,0.0547
+Tonga-Fiji-Kermadec,2023,4.7,504,1.1139,0.0538
+Tonga-Fiji-Kermadec,2024,4.7,458,1.1551,0.0498
+Tonga-Fiji-Kermadec,2025,4.7,395,1.2179,0.0611
+Tonga-Fiji-Kermadec,2026,4.7,448,1.1637,0.0517

@@ -1,0 +1,21 @@
+{
+  "mark": "treemap",
+  "title": "Population of the top 20 economies",
+  "subtitle": "Area is population in millions; membership is selected by GDP, not population rank.",
+  "source_note": "World Bank WDI (CC BY 4.0); vintage and endpoint coverage: data/SOURCES.md.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT iso3,country,region,year,round(population/1e6,1) population_m FROM economies WHERE top20 AND year=(SELECT max(rank_year) FROM dim_country)"
+  },
+  "encodings": {
+    "x": {
+      "field": "country"
+    },
+    "y": {
+      "field": "population_m"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {}
+}

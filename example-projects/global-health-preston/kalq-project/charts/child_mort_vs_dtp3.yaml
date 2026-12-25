@@ -1,0 +1,23 @@
+{
+  "mark": "scatter",
+  "title": "Under-5 mortality vs DTP3 immunization coverage",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT dtp3_pct, child_mort_pct, region FROM preston_latest WHERE dtp3_pct IS NOT NULL AND child_mort_pct IS NOT NULL AND region <> 'Other'"
+  },
+  "encodings": {
+    "x": {
+      "field": "dtp3_pct"
+    },
+    "y": {
+      "field": "child_mort_pct"
+    },
+    "color": {
+      "field": "region"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Higher routine immunization strongly tracks lower under-5 mortality",
+  "source_note": "Source: UN IGME, WHO-UNICEF WUENIC, UN WPP & World Bank via Our World in Data (CC BY 4.0)."
+}

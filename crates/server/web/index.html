@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var s = localStorage.getItem("kalq-color-scheme");
+      if (s === "light" || s === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+      }
+    } catch (_) {}
+  </script>
+  <title>Kalq Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/builder.css">
+  <link rel="stylesheet" href="/formulas.css">
+  <link rel="stylesheet" href="/dashboards.css">
+  <link rel="stylesheet" href="/clean.css">
+  <link rel="stylesheet" href="/model.css">
+  <link rel="stylesheet" href="/responsive.css">
+  <script src="/vendor/echarts.min.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">K</span>
+          <div class="brand-text">
+            <span class="brand-title">Kalq Studio</span>
+            <span id="project-name" class="brand-sub">Loading…</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-icon nav-close" id="nav-close" aria-label="Close navigation" title="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <!-- Drag-and-drop Import Zone -->
+      <div class="sidebar-section">
+        <div id="drop-zone" class="drop-zone" role="button" tabindex="0" aria-label="Import data file (CSV, TSV, Parquet, XLSX, JSON)">
+          <input id="file-input" type="file" multiple accept=".csv,.tsv,.parquet,.pq,.xlsx,.json,.ndjson,.jsonl" hidden>
+          <span class="drop-icon" aria-hidden="true">↑</span>
+          <span class="drop-label">Drop a file to import</span>
+          <span class="drop-hint">CSV, TSV, Parquet, XLSX, JSON</span>
+        </div>
+        <label class="drop-option" for="import-date-order">
+          <span>Text dates</span>
+          <select id="import-date-order" title="How dates such as 03/04/2026 are read on import. Saved with the table; ISO yyyy-mm-dd always works.">
+            <option value="auto" selected>Day-first (auto)</option>
+            <option value="dmy">dd/mm/yyyy</option>
+            <option value="mdy">mm/dd/yyyy</option>
+            <option value="ymd">yyyy/mm/dd</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="sidebar-scroll">
+        <section class="sidebar-section" aria-label="Plugins"><div id="plugins-mount"></div></section>
+        <section class="sidebar-section" aria-label="Tables">
+          <div class="section-header">
+            <h2>Tables</h2>
+            <span id="table-count" class="badge">0</span>
+          </div>
+          <ul id="table-list" class="nav-list" role="listbox" aria-label="Project tables"></ul>
+          <button type="button" class="btn btn-ghost btn-sm tw-new-btn" id="new-table-btn" title="Create a table from a table, SQL, blank or pasted CSV">+ New table</button>
+        </section>
+
+        <section class="sidebar-section" aria-label="Saved charts">
+          <div class="section-header">
+            <h2>Saved charts</h2>
+            <span id="chart-count" class="badge">0</span>
+          </div>
+          <ul id="chart-list" class="nav-list"></ul>
+        </section>
+
+        <section class="sidebar-section" aria-label="Dashboards">
+          <div class="section-header">
+            <h2>Dashboards</h2>
+          </div>
+          <ul class="nav-list">
+            <li>
+              <button type="button" class="nav-item" id="sidebar-dashboard-btn">
+                <span class="nav-icon" aria-hidden="true">▦</span>
+                <span class="nav-name">Project dashboard</span>
+              </button>
+            </li>
+          </ul>
+          <ul class="nav-list" id="dash-list" aria-label="Saved dashboards"></ul>
+          <button type="button" class="btn btn-ghost btn-sm dash-new-btn" id="dash-new-btn">+ New dashboard</button>
+        </section>
+      </div>
+
+      <div class="sidebar-footer">
+        <span id="project-status" class="status-pill">Local · DuckDB</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="help-btn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">Shortcuts <kbd>?</kbd></button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-area">
+      <header class="topbar">
+        <!-- Phone and tablet: the sidebar becomes a drawer opened from here (js/nav-drawer.js). -->
+        <button type="button" class="btn btn-icon nav-toggle" id="nav-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Open tables, charts and dashboards" title="Tables, charts and dashboards">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="topbar-title" aria-hidden="true">
+          <span class="brand-mark">K</span>
+          <span class="topbar-project" id="topbar-project"></span>
+        </div>
+        <nav class="tab-bar" role="tablist" aria-label="Workspace views">
+          <button type="button" class="tab-btn active" role="tab" id="tab-table" aria-selected="true" aria-controls="panel-table" data-tab="table">
+            Table
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-notebook" aria-selected="false" aria-controls="panel-notebook" data-tab="notebook">
+            Notebook
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-charts" aria-selected="false" aria-controls="panel-charts" data-tab="charts">
+            Chart builder
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-dashboard" aria-selected="false" aria-controls="panel-dashboard" data-tab="dashboard">
+            Dashboard
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-clean" aria-selected="false" aria-controls="panel-clean" data-tab="clean">
+            Clean
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-model" aria-selected="false" aria-controls="panel-model" data-tab="model">
+            Model
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button type="button" class="palette-trigger" id="palette-btn" aria-label="Open command palette" title="Command palette">
+            <svg class="palette-trigger-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <span class="palette-trigger-text">Search or run a command</span>
+            <span class="palette-trigger-keys" aria-hidden="true"><kbd id="palette-mod">Ctrl</kbd><kbd>K</kbd></span>
+          </button>
+          <div class="dropdown" id="export-dropdown">
+            <button type="button" class="btn btn-secondary" id="export-menu-btn" aria-haspopup="menu" aria-expanded="false">
+              Export <span aria-hidden="true" class="caret">▾</span>
+            </button>
+            <div class="dropdown-menu" id="export-menu" role="menu" hidden>
+              <div class="dropdown-label">Current table</div>
+              <button type="button" class="dropdown-item" role="menuitem" data-export="csv">CSV (.csv)</button>
+              <button type="button" class="dropdown-item" role="menuitem" data-export="parquet">Parquet (.parquet)</button>
+              <button type="button" class="dropdown-item" role="menuitem" data-export="xlsx">Excel (.xlsx)</button>
+              <button type="button" class="dropdown-item" role="menuitem" data-export="json">JSON (.json)</button>
+              <div class="dropdown-sep"></div>
+              <div class="dropdown-label">Share</div>
+              <button type="button" class="dropdown-item" role="menuitem" data-export="dashboard-html">Dashboard HTML (.html)</button>
+              <button type="button" class="dropdown-item" role="menuitem" data-export="bundle">Reproducible bundle (.zip)</button>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-icon" id="theme-toggle" aria-label="Toggle color scheme" title="Toggle light/dark theme">
+            <span class="theme-icon-light" aria-hidden="true">☾</span>
+            <span class="theme-icon-dark" aria-hidden="true">☀</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- TAB 1: TABLE SHEET -->
+      <main id="panel-table" class="tab-panel active" role="tabpanel" aria-labelledby="tab-table">
+        <div class="formula-bar" aria-label="Formula bar">
+          <button type="button" class="fx-badge fx-btn" id="fx-btn" title="Function browser (Cmd/Ctrl+Shift+F)" aria-label="Open function browser">fx</button>
+          <input
+            id="formula-input"
+            type="text"
+            class="formula-input"
+            placeholder="Type a formula, for example =SUM(Table[column])"
+            aria-label="Formula expression"
+            spellcheck="false"
+            autocomplete="off"
+          >
+          <input
+            id="formula-save-name"
+            type="text"
+            class="formula-name-input"
+            placeholder="Column name (to save)"
+            aria-label="Calculated column name"
+            spellcheck="false"
+          >
+          <button type="button" class="btn btn-primary" id="formula-run-btn">Run</button>
+          <button type="button" class="btn btn-secondary" id="formula-save-btn" title="Save as calculated column or named formula">Save column</button>
+        </div>
+
+        <div id="formula-status" class="fe-status" hidden></div>
+        <div id="formula-intent" class="suggest-row fb-intent-results" hidden></div>
+
+        <div id="formula-suggest" class="suggest-row" aria-label="Formula suggestions" hidden></div>
+
+        <div id="formula-result-bar" class="formula-result-bar" hidden>
+          <div class="formula-result-main">
+            <span id="formula-grain-badge" class="pill"></span>
+            <span id="formula-value-out" class="formula-value"></span>
+            <button type="button" class="btn-link" id="formula-explain-btn" title="Explain formula steps and plain English">Explain</button>
+            <button type="button" class="btn-link" id="formula-sql-toggle" hidden>SQL</button>
+            <button type="button" class="btn-link" id="formula-close-btn" aria-label="Dismiss formula result" title="Dismiss formula result">✕</button>
+          </div>
+          <div id="formula-explain-out" class="code-preview" hidden></div>
+          <pre id="formula-sql-out" class="code-preview" hidden></pre>
+          <div id="formula-preview-rows" class="formula-preview-rows" hidden></div>
+        </div>
+
+        <div id="chart-suggest" class="suggest-row suggest-charts" aria-label="Suggested charts" hidden></div>
+
+        <div class="sheet-toolbar">
+          <div class="sheet-info">
+            <strong id="active-table-title">No table selected</strong>
+            <span id="active-table-meta" class="muted"></span>
+            <div id="active-filters" class="filter-chips"></div>
+            <button type="button" class="btn btn-secondary btn-sm" id="clean-open-btn" title="Clean this table: trim, fix types, merge duplicates, with undoable steps">Clean data</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="analyze-open-btn" title="Forecast, trend, anomalies, decomposition, key drivers, what-if">Analyze</button>
+          </div>
+          <div class="sheet-pager">
+            <button type="button" class="btn btn-ghost btn-sm" id="page-prev" disabled aria-label="Previous page" title="Previous page">← Prev</button>
+            <span id="page-indicator" class="pager-text">–</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="page-next" disabled aria-label="Next page" title="Next page">Next →</button>
+          </div>
+        </div>
+
+        <div id="grid-mount" class="grid-mount" tabindex="0" aria-label="Data table grid"></div>
+      </main>
+
+      <!-- TAB 2: NOTEBOOK -->
+      <section id="panel-notebook" class="tab-panel" role="tabpanel" aria-labelledby="tab-notebook" hidden>
+        <div class="panel-toolbar">
+          <div class="toolbar-left">
+            <h1 class="panel-title">Notebook</h1>
+            <span class="muted">Run any cell with Cmd/Ctrl+Enter</span>
+          </div>
+          <div class="toolbar-right">
+            <button type="button" class="btn btn-secondary" id="nb-add-sql">+ SQL cell</button>
+            <button type="button" class="btn btn-secondary" id="nb-add-formula">+ Formula cell</button>
+            <button type="button" class="btn btn-secondary" id="nb-add-python">+ Python cell</button>
+            <button type="button" class="btn btn-secondary" id="nb-add-js">+ JS cell</button>
+            <span id="nb-run-status" class="muted" role="status" aria-live="polite"></span>
+            <button type="button" class="btn btn-primary" id="nb-run-all">Run all</button>
+          </div>
+        </div>
+        <div id="notebook-cells" class="notebook-cells"></div>
+      </section>
+
+      <!-- TAB 3: CHART BUILDER -->
+      <section id="panel-charts" class="tab-panel" role="tabpanel" aria-labelledby="tab-charts" hidden>
+        <!-- built by js/charts.js -->
+      </section>
+
+      <!-- TAB: CLEAN (built by js/clean.js) -->
+      <section id="panel-clean" class="tab-panel" role="tabpanel" aria-labelledby="tab-clean" hidden></section>
+
+      <!-- TAB 4: DASHBOARD -->
+      <section id="panel-dashboard" class="tab-panel" role="tabpanel" aria-labelledby="tab-dashboard" hidden>
+        <div class="panel-toolbar" id="dash-legacy-toolbar">
+          <div class="toolbar-left">
+            <h1 class="panel-title">Dashboard</h1>
+            <span id="dash-subtitle" class="muted">Saved charts, rendered live</span>
+          </div>
+          <div class="toolbar-right">
+            <button type="button" class="btn btn-secondary" id="dash-customize-btn" title="Turn this into an editable dashboard with pages, filters and KPIs">Customize</button>
+            <button type="button" class="btn btn-secondary" id="dash-refresh-btn">Refresh</button>
+            <button type="button" class="btn btn-secondary" id="dash-export-html-btn">Export HTML</button>
+            <button type="button" class="btn btn-primary" id="dash-export-bundle-btn">Export bundle (.zip)</button>
+          </div>
+        </div>
+        <div id="dashboard-grid" class="dashboard-grid"></div>
+        <div id="dash2" class="dash2" hidden></div>
+      </section>
+
+      <!-- TAB 5: MODEL (js/model.js) -->
+      <section id="panel-model" class="tab-panel" role="tabpanel" aria-labelledby="tab-model" hidden></section>
+    </div>
+  </div>
+
+  <!-- Column Header Menu Popover -->
+  <div id="col-menu" class="col-menu" role="menu" hidden>
+    <div class="col-menu-title" id="col-menu-name">Column</div>
+    <button type="button" class="dropdown-item" data-col-action="sort-asc">Sort ascending</button>
+    <button type="button" class="dropdown-item" data-col-action="sort-desc">Sort descending</button>
+    <button type="button" class="dropdown-item" data-col-action="sort-clear">Clear sort</button>
+    <div class="dropdown-sep"></div>
+    <div class="col-filter-form">
+      <label class="field-label" for="col-filter-op">Filter</label>
+      <div class="col-filter-row">
+        <select id="col-filter-op" class="select select-sm">
+          <option value="criteria">criteria</option>
+          <option value="contains">contains</option>
+          <option value="eq">=</option>
+          <option value="neq">!=</option>
+          <option value="gt">&gt;</option>
+          <option value="gte">&gt;=</option>
+          <option value="lt">&lt;</option>
+          <option value="lte">&lt;=</option>
+          <option value="is_null">is null</option>
+          <option value="not_null">not null</option>
+        </select>
+        <input id="col-filter-val" type="text" class="input input-sm" placeholder="&gt;10  10..20  A|B  No*">
+      </div>
+      <div class="col-filter-hint" id="col-filter-hint">Criteria: <code>&gt;10</code> <code>10..20</code> <code>North|South</code> <code>No*</code></div>
+      <div class="col-filter-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="col-filter-apply">Apply</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="col-filter-clear">Clear</button>
+      </div>
+    </div>
+    <div class="dropdown-sep"></div>
+    <div class="col-filter-form" id="col-fmt-section">
+      <label class="field-label" for="col-fmt-kind">Display format</label>
+      <div class="col-filter-row">
+        <select id="col-fmt-kind" class="select select-sm">
+          <option value="default">Default</option>
+          <option value="number">Number</option>
+          <option value="currency">Currency</option>
+          <option value="percent">Percent</option>
+        </select>
+        <input id="col-fmt-decimals" type="number" min="0" max="10" class="input input-sm" placeholder="Decimals" aria-label="Decimal places">
+      </div>
+      <div class="col-filter-row">
+        <input id="col-fmt-currency" type="text" maxlength="3" class="input input-sm" placeholder="USD" aria-label="Currency code">
+        <label class="field-label"><input id="col-fmt-thousands" type="checkbox" checked> Thousands separators</label>
+      </div>
+      <div class="muted" id="col-fmt-hint"></div>
+      <div class="col-filter-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="col-fmt-apply">Apply format</button>
+      </div>
+    </div>
+    <div class="dropdown-sep"></div>
+    <button type="button" class="dropdown-item" data-col-action="add-calc">Add calculated column…</button>
+    <button type="button" class="dropdown-item" data-col-action="edit-calc" id="col-edit-calc" hidden>Edit calculated column…</button>
+    <button type="button" class="dropdown-item" data-col-action="manage-calc">Manage calculated columns…</button>
+    <button type="button" class="dropdown-item" data-col-action="stats">Column stats…</button>
+    <button type="button" class="dropdown-item" data-col-action="deep-profile">Deep profile &amp; distribution fit…</button>
+    <button type="button" class="dropdown-item danger" id="col-remove-calc" data-col-action="remove-calc" hidden>Remove calculated column</button>
+  </div>
+
+  <!-- Column Stats Dialog -->
+  <dialog id="stats-dialog" class="modal-dialog" aria-labelledby="stats-dialog-title">
+    <div class="modal-header">
+      <h2 id="stats-dialog-title">Column statistics</h2>
+      <button type="button" class="btn btn-ghost btn-sm" id="stats-close-btn" aria-label="Close statistics" title="Close statistics">✕</button>
+    </div>
+    <div id="stats-dialog-body" class="modal-body"></div>
+  </dialog>
+
+  <div class="nav-scrim" id="nav-scrim" hidden></div>
+
+  <!-- Toast Container -->
+  <div id="app-error" class="app-error" role="alert" hidden></div>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

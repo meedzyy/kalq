@@ -1,0 +1,64 @@
+# Draft platform project file (format is provisional, spec section 4.7)
+name: consecutive-prime-biases
+title: Consecutive-prime biases below 1e9 - testing Lemke Oliver-Soundararajan term by term
+version: 0.1.0
+licence: Apache-2.0
+status: exploratory original analysis, not peer-reviewed
+
+sources:
+  sieve:
+    kind: generator
+    command: python generate.py --limit 1000000000
+    output: kalq-project/data/raw/prime_gaps.parquet
+    deterministic: true
+
+tables:
+  - name: primes
+    source: kalq-project/data/raw/prime_gaps.parquet
+    format: parquet
+    rows_expected: 50847534
+    schema: {n: uint32, p: uint32, gap: uint16}
+    computed_columns:
+      r10: "=MOD([@p], 10)"
+      r10_next: "=MOD([@p] + [@gap], 10)"
+      r3: "=MOD([@p], 3)"
+      r3_next: "=MOD([@p] + [@gap], 3)"
+  - name: los
+    source: golden/los_bias.csv
+    format: csv
+  - name: hl
+    source: golden/gap_vs_hardy_littlewood.csv
+    format: csv
+  - name: maxgaps
+    source: golden/maximal_gaps.csv
+    format: csv
+  - name: gap_hist
+    source: golden/gap_histogram.csv
+    format: csv
+
+notebooks:
+  - generate.py
+  - analysis.py
+  - formulas.md
+
+dashboards:
+  - name: mod10-transition-heatmap
+    visual: heatmap
+    table: primes
+    encodings: {x: r10_next, y: r10, color: count(), filter: "p > 10"}
+  - name: los-residual-decay
+    visual: line
+    table: los
+    encodings: {x: x, y: resid, color: q, facet_col: kind, x_scale: log}
+  - name: gap-vs-hardy-littlewood-animated
+    visual: bar
+    table: hl
+    encodings: {x: d, y: ratio, frame: x}
+  - name: record-gaps
+    visual: scatter
+    table: maxgaps
+    encodings: {x: log2_p, y: gap, tooltip: [p_start, cramer_ratio]}
+
+golden:
+  findings: golden/findings.json
+  tolerances: {integers: exact, default_rel: 1.0e-6}

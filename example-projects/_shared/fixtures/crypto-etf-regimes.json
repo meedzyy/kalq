@@ -1,0 +1,17 @@
+{
+  "note": "Synthetic stand-in with the columns fetch.py writes; not real FRED, Coinbase, index or Treasury data.",
+  "files": {
+    "data/raw/crypto_macro_daily.parquet": [
+      "WITH d AS (SELECT row_number() OVER (ORDER BY range) AS i, range::DATE AS day",
+      "  FROM range(DATE '2016-01-01', DATE '2025-07-01', INTERVAL 1 DAY))",
+      "SELECT strftime(day, '%Y-%m-%d') AS date,",
+      "  round(1000 * exp(0.0012 * i + 0.08 * sin(i / 7.0)), 2) AS btc_usd,",
+      "  round(10 * exp(0.0012 * i + 0.09 * sin(i / 6.0 + 1)), 2) AS eth_usd,",
+      "  round(2000 * exp(0.0003 * i + 0.02 * sin(i / 9.0)), 2) AS sp500,",
+      "  round(5000 * exp(0.0004 * i + 0.03 * sin(i / 8.0)), 2) AS nasdaq,",
+      "  round(18 + 6 * sin(i / 30.0), 2) AS vix, round(110 + 5 * sin(i / 90.0), 2) AS dxy_broad,",
+      "  round(2.5 + sin(i / 365.0), 2) AS us10y, year(day)::BIGINT AS year",
+      "FROM d"
+    ]
+  }
+}

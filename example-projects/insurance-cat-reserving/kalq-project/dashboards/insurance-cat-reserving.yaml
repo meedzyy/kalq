@@ -1,0 +1,115 @@
+{
+  "name": "insurance-cat-reserving",
+  "title": "Catastrophe Tail Risk & Multi-Line Schedule P Actuarial Reserving",
+  "version": 2,
+  "theme": "auto",
+  "cross_filter": true,
+  "filters": [],
+  "pages": [
+    {
+      "id": "overview",
+      "title": "Catastrophe Tail & Loss Triangles",
+      "columns": 12,
+      "tiles": [
+        {
+          "id": "kpi_events",
+          "kind": "kpi",
+          "x": 0,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "title": "2024 Billion-Dollar Events",
+          "sql": "SELECT year, events AS v FROM cat_annual ORDER BY year",
+          "format": {
+            "kind": "number",
+            "decimals": 0
+          }
+        },
+        {
+          "id": "kpi_cost",
+          "kind": "kpi",
+          "x": 4,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "title": "2024 CPI-Adjusted Cat Cost",
+          "sql": "SELECT year, total_cost_bn AS v FROM cat_annual ORDER BY year",
+          "format": {
+            "kind": "currency",
+            "currency": "USD",
+            "decimals": 1,
+            "suffix": " B"
+          }
+        },
+        {
+          "id": "kpi_cum",
+          "kind": "kpi",
+          "x": 8,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "title": "Cumulative 1980\u20132024 Cat Losses",
+          "sql": "SELECT round(sum(cost_bn_usd)/1000.0, 2) AS v FROM noaa_disasters",
+          "format": {
+            "kind": "currency",
+            "currency": "USD",
+            "decimals": 2,
+            "suffix": " T"
+          }
+        },
+        {
+          "id": "t_freq",
+          "kind": "chart",
+          "x": 0,
+          "y": 2,
+          "w": 6,
+          "h": 5,
+          "chart": "cat_annual_frequency"
+        },
+        {
+          "id": "t_peril",
+          "kind": "chart",
+          "x": 6,
+          "y": 2,
+          "w": 6,
+          "h": 5,
+          "chart": "cat_cost_by_peril"
+        },
+        {
+          "id": "t_cost",
+          "kind": "chart",
+          "x": 0,
+          "y": 7,
+          "w": 6,
+          "h": 5,
+          "chart": "cat_annual_cost_trend"
+        },
+        {
+          "id": "t_tail",
+          "kind": "chart",
+          "x": 6,
+          "y": 7,
+          "w": 6,
+          "h": 5,
+          "chart": "tail_development_by_line"
+        }
+      ]
+    },
+    {
+      "id": "severity",
+      "title": "Peril Severity Distribution",
+      "columns": 12,
+      "tiles": [
+        {
+          "id": "t_box",
+          "kind": "chart",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 6,
+          "chart": "cat_severity_boxplot"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "mark": "bar_race",
+  "title": "Case-Shiller metro appreciation since Jan 2020 (Jan 2020 = 100)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT metro, year, region, round(avg(idx_jan2020), 1) AS index_2020 FROM metro_indexed WHERE year >= 2015 GROUP BY metro, year, region"
+  },
+  "encodings": {
+    "x": {
+      "field": "metro"
+    },
+    "y": {
+      "field": "index_2020"
+    },
+    "color": {
+      "field": "region"
+    },
+    "time": {
+      "field": "year"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Sunbelt vs Coastal metros indexed to Jan 2020 = 100",
+  "source_note": "Source: FRED (S&P CoreLogic Case-Shiller, Freddie Mac PMMS, U.S. Census, BLS CPI)."
+}

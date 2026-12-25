@@ -1,0 +1,21 @@
+{
+  "note": "Synthetic stand-in with the columns fetch.py writes; not real FAOSTAT, OWID or World Bank data.",
+  "files": {
+    "data/raw/agri_panel.parquet": [
+      "WITH c(country, iso3, region, k) AS (VALUES ('World', 'OWID_WRL', 'Other', 10),",
+      "  ('India', 'IND', 'Asia', 1), ('China', 'CHN', 'Asia', 2), ('France', 'FRA', 'Europe', 3),",
+      "  ('Germany', 'DEU', 'Europe', 4), ('United States', 'USA', 'North America', 5),",
+      "  ('Canada', 'CAN', 'North America', 6), ('Brazil', 'BRA', 'South America', 7),",
+      "  ('Argentina', 'ARG', 'South America', 8), ('Nigeria', 'NGA', 'Africa', 9), ('Kenya', 'KEN', 'Africa', 3))",
+      "SELECT country, iso3, y.range AS year,",
+      "  round(1.2 * (1 + 0.025 * (y.range - 1961)) * (0.8 + 0.05 * k), 3) AS cereal_yield,",
+      "  1e8 * k * (1 + 0.03 * (y.range - 1961)) AS cereal_prod,",
+      "  1e8 * k * (1 + 0.002 * (y.range - 1961)) AS ag_land_ha,",
+      "  1e7 * k * (1 - 0.002 * (y.range - 1961)) AS forest_ha,",
+      "  1e7 * k * (1 + 0.015 * (y.range - 1961)) AS population,",
+      "  1000.0 * k * (1 + 0.02 * (y.range - 1961)) AS gdp_pc,",
+      "  region, iso3 IS NOT NULL AND length(iso3) = 3 AND NOT starts_with(iso3, 'OWID_') AS is_country",
+      "FROM c, range(1961, 2023) y"
+    ]
+  }
+}

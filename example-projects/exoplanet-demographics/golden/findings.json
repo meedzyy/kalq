@@ -1,0 +1,215 @@
+{
+  "total_confirmed_exoplanets": 6473,
+  "radius_valley_regimes": [
+    {
+      "radius_regime": "Super-Earth (<1.55 Re)",
+      "n": 1082,
+      "med_r": 1.23,
+      "med_p": 4.8
+    },
+    {
+      "radius_regime": "Radius Valley (1.55\u20131.95 Re)",
+      "n": 598,
+      "med_r": 1.73,
+      "med_p": 7.79
+    },
+    {
+      "radius_regime": "Sub-Neptune (1.95\u20134.0 Re)",
+      "n": 2038,
+      "med_r": 2.59,
+      "med_p": 13.03
+    }
+  ],
+  "host_metallicity_by_class": [
+    {
+      "class": "Gas Giant (>=4 Re)",
+      "n": 1994,
+      "mean_feh": 0.075
+    },
+    {
+      "class": "Volatile (1.6\u20134 Re)",
+      "n": 2497,
+      "mean_feh": -0.006
+    },
+    {
+      "class": "Rocky (<1.6 Re)",
+      "n": 1129,
+      "mean_feh": -0.032
+    }
+  ],
+  "mass_radius_regression_hc3": {
+    "adj_r2": 0.8551019487142062,
+    "coefficients": [
+      {
+        "coef": 0.014936754184987633,
+        "p": 0.04508586313413867,
+        "se": 0.007454018791591308,
+        "t": 2.003852499250124,
+        "term": "intercept"
+      },
+      {
+        "coef": 2.301121719326569,
+        "p": 0.0,
+        "se": 0.014121815560243174,
+        "t": 162.94800831451622,
+        "term": "log10_r"
+      }
+    ],
+    "n": 6272,
+    "r2": 0.8551250547660776,
+    "residual_df": 6270
+  },
+  "small_planet_radius_profile": {
+    "description": {
+      "count": 3718,
+      "kurtosis": -0.6938763135259016,
+      "max": 4.0,
+      "mean": 2.0924407219445973,
+      "median": 2.0705,
+      "min": 0.51,
+      "q1": 1.46,
+      "q3": 2.64,
+      "skew": 0.2594692106325606,
+      "std": 0.7658540706108736
+    },
+    "fits": [
+      {
+        "aic": 8437.916024418764,
+        "distribution": "weibull",
+        "parameters": [
+          2.9955011873933444,
+          2.3483304862489005
+        ]
+      },
+      {
+        "aic": 8476.001232839575,
+        "distribution": "gamma",
+        "parameters": [
+          6.9323612983567,
+          0.3018366654065786
+        ]
+      },
+      {
+        "aic": 8570.57240310574,
+        "distribution": "normal",
+        "parameters": [
+          2.0924407126395312,
+          0.7657510559831731
+        ]
+      },
+      {
+        "aic": 8648.436217144912,
+        "distribution": "lognormal",
+        "parameters": [
+          0.6644752102151625,
+          0.3981596845852388
+        ]
+      },
+      {
+        "aic": 12928.230759777001,
+        "distribution": "exponential",
+        "parameters": [
+          2.0924407219445973
+        ]
+      }
+    ],
+    "histogram": {
+      "counts": [
+        23,
+        65,
+        107,
+        157,
+        247,
+        266,
+        269,
+        241,
+        204,
+        215,
+        210,
+        276,
+        261,
+        240,
+        207,
+        187,
+        127,
+        118,
+        90,
+        66,
+        61,
+        39,
+        42
+      ],
+      "edges": [
+        0.51,
+        0.6617391304347826,
+        0.8134782608695652,
+        0.9652173913043479,
+        1.1169565217391306,
+        1.2686956521739132,
+        1.4204347826086958,
+        1.5721739130434784,
+        1.723913043478261,
+        1.8756521739130436,
+        2.027391304347826,
+        2.179130434782609,
+        2.330869565217392,
+        2.482608695652174,
+        2.634347826086957,
+        2.786086956521739,
+        2.9378260869565223,
+        3.0895652173913044,
+        3.2413043478260875,
+        3.3930434782608696,
+        3.5447826086956526,
+        3.696521739130435,
+        3.848260869565218,
+        4.0
+      ]
+    },
+    "iqr_outliers": 0,
+    "normality_p": 5.249445104013092e-26,
+    "normality_statistic": 116.41818008260282,
+    "normality_test": "Jarque-Bera (asymptotic)",
+    "outlier_sample": [],
+    "robust_z_outliers": 0
+  },
+  "anova_mass_by_class": {
+    "df_between": 2,
+    "df_within": 6269,
+    "groups": {
+      "Gas Giant (>=4 Re)": 2360,
+      "Rocky (<1.6 Re)": 1189,
+      "Volatile (1.6\u20134 Re)": 2723
+    },
+    "p": 0.0,
+    "statistic": 9280.617459653653
+  },
+  "charts_validated": {
+    "fulton_radius_valley": {
+      "status": "PASS",
+      "rows": 3718,
+      "html_bytes": 1387541
+    },
+    "radius_valley_histogram": {
+      "status": "PASS",
+      "rows": 19,
+      "html_bytes": 1320878
+    },
+    "mass_radius_scaling": {
+      "status": "PASS",
+      "rows": 6272,
+      "html_bytes": 1420880
+    },
+    "discoveries_by_year": {
+      "status": "PASS",
+      "rows": 119,
+      "html_bytes": 1322014
+    },
+    "metallicity_by_class": {
+      "status": "PASS",
+      "rows": 5618,
+      "html_bytes": 1320824
+    }
+  },
+  "dashboard_html_bytes": 2755332
+}

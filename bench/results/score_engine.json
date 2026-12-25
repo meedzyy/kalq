@@ -1,0 +1,407 @@
+{
+ "weights": {
+  "speed": 0.3,
+  "memory_ooc": 0.15,
+  "features": 0.15,
+  "io": 0.12,
+  "rust_embed": 0.1,
+  "maturity": 0.08,
+  "binary": 0.05,
+  "wasm": 0.05
+ },
+ "ratio_norm_scores": {
+  "DuckDB": 0.8829120772389557,
+  "Polars": 0.7398971706346423,
+  "DataFusion": 0.8602639086674264,
+  "DuckDB+Polars": 0.8911111111111111
+ },
+ "qualitative": {
+  "DuckDB": [
+   4.5,
+   5.0,
+   5.0,
+   3.5,
+   4.5,
+   45,
+   5.0
+  ],
+  "Polars": [
+   3.0,
+   3.5,
+   3.0,
+   3.0,
+   4.0,
+   30,
+   2.0
+  ],
+  "DataFusion": [
+   3.5,
+   4.0,
+   3.5,
+   5.0,
+   4.0,
+   40,
+   2.5
+  ],
+  "DuckDB+Polars": [
+   4.5,
+   5.0,
+   5.0,
+   2.0,
+   4.0,
+   75,
+   4.0
+  ]
+ },
+ "raw": {
+  "DuckDB": {
+   "speed": 0.7244962659358641,
+   "memory_ooc": 0.8962897126570439,
+   "features": 5.0,
+   "io": 0.8440272841147304,
+   "rust_embed": 3.5,
+   "maturity": 4.5,
+   "binary": 45,
+   "wasm": 5.0
+  },
+  "Polars": {
+   "speed": 0.7534041045223276,
+   "memory_ooc": 0.5895658585561498,
+   "features": 3.5,
+   "io": 0.6468071470019048,
+   "rust_embed": 3.0,
+   "maturity": 4.0,
+   "binary": 30,
+   "wasm": 2.0
+  },
+  "DataFusion": {
+   "speed": 0.8647526232567799,
+   "memory_ooc": 0.6926059071483968,
+   "features": 4.0,
+   "io": 0.7899999999999999,
+   "rust_embed": 5.0,
+   "maturity": 4.0,
+   "binary": 40,
+   "wasm": 2.5
+  },
+  "DuckDB+Polars": {
+   "speed": 0.8900870209817745,
+   "memory_ooc": 0.9201619972125552,
+   "features": 5.0,
+   "io": 0.9268071470019048,
+   "rust_embed": 2.0,
+   "maturity": 4.0,
+   "binary": 75,
+   "wasm": 4.0
+  }
+ },
+ "normalised": {
+  "DuckDB": {
+   "speed": 0.0,
+   "memory_ooc": 0.927790189405926,
+   "features": 1.0,
+   "io": 0.7043576325458056,
+   "rust_embed": 0.5,
+   "maturity": 1.0,
+   "binary": 0.6666666666666667,
+   "wasm": 1.0
+  },
+  "Polars": {
+   "speed": 0.17457398861698983,
+   "memory_ooc": 0.0,
+   "features": 0.0,
+   "io": 0.0,
+   "rust_embed": 0.3333333333333333,
+   "maturity": 0.0,
+   "binary": 1.0,
+   "wasm": 0.0
+  },
+  "DataFusion": {
+   "speed": 0.8470059652909333,
+   "memory_ooc": 0.3116795284149956,
+   "features": 0.3333333333333333,
+   "io": 0.5114030464217684,
+   "rust_embed": 1.0,
+   "maturity": 0.0,
+   "binary": 0.7777777777777778,
+   "wasm": 0.16666666666666666
+  },
+  "DuckDB+Polars": {
+   "speed": 1.0,
+   "memory_ooc": 1.0,
+   "features": 1.0,
+   "io": 1.0,
+   "rust_embed": 0.0,
+   "maturity": 0.0,
+   "binary": 0.0,
+   "wasm": 0.6666666666666666
+  }
+ },
+ "extra": {
+  "rel_speed": {
+   "DuckDB": 0.7244962659358641,
+   "Polars": 0.7534041045223276,
+   "DataFusion": 0.8647526232567799,
+   "DuckDB+Polars": 0.8900870209817745
+  },
+  "ooc_pass": {
+   "DuckDB": 1.0,
+   "Polars": 1.0,
+   "DataFusion": 1.0,
+   "DuckDB+Polars": 1.0
+  },
+  "csv_rel_speed": {
+   "DuckDB": 0.4800909470491015,
+   "Polars": 0.756023823339683,
+   "DataFusion": 1.0,
+   "DuckDB+Polars": 0.756023823339683
+  },
+  "n_cells": 20
+ },
+ "score": {
+  "DuckDB": 0.5870247776497189,
+  "Polars": 0.13570552991843027,
+  "DataFusion": 0.5594443066423638,
+  "DuckDB+Polars": 0.7533333333333333
+ },
+ "ranking": [
+  "DuckDB+Polars",
+  "DuckDB",
+  "DataFusion",
+  "Polars"
+ ],
+ "pareto_points": {
+  "DuckDB": [
+   0.0,
+   0.8386068252138842
+  ],
+  "Polars": [
+   0.17457398861698983,
+   0.11904761904761907
+  ],
+  "DataFusion": [
+   0.8470059652909333,
+   0.43620359579297685
+  ],
+  "DuckDB+Polars": [
+   1.0,
+   0.6476190476190476
+  ]
+ },
+ "pareto_front": [
+  "DuckDB",
+  "DuckDB+Polars"
+ ],
+ "oat_sensitivity": [
+  {
+   "criterion": "speed",
+   "factor": 0.7,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.6451,
+    "Polars": 0.1319,
+    "DataFusion": 0.531,
+    "DuckDB+Polars": 0.7289
+   }
+  },
+  {
+   "criterion": "speed",
+   "factor": 1.3,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.5386,
+    "Polars": 0.1389,
+    "DataFusion": 0.5832,
+    "DuckDB+Polars": 0.7737
+   }
+  },
+  {
+   "criterion": "memory_ooc",
+   "factor": 0.7,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.571,
+    "Polars": 0.1421,
+    "DataFusion": 0.5711,
+    "DuckDB+Polars": 0.7417
+   }
+  },
+  {
+   "criterion": "memory_ooc",
+   "factor": 1.3,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.6017,
+    "Polars": 0.1299,
+    "DataFusion": 0.5488,
+    "DuckDB+Polars": 0.764
+   }
+  },
+  {
+   "criterion": "features",
+   "factor": 0.7,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.5676,
+    "Polars": 0.1421,
+    "DataFusion": 0.5701,
+    "DuckDB+Polars": 0.7417
+   }
+  },
+  {
+   "criterion": "features",
+   "factor": 1.3,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.6048,
+    "Polars": 0.1299,
+    "DataFusion": 0.5497,
+    "DuckDB+Polars": 0.764
+   }
+  },
+  {
+   "criterion": "io",
+   "factor": 0.7,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.5826,
+    "Polars": 0.1408,
+    "DataFusion": 0.5612,
+    "DuckDB+Polars": 0.7441
+   }
+  },
+  {
+   "criterion": "io",
+   "factor": 1.3,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.5911,
+    "Polars": 0.131,
+    "DataFusion": 0.5578,
+    "DuckDB+Polars": 0.7619
+   }
+  },
+  {
+   "criterion": "rust_embed",
+   "factor": 0.7,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.5897,
+    "Polars": 0.1296,
+    "DataFusion": 0.5458,
+    "DuckDB+Polars": 0.7766
+   }
+  },
+  {
+   "criterion": "rust_embed",
+   "factor": 1.3,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.5845,
+    "Polars": 0.1415,
+    "DataFusion": 0.5723,
+    "DuckDB+Polars": 0.7314
+   }
+  },
+  {
+   "criterion": "maturity",
+   "factor": 0.7,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.5769,
+    "Polars": 0.139,
+    "DataFusion": 0.5732,
+    "DuckDB+Polars": 0.7719
+   }
+  },
+  {
+   "criterion": "maturity",
+   "factor": 1.3,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.5967,
+    "Polars": 0.1325,
+    "DataFusion": 0.5463,
+    "DuckDB+Polars": 0.7357
+   }
+  },
+  {
+   "criterion": "binary",
+   "factor": 0.7,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.5858,
+    "Polars": 0.1225,
+    "DataFusion": 0.5561,
+    "DuckDB+Polars": 0.7648
+   }
+  },
+  {
+   "criterion": "binary",
+   "factor": 1.3,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.5882,
+    "Polars": 0.1485,
+    "DataFusion": 0.5627,
+    "DuckDB+Polars": 0.7422
+   }
+  },
+  {
+   "criterion": "wasm",
+   "factor": 0.7,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.5807,
+    "Polars": 0.1378,
+    "DataFusion": 0.5654,
+    "DuckDB+Polars": 0.7547
+   }
+  },
+  {
+   "criterion": "wasm",
+   "factor": 1.3,
+   "winner": "DuckDB+Polars",
+   "scores": {
+    "DuckDB": 0.5931,
+    "Polars": 0.1337,
+    "DataFusion": 0.5536,
+    "DuckDB+Polars": 0.7521
+   }
+  }
+ ],
+ "monte_carlo_win_pct": {
+  "dirichlet_conc30": {
+   "DuckDB": 0.07035,
+   "Polars": 0.0,
+   "DataFusion": 0.023,
+   "DuckDB+Polars": 0.90665
+  },
+  "dirichlet_conc10": {
+   "DuckDB": 0.1655,
+   "Polars": 0.0,
+   "DataFusion": 0.09285,
+   "DuckDB+Polars": 0.74165
+  },
+  "uniform_alpha1": {
+   "DuckDB": 0.71365,
+   "Polars": 0.00035,
+   "DataFusion": 0.0863,
+   "DuckDB+Polars": 0.1997
+  },
+  "dirichlet_conc30_single_engines_only": {
+   "DuckDB": 0.5917,
+   "Polars": 0.0,
+   "DataFusion": 0.4083
+  },
+  "ratio_norm_dirichlet_conc30": {
+   "DuckDB": 0.2747,
+   "Polars": 0.0,
+   "DataFusion": 0.16245,
+   "DuckDB+Polars": 0.56285
+  }
+ },
+ "oat_winner_always": [
+  "DuckDB+Polars"
+ ]
+}

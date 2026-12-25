@@ -1,0 +1,35 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0-alpha.1"
+edition = "2021"
+license = "Apache-2.0"
+rust-version = "1.97"
+repository = "https://github.com/meedzyy/kalq"
+
+[workspace.dependencies]
+kalq-core = { path = "crates/core" }
+kalq-engine = { path = "crates/engine", default-features = false }
+kalq-formula = { path = "crates/formula" }
+kalq-io = { path = "crates/io", default-features = false }
+kalq-analysis = { path = "crates/analysis" }
+kalq-viz = { path = "crates/viz" }
+kalq-kernels = { path = "crates/kernels", default-features = false }
+kalq-plugins = { path = "crates/plugins", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+thiserror = "2"
+anyhow = "1"
+duckdb = { version = "1.20001", features = ["appender-arrow", "vscalar", "vscalar-arrow"] }
+clap = { version = "4.6", features = ["derive"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[profile.dev.package."*"]
+opt-level = 2

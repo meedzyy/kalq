@@ -1,0 +1,5 @@
+income_group,n,median_int_rev_pre,median_int_rev_2023,median_d_int_rev,share_d_gt_2pp,median_g_base,median_g_post,median_g_gap
+Low income,8,7.7795,11.6507,3.7195,0.875,2.1218,2.7963,0.0378
+Lower middle income,20,9.1993,10.1707,0.6107,0.25,2.2796,2.932,0.9626
+Upper middle income,31,8.9718,9.2371,0.5614,0.2903,2.4391,3.1326,0.5829
+High income,42,3.485,3.6169,0.3908,0.1429,1.8688,1.0826,-1.079

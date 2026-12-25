@@ -1,0 +1,23 @@
+{
+  "mark": "scatter",
+  "title": "Daily log-returns: Bitcoin vs NASDAQ Composite",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT nasdaq_ret_pct, btc_ret_pct, etf_epoch FROM daily_returns WHERE abs(btc_ret_pct) <= 20 AND abs(nasdaq_ret_pct) <= 10"
+  },
+  "encodings": {
+    "x": {
+      "field": "nasdaq_ret_pct"
+    },
+    "y": {
+      "field": "btc_ret_pct"
+    },
+    "color": {
+      "field": "etf_epoch"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Daily log-return (%) sensitivity to equity risk-on/risk-off days",
+  "source_note": "Source: FRED (Coinbase BTC/ETH USD, S&P 500, NASDAQ Composite, CBOE VIX, Broad Dollar Index, 10Y Treasury)."
+}

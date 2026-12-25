@@ -1,0 +1,23 @@
+{
+  "mark": "scatter",
+  "title": "Grid carbon intensity vs wind + solar share",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT wind_solar_share_pct, round(carbon_intensity_elec, 1) AS carbon_intensity, CASE WHEN fossil_share_elec >= 60 THEN 'Fossil-heavy (>=60%)' WHEN low_carbon_share_elec >= 60 THEN 'Low-carbon (>=60%)' ELSE 'Transitional' END AS grid_type FROM latest_country_power WHERE carbon_intensity_elec IS NOT NULL AND wind_solar_share_pct IS NOT NULL"
+  },
+  "encodings": {
+    "x": {
+      "field": "wind_solar_share_pct"
+    },
+    "y": {
+      "field": "carbon_intensity"
+    },
+    "color": {
+      "field": "grid_type"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Countries generating >=10 TWh/yr: gCO2/kWh vs combined wind + solar share (%)",
+  "source_note": "Source: Our World in Data / Ember & Energy Institute (CC BY 4.0)."
+}

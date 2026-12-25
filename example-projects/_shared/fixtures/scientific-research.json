@@ -1,0 +1,40 @@
+{
+  "note": "Synthetic stand-ins with the USGS ComCat columns fetch.py keeps and the replay outputs' columns; not real USGS data.",
+  "files": {
+    "data/raw/quakes.parquet": [
+      "SELECT TIMESTAMPTZ '2000-01-01 00:00:00+00' + to_days(i.range * 4) AS time,",
+      "  round(-60 + (i.range * 37 % 120) + 0.5, 3) AS latitude, round(-180 + (i.range * 53 % 360) + 0.5, 3) AS longitude,",
+      "  round(5 + (i.range * 11 % 600), 1) AS depth, round(2.5 + (i.range * 7 % 60) / 10.0, 1) AS mag, 'mb' AS magType,",
+      "  NULL::DOUBLE AS nst, NULL::DOUBLE AS gap, NULL::DOUBLE AS dmin, 0.9 AS rms, 'us' AS net,",
+      "  CASE WHEN i.range = 0 THEN 'us6000qw60' ELSE 'syn' || i.range END AS id,",
+      "  TIMESTAMPTZ '2026-11-20 00:00:00+00' AS updated, 'Synthetic place ' || (i.range % 9) AS place, 'earthquake' AS type,",
+      "  5.0 AS horizontalError, 2.0 AS depthError, 0.1 AS magError, 10.0 AS magNst, 'reviewed' AS status,",
+      "  'us' AS locationSource, 'us' AS magSource",
+      "FROM range(2400) i"
+    ],
+    "data/raw/replay-sequences.parquet": [
+      "SELECT 'us6000qw60' AS id, 8.8 AS mag, 365.0 AS window_days, 40 AS n_aftershocks, 5 AS n_m50, 7.4 AS largest_aftershock"
+    ],
+    "data/raw/replay-events.parquet": [
+      "SELECT 'us6000qw60' AS id, 1.0 + i.range * 7.5 AS t, round(4.5 + (i.range % 20) / 10.0, 1) AS mag, 365.0 AS window_days FROM range(48) i"
+    ],
+    "data/raw/replay-complete-events.parquet": [
+      "SELECT *, 4.5 AS mc FROM (SELECT 'us6000qw60' AS id, 1.0 + i.range * 7.5 AS t, round(4.5 + (i.range % 20) / 10.0, 1) AS mag, 365.0 AS window_days FROM range(48) i)"
+    ],
+    "data/raw/replay-kamchatka.parquet": [
+      "SELECT t, mag FROM (SELECT 'us6000qw60' AS id, 1.0 + i.range * 7.5 AS t, round(4.5 + (i.range % 20) / 10.0, 1) AS mag, 365.0 AS window_days FROM range(48) i)"
+    ],
+    "data/raw/replay-fit-times.parquet": [
+      "SELECT t FROM (SELECT 'us6000qw60' AS id, 1.0 + i.range * 7.5 AS t, round(4.5 + (i.range % 20) / 10.0, 1) AS mag, 365.0 AS window_days FROM range(48) i)"
+    ],
+    "data/raw/replay-fits.csv": [
+      "SELECT 'us6000qw60' AS id, 1.05 AS omori_p, 48 AS n_fit, false AS omori_at_bound"
+    ],
+    "data/raw/replay-F15_Omori_MLE.parquet": [
+      "SELECT t FROM (SELECT 'us6000qw60' AS id, 1.0 + i.range * 7.5 AS t, round(4.5 + (i.range % 20) / 10.0, 1) AS mag, 365.0 AS window_days FROM range(48) i)"
+    ],
+    "data/raw/replay-Aki_b_MLE.parquet": [
+      "SELECT mag FROM (SELECT 'us6000qw60' AS id, 1.0 + i.range * 7.5 AS t, round(4.5 + (i.range % 20) / 10.0, 1) AS mag, 365.0 AS window_days FROM range(48) i)"
+    ]
+  }
+}

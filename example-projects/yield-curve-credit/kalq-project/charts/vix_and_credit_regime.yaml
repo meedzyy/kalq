@@ -1,0 +1,23 @@
+{
+  "mark": "line",
+  "title": "Corporate Baa credit spread (%) and CBOE VIX (1990\u2013present)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT date, 'Baa\u201310Y Spread (%)' AS indicator, baa_spread AS val FROM macro_signals WHERE year >= 1990 UNION ALL SELECT date, 'VIX / 10' AS indicator, round(vix / 10.0, 2) AS val FROM macro_signals WHERE year >= 1990 AND vix IS NOT NULL ORDER BY date"
+  },
+  "encodings": {
+    "x": {
+      "field": "date"
+    },
+    "y": {
+      "field": "val"
+    },
+    "color": {
+      "field": "indicator"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Both credit stress and equity implied volatility stayed muted through 2023\u20132024",
+  "source_note": "Source: FRED (Treasury T10Y2Y, T10Y3M, Moody's BAA10Y/AAA10Y, CBOE VIX, Fed Funds, NBER USREC)."
+}

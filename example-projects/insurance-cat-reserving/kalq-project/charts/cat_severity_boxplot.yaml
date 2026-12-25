@@ -1,0 +1,20 @@
+{
+  "mark": "boxplot",
+  "title": "Event severity distribution by disaster peril (CPI-adjusted $B)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT disaster_type, cost_bn_usd FROM noaa_disasters WHERE cost_bn_usd <= 100"
+  },
+  "encodings": {
+    "x": {
+      "field": "disaster_type"
+    },
+    "y": {
+      "field": "cost_bn_usd"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Heavy right-tail severity across perils (capped at $100B for visual scale)",
+  "source_note": "Source: NOAA NCEI Billion-Dollar Disasters (1980\u20132024) & CAS Meyers\u2013Shi Schedule P Loss Triangles."
+}

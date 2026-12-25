@@ -1,0 +1,23 @@
+{
+  "mark": "scatter",
+  "title": "Exoplanet mass\u2013radius scaling relation (log\u2013log)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT log10_r, log10_m, class FROM mass_radius_sample"
+  },
+  "encodings": {
+    "x": {
+      "field": "log10_r"
+    },
+    "y": {
+      "field": "log10_m"
+    },
+    "color": {
+      "field": "class"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "log10(Mass / M\u2295) vs log10(Radius / R\u2295): steep rocky slope vs flat gas-giant degeneracy",
+  "source_note": "Source: NASA Exoplanet Archive (pscomppars TAP composite parameters, public domain)."
+}

@@ -1,0 +1,22 @@
+[package]
+name = "kalq-plugins"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+kalq-engine = { workspace = true, default-features = false }
+toml = "0.9"
+wasmtime = { version = "51", default-features = false, features = ["cranelift", "runtime", "std", "anyhow"] }
+wasmtime-wasi = { version = "51", default-features = false, features = ["p1"] }
+
+[dev-dependencies]
+wat = "1"
+tempfile = "3"
+
+[features]
+default = ["bundled"]
+bundled = ["kalq-engine/bundled"]
+dev-download = ["kalq-engine/dev-download"]

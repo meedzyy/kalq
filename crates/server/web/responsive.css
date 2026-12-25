@@ -1,0 +1,270 @@
+/* Kalq Studio on tablets (<= 960px wide) and phones (<= 640px wide).
+   Loaded last. Desktop (wider than 960px) is unchanged: apart from the three helpers hidden
+   just below, every rule sits in a media query.
+
+   Tablet: the workspace sidebar becomes a drawer behind a menu button in the topbar
+   (js/nav-drawer.js), the command palette button shrinks to an icon, the chart builder stacks
+   the preview above its Data and Visualize panes, and Clean puts its steps under the grid.
+   Phone: the topbar becomes two rows (menu, project and actions; then the view tabs), every
+   primary control is at least 44px, and long views scroll as one page. */
+
+.nav-toggle, .nav-close, .topbar-title, .palette-trigger-icon { display: none; }
+.nav-scrim[hidden] { display: none; }
+
+/* ================================================================== tablet and phone */
+@media (max-width: 960px) {
+  /* ---- shell: sidebar drawer */
+  .app-shell { grid-template-columns: minmax(0, 1fr); }
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 800;
+    width: min(320px, 86vw);
+    border-right: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-3);
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 220ms var(--ease), visibility 0s linear 220ms;
+  }
+  body.nav-open .sidebar { transform: none; visibility: visible; transition: transform 220ms var(--ease); }
+  .nav-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 790;
+    background: rgba(8, 11, 16, 0.42);
+    animation: fade-in var(--dur) var(--ease);
+  }
+  .sidebar-header { padding: 0 var(--sp-2) 0 var(--sp-4); justify-content: space-between; gap: var(--sp-2); }
+  .nav-close { display: inline-flex; flex-shrink: 0; border-color: transparent; background: transparent; color: var(--text-muted); }
+  .nav-close:hover { color: var(--text); background: var(--surface-hover); }
+
+  /* ---- topbar: menu button, tabs, icon-only command palette */
+  .topbar { padding: 0 var(--sp-3) 0 var(--sp-2); gap: var(--sp-2); }
+  .nav-toggle { display: inline-flex; flex-shrink: 0; color: var(--text-muted); }
+  .nav-toggle:hover { color: var(--text); }
+  .tab-bar { flex: 1 1 auto; min-width: 0; overflow-x: auto; }
+  .tab-btn { padding: 0 var(--sp-3); }
+  .tab-btn::after { left: var(--sp-2); right: var(--sp-2); }
+  .topbar-actions { flex-shrink: 0; }
+  .palette-trigger { width: var(--control-h); padding: 0; gap: 0; justify-content: center; }
+  .palette-trigger-text, .palette-trigger-keys { display: none; }
+  .palette-trigger-icon { display: block; }
+
+  /* ---- chart builder: preview on top, Data and Visualize side by side under it */
+  .cbx {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas: "stage stage" "data viz";
+    gap: 10px;
+    flex: none;
+  }
+  #panel-charts.tab-panel { overflow-y: auto; }
+  .cbx-resizer { display: none; }
+  .cbx-stage { grid-area: stage; padding: 0; height: clamp(440px, 52vh, 620px); }
+  .cbx-data { grid-area: data; }
+  .cbx-viz { grid-area: viz; }
+  .cbx-pane { min-height: 0; overflow: visible; }
+  .cbx-data, .cbx-viz { align-self: start; }
+  .cbx-pane-body, .cbx-viz-body { flex: none; overflow: visible; }
+  /* a collapsed pane is a short bar here, not a vertical rail */
+  .cbx.data-collapsed .cbx-data .cbx-pane-head,
+  .cbx.viz-collapsed .cbx-viz .cbx-pane-head { flex-direction: row; height: 44px; padding: 0 var(--sp-2) 0 var(--sp-4); }
+  .cbx.viz-collapsed .cbx-viz .cbx-pane-head { flex-direction: row-reverse; padding: 0 var(--sp-4) 0 var(--sp-2); }
+  .cbx.data-collapsed .cbx-data .cbx-pane-title,
+  .cbx.viz-collapsed .cbx-viz .cbx-pane-title { writing-mode: horizontal-tb; font-size: var(--fs-md); }
+  #cbx-data-toggle, #cbx-viz-toggle { transform: rotate(90deg); }
+  .cbx.data-collapsed #cbx-data-toggle, .cbx.viz-collapsed #cbx-viz-toggle { transform: rotate(-90deg); }
+
+  /* ---- clean: applied steps and fixes under the grid */
+  .cl-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(220px, 32%); }
+  .cl-side { border-left: 0; border-top: 1px solid var(--border-strong); }
+  .cl-title-main { max-width: 40vw; }
+
+  /* ---- dashboard: the actions stay on one row; the status line may wrap under the title */
+  .dash2-toolbar { gap: var(--sp-3); }
+  .dash2-toolbar .toolbar-left { flex: 1 1 0; min-width: 0; flex-wrap: wrap; row-gap: 0; }
+  .dash2-toolbar .toolbar-left .dash2-status { margin-left: 0; flex-basis: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dash2-toolbar .toolbar-right { flex-wrap: nowrap; flex-shrink: 0; }
+}
+
+/* ================================================================== phone */
+@media (max-width: 640px) {
+  :root { --control-h: 44px; }
+
+  /* ---- topbar: row 1 = menu, project, actions; row 2 = view tabs */
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 6px var(--sp-2) 0;
+    column-gap: 6px;
+    row-gap: 2px;
+  }
+  .nav-toggle { width: 44px; height: 44px; order: 0; border-color: transparent; background: transparent; }
+  .topbar-title { display: flex; align-items: center; gap: var(--sp-2); order: 1; flex: 1 1 0; min-width: 0; }
+  .topbar-title .brand-mark { width: 26px; height: 26px; font-size: var(--fs-xs); }
+  .topbar-project { font-weight: var(--fw-semibold); font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-actions { order: 2; gap: 6px; }
+  .topbar-actions .btn-icon, .palette-trigger { width: 44px; height: 44px; }
+  #export-menu-btn { height: 44px; padding: 0 var(--sp-3); }
+  .tab-bar {
+    order: 3;
+    flex: 1 0 100%;
+    height: 44px;
+    margin: 0 calc(-1 * var(--sp-2));
+    padding: 0 var(--sp-1);
+    scroll-snap-type: x proximity;
+    scroll-padding: 0 var(--sp-4);
+  }
+  .tab-btn { height: 44px; padding: 0 14px; font-size: var(--fs-md); scroll-snap-align: start; }
+  .tab-btn::after { left: 14px; right: 14px; }
+
+  /* ---- drawer contents: thumb-sized rows */
+  .sidebar { width: min(320px, 88vw); }
+  .nav-item { min-height: 44px; font-size: var(--fs-md); padding: 0 var(--sp-3); }
+  .nav-delete { width: 36px; height: 36px; opacity: 1; background: transparent; }
+  .nav-row .nav-item .nav-meta { visibility: visible; }
+  .sidebar .btn, .sidebar .btn-sm { min-height: 44px; font-size: var(--fs-sm); padding: 0 var(--sp-3); }
+  .sidebar .tw-new-btn, .sidebar .dash-new-btn { width: 100%; justify-content: flex-start; }
+  .sidebar-footer { padding: var(--sp-2) var(--sp-3); }
+
+  /* ---- shared controls: 44px wherever a toolbar or dialog offers them */
+  .btn { min-height: 44px; }
+  .btn-sm { height: auto; min-height: 36px; font-size: var(--fs-sm); }
+  .panel-toolbar .btn, .sheet-toolbar .btn, .cl-toolbar .btn, .cbx-stage-head .btn, .dash2-toolbar .btn,
+  .m-toolbar .btn, .modal-header .btn, .modal-footer .btn { min-height: 44px; min-width: 44px; }
+  .modal-header .btn-ghost { min-width: 44px; }
+  .nav-close { width: 44px; height: 44px; }
+  .input, .select { height: 44px; font-size: 16px; }
+  /* multi-line fields keep their own height: at least a touch target, never flattened to one */
+  textarea.input, select.select[multiple], select.select[size]:not([size="1"]) { height: auto; min-height: 44px; }
+  .panel-toolbar { padding: var(--sp-3); flex-wrap: wrap; align-items: flex-start; }
+  .toolbar-right { justify-content: flex-start; }
+  .panel-title { font-size: var(--fs-lg); }
+  .toast-container { left: var(--sp-3); right: var(--sp-3); bottom: var(--sp-3); align-items: stretch; }
+  .modal-backdrop { padding: var(--sp-2); }
+  .modal-dialog { max-width: calc(100vw - 16px); }
+
+  /* ---- table: formula bar in two rows, chips scroll sideways, pager on its own row */
+  .formula-bar { flex-wrap: wrap; padding: var(--sp-2); gap: 6px; }
+  .fx-badge { line-height: 44px; min-width: 44px; text-align: center; }
+  .formula-bar .fe-wrap, .formula-input { flex: 1 1 calc(100% - 56px); }
+  .formula-input, .fe-wrap > .fe-input, .fe-hl { height: 44px; font-size: 16px; }
+  .formula-name-input { flex: 1 1 120px; width: auto; height: 44px; font-size: 16px; }
+  .suggest-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: var(--sp-2); }
+  .suggest-row::-webkit-scrollbar { display: none; }
+  .suggest-chip { height: 36px; flex-shrink: 0; font-size: var(--fs-sm); }
+  .suggest-label { flex-shrink: 0; }
+  .sheet-toolbar { flex-direction: column; align-items: stretch; padding: var(--sp-3); gap: var(--sp-2); }
+  .sheet-info { align-items: center; gap: var(--sp-2); }
+  .sheet-info strong { flex-basis: 100%; }
+  .sheet-pager { justify-content: space-between; }
+
+  /* ---- notebook: actions in one row that scrolls sideways, Run all first */
+  #panel-notebook .panel-toolbar { gap: var(--sp-2); }
+  #panel-notebook .toolbar-right {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    width: calc(100% + 2 * var(--sp-3));
+    margin: 0 calc(-1 * var(--sp-3));
+    padding: 0 var(--sp-3) 2px;
+  }
+  #panel-notebook .toolbar-right::-webkit-scrollbar { display: none; }
+  #panel-notebook .toolbar-right .btn { flex-shrink: 0; }
+  #panel-notebook #nb-run-all { order: -1; }
+  #panel-notebook #nb-run-status:empty { display: none; }
+  .notebook-cells { padding: var(--sp-3); gap: var(--sp-3); }
+  .nb-cell-head .select { height: 40px; font-size: var(--fs-sm); }
+
+  /* ---- chart builder: one column; the page scrolls */
+  .cbx { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "viz" "data"; padding: var(--sp-2); }
+  .cbx-stage { height: auto; }
+  .cbx-title { height: 44px; font-size: var(--fs-lg); }
+  .cbx-stage-actions .btn { min-height: 44px; }
+  .cb-canvas-card { flex: none; }
+  .cbx-canvas-wrap { flex: none; height: 300px; }
+  .cbx-stage-head { flex-direction: column; align-items: stretch; gap: var(--sp-2); }
+  .cbx-stage-actions { flex-wrap: wrap; padding-top: 0; }
+  .cbx-save-group { flex: 1; margin-left: 0; }
+  .cbx-save-group .input { flex: 1; width: auto; height: 44px; }
+  .cbx-save-group .btn { height: 44px; min-height: 44px; }
+  .cb-canvas-card { padding: var(--sp-2) var(--sp-3); }
+  .cbx-steps { grid-template-columns: 1fr; }
+  .cbx-icon-btn { width: 44px; height: 44px; }
+  .cbx-tab { min-height: 44px; }
+  .cbx-pane-head { height: 52px; }
+
+  /* ---- visual editor: a full-screen sheet; slots become cards */
+  .cbx-ve { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
+  .ve-body { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
+  .ve-grid2, .ve-grid-wide { grid-template-columns: minmax(0, 1fr); }
+  .ve-preview { position: static; order: -1; }
+  .ve-preview-canvas { height: 260px; }
+  .ve-field .input, .ve-field .select { height: 44px; }
+  .ve-slots, .ve-slots tbody { display: block; border: 0; background: none; }
+  .ve-slots thead { display: none; }
+  .ve-slots tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--sp-2);
+    padding: var(--sp-3);
+    margin-bottom: var(--sp-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--level-2);
+  }
+  .ve-slots td { display: flex; flex-direction: column; gap: 2px; width: auto !important; padding: 0; border: 0; }
+  .ve-slots td::before { content: attr(data-label); font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-muted); }
+  .ve-slots td.ve-center { flex-direction: row; align-items: center; gap: var(--sp-2); }
+  .ve-slots td.ve-center::before { order: 2; }
+  .ve-slots td:last-child { align-items: flex-end; justify-content: flex-end; }
+  .ve-slots td:last-child::before { content: none; }
+  .ve-slots .input, .ve-slots .select { height: 44px; }
+  .ve-slots input[type="checkbox"] { width: 22px; height: 22px; }
+  .ve-bindings { grid-template-columns: minmax(0, 1fr); }
+  .cbx-ve .modal-footer { position: sticky; bottom: 0; }
+
+  /* ---- dashboard: title row, then the actions */
+  .dash2-toolbar { flex-wrap: wrap; padding: var(--sp-3); row-gap: var(--sp-2); }
+  .dash2-toolbar .toolbar-right { justify-content: flex-start; width: 100%; flex-wrap: wrap; flex-shrink: 1; }
+  .dash2-toolbar .toolbar-left { flex: 1 1 100%; flex-wrap: wrap; }
+  .dash2-toolbar .toolbar-left .dash2-status { flex-basis: auto; margin-left: var(--sp-2); white-space: normal; }
+  .dash2-toolbar .dash2-search, .dash2-toolbar .dash2-icon { min-width: 44px; width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .dash2-title-input { width: 100%; }
+
+  /* ---- model: title row, then the actions in one sideways-scrolling row */
+  .m-toolbar { flex-wrap: wrap; padding: var(--sp-3); gap: var(--sp-2); }
+  .m-tb-left { flex-basis: 100%; }
+  .m-tb-right { margin-left: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; justify-content: flex-start; width: 100%; }
+  .m-tb-right::-webkit-scrollbar { display: none; }
+  .m-tb-right .btn { flex-shrink: 0; }
+
+  /* ---- clean: grid, profile and steps stack and the view scrolls as a page */
+  .clean.tab-panel { overflow-y: auto; }
+  .cl-toolbar { padding: var(--sp-2); }
+  .cl-title { flex-basis: 100%; margin: 0 0 2px; }
+  .cl-title-main { max-width: 100%; }
+  .cl-ops { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .cl-ops::-webkit-scrollbar { display: none; }
+  .cl-ops .btn { flex-shrink: 0; }
+  .cl-spacer { display: none; }
+  .cl-body { display: flex; flex-direction: column; flex: none; }
+  .cl-main { flex: none; }
+  .cl-grid-wrap { flex: none; height: 46vh; }
+  .cl-profile { height: auto; max-height: none; }
+  .cl-prof-body { grid-template-columns: minmax(0, 1fr); }
+  .cl-side { flex: none; }
+  .cl-tab { height: 44px; }
+  .cl-pane { overflow: visible; }
+}
+
+/* ---- reduced motion: the drawer appears and leaves without sliding */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, body.nav-open .sidebar { transition: none; }
+}
+
+/* The view focused after choosing an item in the drawer (nav-drawer.js) shows no focus ring on
+   the whole panel; focus moves on from there as usual. */
+.tab-panel[tabindex="-1"]:focus { outline: none; }

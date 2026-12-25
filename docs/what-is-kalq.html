@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What is Kalq?</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f6ef;--ink:#152d2a;--muted:#425b55;--paper:#fffef9;--line:#cad9ce;--accent:#006b56;--soft:#d9f3df;--key:#e8b760}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1e1d;--ink:#f0f6ec;--muted:#bed2c9;--paper:#172c29;--line:#38524d;--accent:#80e3bd;--soft:#21473c;--key:#ffd383}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:clamp(1.03rem,1rem + .24vw,1.2rem)/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:48rem;margin:auto;padding:2.4rem clamp(1.1rem,4vw,2.4rem) 5rem}
+header{display:flex;align-items:center;gap:.7rem;color:var(--accent);font-weight:780;letter-spacing:.12em;font-size:.86rem}
+header svg{width:2.25rem;height:2.25rem}
+header:after{content:"";height:1px;flex:1;background:var(--line)}
+h1,h2{line-height:1.12;letter-spacing:-.035em;text-wrap:balance}
+h1{font:normal clamp(2.9rem,8vw,5.25rem)/1.04 Georgia,serif;margin:.65em 0 .3em}
+h1+p{font-size:1.24em;color:var(--muted);margin-top:.6em}
+h2{font-size:clamp(1.55rem,4vw,2rem);border-top:1px solid var(--line);margin:1.65em 0 .7em;padding-top:1em}
+strong,a{color:var(--accent)}
+code{font:.9em/1.6 ui-monospace,monospace;background:var(--soft);border-radius:.28em;padding:.12em .26em}
+pre,ul,section{background:var(--paper);border:1px solid var(--line);padding:1.3em;border-radius:.85rem;margin-block:1.4em}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;border-left:.3rem solid var(--accent)}
+pre code{background:none;padding:0}
+ol{padding:0;list-style:none;counter-reset:steps}
+ol li{position:relative;padding-left:2.75rem;margin:1.15em 0}
+ol li:before{counter-increment:steps;content:counter(steps);position:absolute;left:0;top:.08rem;border-radius:50%;color:var(--accent);background:var(--soft);width:2rem;text-align:center;font-weight:bold;line-height:2rem}
+ul{list-style:none}
+ul li{display:grid;grid-template-columns:4.6em 1fr 2em;align-items:center;gap:.65em;line-height:2.25}
+ul li:before{content:"";grid-column:2;grid-row:1;height:.75rem;border-radius:.1rem;background:var(--accent)}
+ul li:nth-child(2):before{width:50%;opacity:.8}
+ul li:last-child:before{width:41.6667%;opacity:.65}
+ul strong{text-align:right;font-variant-numeric:tabular-nums}
+section h2{margin:0;padding:0;border:0}
+section p:last-child{margin-bottom:0}
+nav{display:flex;flex-wrap:wrap;gap:.65rem;margin:1.5rem 0}
+nav a{padding:.55em 1em;background:var(--soft);font-weight:700;border-radius:2rem;text-decoration:none}
+nav a:hover,nav a:focus{text-decoration:underline}
+:target{outline:3px solid var(--key);scroll-margin-top:1rem}
+@media print{body{background:white;color:black}section,pre,ul{break-inside:avoid}h2{break-after:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header><svg aria-hidden="true" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="5"><path d="M5 3V33M30 3 13 18 30 33"/><circle cx="29" cy="18" r="3" fill="var(--key)" stroke="none"/></svg>KALQ</header>
+<h1>What is Kalq?</h1>
+<p>Kalq is a free, open-source app for turning tables of data into answers, charts and reports. You can work in a browser on your computer or type commands that repeat the same steps next month.</p>
+<h2>Six purchases, one question</h2>
+<p>Which product earned the most? In the included Sales example, each purchase is one row. A product can appear more than once. Add up the Amount column for each product and the picture becomes clear.</p>
+<ul><li>Widget <strong>120</strong></li><li>Gadget <strong>60</strong></li><li>Gizmo <strong>50</strong></li></ul>
+<p>Widget earned more than the other two combined. All six rows add up to <strong>230</strong>. Try filtering to the East region and the total becomes <strong>140</strong>. These are fictional sales, so you can explore without touching your own records.</p>
+<h2>Who is it for?</h2>
+<p><strong>Spreadsheet users</strong> can write familiar formulas over whole columns. When a new file arrives, there is no need to drag a formula down thousands of rows.</p>
+<p><strong>Report builders</strong> can use the same tables for several charts, inspect the calculations behind them and share a snapshot that opens in a browser.</p>
+<p><strong>Analysts and developers</strong> can keep project definitions beside their code, compare revisions and run the same instructions on another computer with the same data and software.</p>
+<h2>From a folder to a report</h2>
+<ol><li><strong>Project folder.</strong> A small text file called <code>project.yaml</code> records the tables, formulas and other project settings. Keep the folder together when you move it.</li><li><strong>Data.</strong> Import a CSV or Excel file as a table. Kalq normally copies the input. If you link a file, keep it inside the project folder.</li><li><strong>Calculations.</strong> Use <code>=SUM(Sales[Amount])</code> to add the column. Use SQL, a language for asking questions of tables, to group purchases by product or match product names to categories. DuckDB runs the queries locally.</li><li><strong>Charts and dashboards.</strong> Choose a bar chart to compare products. Save the chart settings and put several charts together on a dashboard. In Studio, a bar click can filter another chart. An exported HTML dashboard is a snapshot. The same click does not filter the other charts there.</li><li><strong>Bundle.</strong> A ZIP can carry the project, data snapshots and rendered charts. Verify its checksums before passing it on. Check the contents for private or restricted data first.</li></ol>
+<h2>Why start with commands?</h2>
+<p>Kalq is CLI-first. The command-line interface lets you write down exactly what to run. From the extracted folder, this command answers the first question on macOS or Linux.</p>
+<pre><code>./kalq --project example-projects/sales query &quot;SELECT Product, sum(Amount) AS Total FROM Sales GROUP BY Product ORDER BY Total DESC&quot;</code></pre>
+<p>For a visual tour, run <code>./kalq-studio --project example-projects/sales</code> in the extracted folder. Studio tries to open your browser. If it stays closed, use the full address printed in the terminal and keep it private. Click Sales to inspect the rows, then select by_product under Saved charts. Keep the terminal open while you work.</p>
+<h2>Automation and AI agents</h2>
+<p>Scripts can request structured results with <code>--json</code>. An optional program called <code>kalq-mcp</code> connects an AI assistant through the Model Context Protocol (MCP). An agent can ask for the table names and calculate a total using the same engine. No AI account is needed to use Kalq itself.</p>
+<p>Start the agent connection with <code>--read-only</code>. Without that flag the server also offers actions such as importing files and running code. Your chosen assistant may send results to its provider. Use sample data until you understand what it shares.</p>
+<h2>Is it ready for my work?</h2>
+<p><strong>Pre-alpha.</strong> Commands, project files and results can change. Keep originals and check important totals independently. Kalq imports data from workbooks. It does not recreate macros, formatting or every Excel formula. There is no hosted reporting service, automatic refresh schedule or row-level access control.</p>
+<p>To try it, open the README in the download. For a walkthrough, look for <code>docs/guide/how-to.md</code>. The Excel and Power BI guides in the same folder show how familiar tasks translate.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,75 @@
+mark: scatter
+source_note: null
+annotations: []
+style:
+  point_size: null
+  opacity: null
+  line_width: null
+  smooth: null
+  stack: null
+  show_labels: null
+color_scale:
+  type: auto
+  scheme: null
+  mid: null
+top_n: null
+facet_opts:
+  shared_x: true
+  shared_y: true
+  columns: null
+view3d:
+  alpha: null
+  beta: null
+  distance: null
+  auto_rotate: null
+raw_option: null
+max_marks: null
+encodings:
+  x:
+    field: year
+    timeunit: null
+    scale:
+      type: auto
+      zero: null
+      reverse: null
+    aggregate: none
+  y:
+    field: burden
+    timeunit: null
+    scale:
+      type: auto
+      zero: null
+      reverse: null
+    aggregate: none
+  color:
+    field: income_group
+    timeunit: null
+    scale:
+      type: auto
+      zero: null
+      reverse: null
+    aggregate: none
+  time:
+    field: year
+    timeunit: null
+    scale:
+      type: auto
+      zero: null
+      reverse: null
+    aggregate: none
+theme: auto
+source:
+  sql: |-
+    WITH wdi_x AS (SELECT w.*, c.income_group,c.region FROM wdi w JOIN countries c USING(iso3) WHERE c.region <> 'Aggregates'),
+    panel AS (PIVOT wdi_x ON indicator IN ('int_rev','rev_gdp','gdp_growth','gdppc_growth','cpi','gfcf_gdp','debt_gdp','ext_ds_gni','gdp_usd') USING first(value) GROUP BY iso3,year,income_group,region),
+    cs0 AS (SELECT iso3,income_group,
+    CASE WHEN count(int_rev) FILTER(WHERE year BETWEEN 2019 AND 2021)>=2 THEN avg(int_rev) FILTER(WHERE year BETWEEN 2019 AND 2021) END int_rev_pre,
+    max(int_rev) FILTER(WHERE year=2023) int_rev_shock,
+    CASE WHEN count(gdppc_growth) FILTER(WHERE year BETWEEN 2015 AND 2019)>=4 THEN avg(gdppc_growth) FILTER(WHERE year BETWEEN 2015 AND 2019) END g_base,
+    CASE WHEN count(gdppc_growth) FILTER(WHERE year BETWEEN 2024 AND 2025)>=2 THEN avg(gdppc_growth) FILTER(WHERE year BETWEEN 2024 AND 2025) END g_post,
+    CASE WHEN count(cpi) FILTER(WHERE year BETWEEN 2022 AND 2023)>=2 THEN avg(cpi) FILTER(WHERE year BETWEEN 2022 AND 2023) END cpi_2223
+    FROM panel GROUP BY iso3,income_group),
+    cs AS (SELECT *, int_rev_shock-int_rev_pre d_int_rev,g_post-g_base g_gap FROM cs0),
+    cs_core AS (SELECT * FROM cs WHERE d_int_rev IS NOT NULL AND g_gap IS NOT NULL AND int_rev_pre IS NOT NULL AND cpi_2223 IS NOT NULL),
+    bal AS (SELECT * FROM panel WHERE year BETWEEN 2015 AND 2023 AND int_rev IS NOT NULL AND gdp_usd IS NOT NULL QUALIFY count(*) OVER(PARTITION BY iso3)=9)
+    SELECT year,income_group,median(int_rev) burden FROM panel WHERE year BETWEEN 2015 AND 2023 GROUP BY ALL

@@ -1,0 +1,47 @@
+mark: bar
+source_note: null
+annotations: []
+style:
+  point_size: null
+  opacity: null
+  line_width: null
+  smooth: null
+  stack: null
+  show_labels: null
+color_scale:
+  type: auto
+  scheme: null
+  mid: null
+top_n: null
+facet_opts:
+  shared_x: true
+  shared_y: true
+  columns: null
+view3d:
+  alpha: null
+  beta: null
+  distance: null
+  auto_rotate: null
+raw_option: null
+max_marks: null
+encodings:
+  x:
+    field: Product
+    timeunit: null
+    scale:
+      type: auto
+      zero: null
+      reverse: null
+    aggregate: none
+  y:
+    field: Amount
+    timeunit: null
+    scale:
+      type: auto
+      zero: null
+      reverse: null
+    aggregate: sum
+title: Sales by product
+theme: auto
+source:
+  table: Sales

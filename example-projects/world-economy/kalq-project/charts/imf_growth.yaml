@@ -1,0 +1,38 @@
+{
+  "mark": "line",
+  "title": "IMF real growth: history and forecasts",
+  "subtitle": "IMF WEO SDMX 3.0. Forecasts use the documented latest-actual-year fallback; earlier estimates can be provisional.",
+  "source_note": "IMF WEO SDMX 3.0; IMF reuse terms and vintage: data/SOURCES.md.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT iso3,country,region,year,status,round(value,2) growth FROM imf_forecasts WHERE indicator_code='NGDP_RPCH' AND top20 AND year>=2010 ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "growth"
+    },
+    "color": {
+      "field": "country"
+    },
+    "facet_col": {
+      "field": "status"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {
+    "xAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    },
+    "yAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    }
+  }
+}

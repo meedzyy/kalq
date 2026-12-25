@@ -1,0 +1,23 @@
+{
+  "mark": "line",
+  "title": "Global surface temperature anomaly (1880\u2013present)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT year, anomaly_c, era FROM annual_global ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "anomaly_c"
+    },
+    "color": {
+      "field": "era"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Annual Land-Ocean Temperature Index (\u00b0C relative to 1951\u20131980 baseline)",
+  "source_note": "Source: NASA GISTEMP v4 & NOAA GML Mauna Loa CO2 (public domain). Baseline: 1951\u20131980 mean."
+}

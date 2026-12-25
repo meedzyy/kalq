@@ -1,0 +1,15 @@
+name: Vegetable garden (kilos picked)
+version: 1
+tables:
+- name: Harvest
+  source:
+    path: data/Harvest.csv
+  format: csv
+- name: Crops
+  source:
+    path: data/Crops.csv
+  format: csv
+formulas: []
+charts:
+- name: by_crop
+  spec_path: charts/by_crop.yaml

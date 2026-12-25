@@ -1,0 +1,4 @@
+depth_class,mc,n_used,b,b_se
+deep,5.0,1772,0.74,0.0156
+intermediate,5.0,6319,1.1255,0.0151
+shallow,5.0,40241,1.1215,0.0058

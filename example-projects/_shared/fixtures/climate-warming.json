@@ -1,0 +1,23 @@
+{
+  "note": "Synthetic stand-ins with the columns fetch.py writes; not real GISTEMP or Mauna Loa data.",
+  "files": {
+    "data/raw/gistemp_monthly.parquet": [
+      "SELECT s.series, y.range AS year, m.range AS month,",
+      "  printf('%04d-%02d-01', y.range, m.range) AS date,",
+      "  round((y.range - 1950) * 0.01 + 0.1 * sin(m.range), 3) AS anomaly_c",
+      "FROM (VALUES ('Global'), ('Northern Hemisphere'), ('Southern Hemisphere')) s(series),",
+      "  range(1880, 2026) y, range(1, 13) m"
+    ],
+    "data/raw/gistemp_zonal.parquet": [
+      "SELECT y.range AS year, z.zone, round((y.range - 1950) * 0.01 * z.k, 3) AS anomaly_c",
+      "FROM range(1880, 2026) y, (VALUES ('Glob', 1.0), ('NHem', 1.2), ('SHem', 0.8),",
+      "  ('64N-90N', 3.0), ('24S-24N', 0.9), ('90S-64S', 0.5)) z(zone, k)"
+    ],
+    "data/raw/maunaloa_co2.parquet": [
+      "SELECT y.range AS year, m.range AS month, printf('%04d-%02d-01', y.range, m.range) AS date,",
+      "  round(315 + (y.range - 1958) * 1.6 + 3 * sin(m.range), 2) AS co2_ppm,",
+      "  round(315 + (y.range - 1958) * 1.6, 2) AS co2_deseason",
+      "FROM range(1958, 2026) y, range(1, 13) m"
+    ]
+  }
+}

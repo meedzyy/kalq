@@ -1,0 +1,6 @@
+Category 1,Money Amount,Region,Qty
+YES,100,north,1
+NO,50,south,2
+YES,25.5,north,3
+YES,10,east,4
+NO,5,east,5

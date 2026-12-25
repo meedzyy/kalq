@@ -1,0 +1,737 @@
+relationships:
+- id: convergence_dim_country
+  from:
+    table: convergence
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: debt_dynamics_dim_country
+  from:
+    table: debt_dynamics
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: demographics_dim_country
+  from:
+    table: demographics
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: economies_dim_country
+  from:
+    table: economies
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: energy_climate_dim_country
+  from:
+    table: energy_climate
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: fred_dim_country
+  from:
+    table: fred
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: fred_annual_dim_country
+  from:
+    table: fred_annual
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: gdp_race_dim_country
+  from:
+    table: gdp_race
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: gdp_shares_dim_country
+  from:
+    table: gdp_shares
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: growth_indices_dim_country
+  from:
+    table: growth_indices
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: inflation_rates_dim_country
+  from:
+    table: inflation_rates
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: panel_dim_country
+  from:
+    table: panel
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: rankings_dim_country
+  from:
+    table: rankings
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: regional_contributions_dim_country
+  from:
+    table: regional_contributions
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: trade_openness_dim_country
+  from:
+    table: trade_openness
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: wdi_dim_country
+  from:
+    table: wdi
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: imf_dim_country
+  from:
+    table: imf
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: imf_forecasts_dim_country
+  from:
+    table: imf_forecasts
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: wdi_clean_dim_country
+  from:
+    table: wdi_clean
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+- id: imf_clean_dim_country
+  from:
+    table: imf_clean
+    column: iso3
+  to:
+    table: dim_country
+    column: iso3
+  cardinality: many_to_one
+  cross_filter: single
+  active: true
+  detected: true
+model_layout:
+  convergence:
+    x: 0.0
+    y: 0.0
+  debt_dynamics:
+    x: 304.0
+    y: 0.0
+  demographics:
+    x: 608.0
+    y: 0.0
+  dim_country:
+    x: 626.0
+    y: 1479.0
+  economies:
+    x: 1216.0
+    y: 0.0
+  energy_climate:
+    x: 1520.0
+    y: 0.0
+  fred:
+    x: 0.0
+    y: 330.0
+  fred_annual:
+    x: 304.0
+    y: 330.0
+  gdp_race:
+    x: 608.0
+    y: 330.0
+  gdp_shares:
+    x: 912.0
+    y: 330.0
+  growth_indices:
+    x: 1216.0
+    y: 330.0
+  imf:
+    x: 1520.0
+    y: 330.0
+  imf_clean:
+    x: 1904.0
+    y: -63.0
+  imf_forecasts:
+    x: 0.0
+    y: 660.0
+  inflation_rates:
+    x: 304.0
+    y: 660.0
+  panel:
+    x: 608.0
+    y: 660.0
+  rankings:
+    x: 912.0
+    y: 660.0
+  regional_contributions:
+    x: 1216.0
+    y: 660.0
+  trade_openness:
+    x: 1520.0
+    y: 660.0
+  wdi:
+    x: 0.0
+    y: 990.0
+  wdi_clean:
+    x: 2208.0
+    y: -63.0
+name: world-economy
+version: 1
+tables:
+- name: wdi
+  source:
+    path: data/raw/wdi.parquet
+  format: parquet
+- name: dim_country
+  source:
+    path: data/raw/dim_country.parquet
+  format: parquet
+- name: imf
+  source:
+    path: data/raw/imf.parquet
+  format: parquet
+- name: fred
+  source:
+    path: data/raw/fred.parquet
+  format: parquet
+formulas: []
+charts:
+- name: gdp_rank_race
+  spec_path: charts/gdp_rank_race.yaml
+- name: development_bubble
+  spec_path: charts/development_bubble.yaml
+- name: gdp_pc_map
+  spec_path: charts/gdp_pc_map.yaml
+- name: growth_map
+  spec_path: charts/growth_map.yaml
+- name: inflation_map
+  spec_path: charts/inflation_map.yaml
+- name: debt_map
+  spec_path: charts/debt_map.yaml
+- name: renewables_map
+  spec_path: charts/renewables_map.yaml
+- name: life_map
+  spec_path: charts/life_map.yaml
+- name: gdp_ranking
+  spec_path: charts/gdp_ranking.yaml
+- name: gdp_growth
+  spec_path: charts/gdp_growth.yaml
+- name: gdp_share
+  spec_path: charts/gdp_share.yaml
+- name: real_index
+  spec_path: charts/real_index.yaml
+- name: investment
+  spec_path: charts/investment.yaml
+- name: productivity
+  spec_path: charts/productivity.yaml
+- name: rd
+  spec_path: charts/rd.yaml
+- name: growth_ridges
+  spec_path: charts/growth_ridges.yaml
+- name: growth_facets
+  spec_path: charts/growth_facets.yaml
+- name: inflation
+  spec_path: charts/inflation.yaml
+- name: inflation_heatmap
+  spec_path: charts/inflation_heatmap.yaml
+- name: rates
+  spec_path: charts/rates.yaml
+- name: policy_paths
+  spec_path: charts/policy_paths.yaml
+- name: inflation_rate_scatter
+  spec_path: charts/inflation_rate_scatter.yaml
+- name: brent_calendar
+  spec_path: charts/brent_calendar.yaml
+- name: yield_calendar
+  spec_path: charts/yield_calendar.yaml
+- name: yields
+  spec_path: charts/yields.yaml
+- name: fx
+  spec_path: charts/fx.yaml
+- name: us_cpi
+  spec_path: charts/us_cpi.yaml
+- name: trade
+  spec_path: charts/trade.yaml
+- name: current_account
+  spec_path: charts/current_account.yaml
+- name: fdi
+  spec_path: charts/fdi.yaml
+- name: reserves
+  spec_path: charts/reserves.yaml
+- name: trade_balance
+  spec_path: charts/trade_balance.yaml
+- name: debt
+  spec_path: charts/debt.yaml
+- name: debt_change
+  spec_path: charts/debt_change.yaml
+- name: interest
+  spec_path: charts/interest.yaml
+- name: revenue
+  spec_path: charts/revenue.yaml
+- name: expense
+  spec_path: charts/expense.yaml
+- name: debt_growth
+  spec_path: charts/debt_growth.yaml
+- name: unemployment
+  spec_path: charts/unemployment.yaml
+- name: participation
+  spec_path: charts/participation.yaml
+- name: female_participation
+  spec_path: charts/female_participation.yaml
+- name: ageing
+  spec_path: charts/ageing.yaml
+- name: fertility
+  spec_path: charts/fertility.yaml
+- name: life
+  spec_path: charts/life.yaml
+- name: population_tree
+  spec_path: charts/population_tree.yaml
+- name: renewables
+  spec_path: charts/renewables.yaml
+- name: energy
+  spec_path: charts/energy.yaml
+- name: co2
+  spec_path: charts/co2.yaml
+- name: carbon_intensity
+  spec_path: charts/carbon_intensity.yaml
+- name: electricity
+  spec_path: charts/electricity.yaml
+- name: macro_parallel
+  spec_path: charts/macro_parallel.yaml
+- name: macro_matrix
+  spec_path: charts/macro_matrix.yaml
+- name: development_3d
+  spec_path: charts/development_3d.yaml
+- name: renewables_polar
+  spec_path: charts/renewables_polar.yaml
+- name: gdp_contributions
+  spec_path: charts/gdp_contributions.yaml
+- name: gfc_covid
+  spec_path: charts/gfc_covid.yaml
+- name: life_slope
+  spec_path: charts/life_slope.yaml
+- name: convergence
+  spec_path: charts/convergence.yaml
+- name: imf_growth
+  spec_path: charts/imf_growth.yaml
+- name: country_gdp
+  spec_path: charts/country_gdp.yaml
+- name: country_growth
+  spec_path: charts/country_growth.yaml
+- name: country_prices
+  spec_path: charts/country_prices.yaml
+- name: country_trade
+  spec_path: charts/country_trade.yaml
+- name: country_debt
+  spec_path: charts/country_debt.yaml
+- name: country_people
+  spec_path: charts/country_people.yaml
+- name: country_energy
+  spec_path: charts/country_energy.yaml
+- name: country_income
+  spec_path: charts/country_income.yaml
+views:
+- name: panel
+  sql: |-
+    WITH wide AS (SELECT iso3,year,max(value) FILTER (WHERE indicator_code='NY.GDP.MKTP.CD') AS gdp_usd,
+    max(value) FILTER (WHERE indicator_code='NY.GDP.MKTP.KD') AS gdp_real,
+    max(value) FILTER (WHERE indicator_code='NY.GDP.MKTP.PP.CD') AS gdp_ppp,
+    max(value) FILTER (WHERE indicator_code='NY.GDP.MKTP.PP.KD') AS gdp_ppp_real,
+    max(value) FILTER (WHERE indicator_code='NY.GDP.PCAP.CD') AS gdp_pc,
+    max(value) FILTER (WHERE indicator_code='NY.GDP.PCAP.KD') AS gdp_pc_real,
+    max(value) FILTER (WHERE indicator_code='NY.GDP.PCAP.PP.CD') AS gdp_pc_ppp,
+    max(value) FILTER (WHERE indicator_code='NY.GDP.PCAP.PP.KD') AS gdp_pc_ppp_real,
+    max(value) FILTER (WHERE indicator_code='NY.GDP.MKTP.KD.ZG') AS growth,
+    max(value) FILTER (WHERE indicator_code='NY.GDP.PCAP.KD.ZG') AS pc_growth,
+    max(value) FILTER (WHERE indicator_code='FP.CPI.TOTL.ZG') AS inflation,
+    max(value) FILTER (WHERE indicator_code='FP.CPI.TOTL') AS cpi,
+    max(value) FILTER (WHERE indicator_code='NY.GDP.DEFL.ZS') AS deflator,
+    max(value) FILTER (WHERE indicator_code='NY.GDP.DEFL.KD.ZG') AS deflator_growth,
+    max(value) FILTER (WHERE indicator_code='NE.EXP.GNFS.ZS') AS exports,
+    max(value) FILTER (WHERE indicator_code='NE.IMP.GNFS.ZS') AS imports,
+    max(value) FILTER (WHERE indicator_code='NE.EXP.GNFS.CD') AS exports_usd,
+    max(value) FILTER (WHERE indicator_code='NE.IMP.GNFS.CD') AS imports_usd,
+    max(value) FILTER (WHERE indicator_code='BN.CAB.XOKA.GD.ZS') AS current_account,
+    max(value) FILTER (WHERE indicator_code='BN.CAB.XOKA.CD') AS current_account_usd,
+    max(value) FILTER (WHERE indicator_code='BX.KLT.DINV.WD.GD.ZS') AS fdi,
+    max(value) FILTER (WHERE indicator_code='BX.KLT.DINV.CD.WD') AS fdi_usd,
+    max(value) FILTER (WHERE indicator_code='BM.KLT.DINV.WD.GD.ZS') AS fdi_out,
+    max(value) FILTER (WHERE indicator_code='FI.RES.TOTL.CD') AS reserves,
+    max(value) FILTER (WHERE indicator_code='FI.RES.TOTL.MO') AS reserves_months,
+    max(value) FILTER (WHERE indicator_code='DT.DOD.DECT.GN.ZS') AS external_debt,
+    max(value) FILTER (WHERE indicator_code='DT.TDS.DECT.GN.ZS') AS debt_service,
+    max(value) FILTER (WHERE indicator_code='BX.TRF.PWKR.DT.GD.ZS') AS remittances,
+    max(value) FILTER (WHERE indicator_code='PA.NUS.FCRF') AS exchange_rate,
+    max(value) FILTER (WHERE indicator_code='PA.NUS.PPP') AS ppp_factor,
+    max(value) FILTER (WHERE indicator_code='GC.REV.XGRT.GD.ZS') AS revenue,
+    max(value) FILTER (WHERE indicator_code='GC.XPN.TOTL.GD.ZS') AS expense,
+    max(value) FILTER (WHERE indicator_code='GC.DOD.TOTL.GD.ZS') AS debt,
+    max(value) FILTER (WHERE indicator_code='GC.XPN.INTP.RV.ZS') AS interest_revenue,
+    max(value) FILTER (WHERE indicator_code='GC.TAX.TOTL.GD.ZS') AS tax,
+    max(value) FILTER (WHERE indicator_code='GC.NLD.TOTL.GD.ZS') AS fiscal_balance,
+    max(value) FILTER (WHERE indicator_code='MS.MIL.XPND.GD.ZS') AS military,
+    max(value) FILTER (WHERE indicator_code='SH.XPD.CHEX.GD.ZS') AS health_spend,
+    max(value) FILTER (WHERE indicator_code='SE.XPD.TOTL.GD.ZS') AS education_spend,
+    max(value) FILTER (WHERE indicator_code='FR.INR.LEND') AS lending_rate,
+    max(value) FILTER (WHERE indicator_code='FR.INR.RINR') AS real_rate,
+    max(value) FILTER (WHERE indicator_code='FR.INR.DPST') AS deposit_rate,
+    max(value) FILTER (WHERE indicator_code='FM.LBL.BMNY.GD.ZS') AS money,
+    max(value) FILTER (WHERE indicator_code='FM.LBL.BMNY.ZG') AS money_growth,
+    max(value) FILTER (WHERE indicator_code='FS.AST.PRVT.GD.ZS') AS credit,
+    max(value) FILTER (WHERE indicator_code='FD.AST.PRVT.GD.ZS') AS bank_credit,
+    max(value) FILTER (WHERE indicator_code='CM.MKT.LCAP.GD.ZS') AS market_cap,
+    max(value) FILTER (WHERE indicator_code='CM.MKT.TRAD.GD.ZS') AS stocks_traded,
+    max(value) FILTER (WHERE indicator_code='CM.MKT.LDOM.NO') AS listed_companies,
+    max(value) FILTER (WHERE indicator_code='FB.BNK.CAPA.ZS') AS bank_capital,
+    max(value) FILTER (WHERE indicator_code='SL.UEM.TOTL.ZS') AS unemployment,
+    max(value) FILTER (WHERE indicator_code='SL.UEM.1524.ZS') AS youth_unemployment,
+    max(value) FILTER (WHERE indicator_code='SL.UEM.TOTL.FE.ZS') AS female_unemployment,
+    max(value) FILTER (WHERE indicator_code='SL.TLF.CACT.ZS') AS participation,
+    max(value) FILTER (WHERE indicator_code='SL.TLF.CACT.FE.ZS') AS female_participation,
+    max(value) FILTER (WHERE indicator_code='SL.EMP.TOTL.SP.ZS') AS employment,
+    max(value) FILTER (WHERE indicator_code='SL.EMP.TOTL.SP.FE.ZS') AS female_employment,
+    max(value) FILTER (WHERE indicator_code='SL.TLF.TOTL.IN') AS labour_force,
+    max(value) FILTER (WHERE indicator_code='SL.EMP.VULN.ZS') AS vulnerable_employment,
+    max(value) FILTER (WHERE indicator_code='SL.SRV.EMPL.ZS') AS services_employment,
+    max(value) FILTER (WHERE indicator_code='SP.POP.TOTL') AS population,
+    max(value) FILTER (WHERE indicator_code='SP.POP.GROW') AS population_growth,
+    max(value) FILTER (WHERE indicator_code='SP.URB.TOTL.IN.ZS') AS urban,
+    max(value) FILTER (WHERE indicator_code='SP.POP.DPND') AS dependency,
+    max(value) FILTER (WHERE indicator_code='SP.POP.DPND.OL') AS old_dependency,
+    max(value) FILTER (WHERE indicator_code='SP.POP.DPND.YG') AS young_dependency,
+    max(value) FILTER (WHERE indicator_code='SP.DYN.LE00.IN') AS life_expectancy,
+    max(value) FILTER (WHERE indicator_code='SP.DYN.TFRT.IN') AS fertility,
+    max(value) FILTER (WHERE indicator_code='SP.DYN.IMRT.IN') AS mortality_infant,
+    max(value) FILTER (WHERE indicator_code='SP.POP.65UP.TO.ZS') AS age65,
+    max(value) FILTER (WHERE indicator_code='SP.POP.1564.TO.ZS') AS working_age,
+    max(value) FILTER (WHERE indicator_code='SP.POP.TOTL.FE.ZS') AS female_population,
+    max(value) FILTER (WHERE indicator_code='EN.POP.DNST') AS density,
+    max(value) FILTER (WHERE indicator_code='SM.POP.NETM') AS migration,
+    max(value) FILTER (WHERE indicator_code='NE.GDI.FTOT.ZS') AS investment,
+    max(value) FILTER (WHERE indicator_code='NE.GDI.TOTL.ZS') AS capital_formation,
+    max(value) FILTER (WHERE indicator_code='NY.GNS.ICTR.ZS') AS savings,
+    max(value) FILTER (WHERE indicator_code='NY.GDS.TOTL.ZS') AS domestic_savings,
+    max(value) FILTER (WHERE indicator_code='GB.XPD.RSDV.GD.ZS') AS rd,
+    max(value) FILTER (WHERE indicator_code='SL.GDP.PCAP.EM.KD') AS productivity,
+    max(value) FILTER (WHERE indicator_code='NV.AGR.TOTL.ZS') AS agriculture,
+    max(value) FILTER (WHERE indicator_code='NV.IND.TOTL.ZS') AS industry,
+    max(value) FILTER (WHERE indicator_code='NV.IND.MANF.ZS') AS manufacturing,
+    max(value) FILTER (WHERE indicator_code='NV.SRV.TOTL.ZS') AS services,
+    max(value) FILTER (WHERE indicator_code='EG.USE.PCAP.KG.OE') AS energy_use,
+    max(value) FILTER (WHERE indicator_code='EG.FEC.RNEW.ZS') AS renewables,
+    max(value) FILTER (WHERE indicator_code='EN.GHG.CO2.PC.CE.AR5') AS co2_pc,
+    max(value) FILTER (WHERE indicator_code='EN.GHG.CO2.MT.CE.AR5') AS co2_mt,
+    max(value) FILTER (WHERE indicator_code='EG.ELC.ACCS.ZS') AS electricity_access,
+    max(value) FILTER (WHERE indicator_code='EG.USE.ELEC.KH.PC') AS electricity_use,
+    max(value) FILTER (WHERE indicator_code='EG.USE.COMM.FO.ZS') AS fossil_energy,
+    max(value) FILTER (WHERE indicator_code='EG.ELC.RNEW.ZS') AS renewable_electricity,
+    max(value) FILTER (WHERE indicator_code='EG.EGY.PRIM.PP.KD') AS energy_intensity,
+    max(value) FILTER (WHERE indicator_code='AG.LND.FRST.ZS') AS forest,
+    max(value) FILTER (WHERE indicator_code='ER.H2O.FWTL.ZS') AS freshwater,
+    max(value) FILTER (WHERE indicator_code='SI.POV.GINI') AS gini,
+    max(value) FILTER (WHERE indicator_code='SI.POV.DDAY') AS poverty,
+    max(value) FILTER (WHERE indicator_code='IT.NET.USER.ZS') AS internet,
+    max(value) FILTER (WHERE indicator_code='IT.CEL.SETS.P2') AS mobile,
+    max(value) FILTER (WHERE indicator_code='ST.INT.ARVL') AS tourism FROM wdi GROUP BY iso3,year) SELECT w.*,c.country,c.iso2,c.region,c.income_group,c.top20,c.gdp_rank,c.is_aggregate FROM wide w JOIN dim_country c USING(iso3)
+- name: economies
+  sql: SELECT * FROM panel WHERE NOT is_aggregate
+- name: gdp_shares
+  sql: SELECT e.*,100*e.gdp_usd/nullif(w.gdp_usd,0) world_share FROM economies e LEFT JOIN panel w ON w.iso3='WLD' AND w.year=e.year
+- name: growth_indices
+  sql: SELECT *,100*gdp_real/nullif(max(gdp_real) FILTER(WHERE year=2015) OVER(PARTITION BY iso3),0) real_index_2015 FROM economies
+- name: fred_annual
+  sql: SELECT iso3,year,kind,avg(value) value FROM fred WHERE series<>'DFF' GROUP BY iso3,year,kind
+- name: inflation_rates
+  sql: WITH f AS (SELECT * FROM fred_annual WHERE kind IN ('policy','short_rate') QUALIFY row_number() OVER(PARTITION BY iso3,year ORDER BY CASE WHEN kind='policy' THEN 0 ELSE 1 END)=1) SELECT e.*,f.value rate,CASE WHEN f.kind='policy' THEN 'Central bank / policy rate' ELSE '3-month interbank proxy' END rate_definition,e.inflation-f.value inflation_minus_rate FROM economies e LEFT JOIN f ON e.iso3=f.iso3 AND e.year=f.year
+- name: debt_dynamics
+  sql: SELECT *,debt-lag(debt) OVER(PARTITION BY iso3 ORDER BY year) debt_change,interest_revenue*revenue/100 interest_gdp,revenue-expense operating_balance FROM economies
+- name: trade_openness
+  sql: SELECT *,exports+imports trade_open,exports-imports net_exports_share FROM economies
+- name: convergence
+  sql: SELECT e.*,100*e.gdp_pc_ppp_real/nullif(u.gdp_pc_ppp_real,0) us_income_pct FROM economies e LEFT JOIN panel u ON u.iso3='USA' AND e.year=u.year
+- name: demographics
+  sql: SELECT *,participation-female_participation participation_gap FROM economies
+- name: energy_climate
+  sql: SELECT *,co2_mt*1e9/nullif(gdp_real,0) co2_kg_per_real_usd,energy_use*population/nullif(gdp_real,0) energy_kg_per_real_usd FROM economies
+- name: rankings
+  sql: SELECT *,rank() OVER(PARTITION BY year ORDER BY gdp_usd DESC NULLS LAST) annual_rank FROM economies WHERE gdp_usd IS NOT NULL
+- name: imf_forecasts
+  sql: SELECT i.*,c.country,c.region,c.top20,c.is_aggregate,CASE WHEN is_forecast THEN 'Forecast' ELSE 'History / estimates' END status FROM imf i LEFT JOIN dim_country c USING(iso3)
+- name: gdp_race
+  sql: SELECT iso3,country,region,year,gdp_usd/1e12 gdp_tn,'WDI history' status FROM economies WHERE year>=1980 AND gdp_usd IS NOT NULL UNION ALL SELECT i.iso3,c.country,c.region,i.year,i.value/1000 gdp_tn,'IMF projection' status FROM imf i JOIN dim_country c USING(iso3) WHERE i.indicator_code='NGDPD' AND NOT c.is_aggregate AND i.year>(SELECT max(year) FROM economies WHERE gdp_usd IS NOT NULL) AND i.year<=2030
+- name: regional_contributions
+  sql: SELECT e.*,100*(e.gdp_real-lag(e.gdp_real) OVER(PARTITION BY e.iso3 ORDER BY e.year))/nullif(w.gdp_real,0) contribution FROM economies e LEFT JOIN panel w ON w.iso3='WLD' AND w.year=e.year-1
+- name: wdi_clean
+  sql: WITH s0 AS (SELECT *, row_number() OVER () AS "__rn" FROM (SELECT * FROM "wdi") AS t), s1 AS (SELECT "iso3", "country", CASE trim("indicator_code") WHEN 'BM.KLT.DINV.WD.GD.ZS' THEN 'BX.KLT.DINV.CD.WD' WHEN 'BN.CAB.XOKA.GD.ZS' THEN 'BN.CAB.XOKA.CD' WHEN 'BX.KLT.DINV.WD.GD.ZS' THEN 'BX.KLT.DINV.CD.WD' WHEN 'DT.DOD.DECT.GN.ZS' THEN 'DT.TDS.DECT.GN.ZS' WHEN 'EG.ELC.RNEW.ZS' THEN 'EG.FEC.RNEW.ZS' WHEN 'EN.GHG.CO2.PC.CE.AR5' THEN 'EN.GHG.CO2.MT.CE.AR5' WHEN 'FI.RES.TOTL.MO' THEN 'FI.RES.TOTL.CD' WHEN 'FM.LBL.BMNY.ZG' THEN 'FM.LBL.BMNY.GD.ZS' WHEN 'FP.CPI.TOTL' THEN 'FP.CPI.TOTL.ZG' WHEN 'FS.AST.PRVT.GD.ZS' THEN 'FD.AST.PRVT.GD.ZS' WHEN 'NE.EXP.GNFS.CD' THEN 'NE.IMP.GNFS.CD' WHEN 'NE.EXP.GNFS.ZS' THEN 'NE.IMP.GNFS.CD' WHEN 'NE.GDI.FTOT.ZS' THEN 'NE.GDI.TOTL.ZS' WHEN 'NE.IMP.GNFS.ZS' THEN 'NE.IMP.GNFS.CD' WHEN 'NV.SRV.TOTL.ZS' THEN 'NV.AGR.TOTL.ZS' WHEN 'NY.GDP.DEFL.ZS' THEN 'NY.GDP.DEFL.KD.ZG' WHEN 'NY.GDP.MKTP.KD' THEN 'NY.GDP.MKTP.CD' WHEN 'NY.GDP.MKTP.KD.ZG' THEN 'NY.GDP.MKTP.CD' WHEN 'NY.GDP.MKTP.PP.CD' THEN 'NY.GDP.MKTP.CD' WHEN 'NY.GDP.MKTP.PP.KD' THEN 'NY.GDP.MKTP.CD' WHEN 'NY.GDP.PCAP.CD' THEN 'NY.GDP.MKTP.CD' WHEN 'NY.GDP.PCAP.KD' THEN 'NY.GDP.MKTP.CD' WHEN 'NY.GDP.PCAP.KD.ZG' THEN 'NY.GDP.MKTP.CD' WHEN 'NY.GDP.PCAP.PP.CD' THEN 'NY.GDP.MKTP.CD' WHEN 'NY.GDP.PCAP.PP.KD' THEN 'NY.GDP.MKTP.CD' WHEN 'SL.EMP.TOTL.SP.ZS' THEN 'SL.EMP.TOTL.SP.FE.ZS' WHEN 'SL.TLF.CACT.ZS' THEN 'SL.TLF.CACT.FE.ZS' WHEN 'SL.UEM.TOTL.ZS' THEN 'SL.UEM.TOTL.FE.ZS' WHEN 'SP.DYN.IMRT.IN' THEN 'SP.DYN.TFRT.IN' WHEN 'SP.POP.65UP.TO.ZS' THEN 'SP.POP.1564.TO.ZS' WHEN 'SP.POP.DPND.OL' THEN 'SP.POP.DPND' WHEN 'SP.POP.DPND.YG' THEN 'SP.POP.DPND' WHEN 'SP.POP.TOTL' THEN 'SP.POP.TOTL.FE.ZS' ELSE "indicator_code" END AS "indicator_code", "indicator", "year", "value", "__rn" FROM s0), s2 AS (SELECT "iso3", "country", "indicator_code", CASE trim("indicator") WHEN 'Age dependency ratio, old (% of working-age population)' THEN 'Age dependency ratio (% of working-age population)' WHEN 'Age dependency ratio, young (% of working-age population)' THEN 'Age dependency ratio (% of working-age population)' WHEN 'Carbon dioxide (CO2) emissions excluding LULUCF per capita (t CO2e/capita)' THEN 'Carbon dioxide (CO2) emissions (total) excluding LULUCF (Mt CO2e)' WHEN 'Current account balance (% of GDP)' THEN 'Current account balance (BoP, current US$)' WHEN 'Domestic credit to private sector (% of GDP)' THEN 'Domestic credit to private sector by banks (% of GDP)' WHEN 'Employment to population ratio, 15+, total (%) (modeled ILO estimate)' THEN 'Employment to population ratio, 15+, female (%) (modeled ILO estimate)' WHEN 'Exports of goods and services (% of GDP)' THEN 'Imports of goods and services (current US$)' WHEN 'Exports of goods and services (current US$)' THEN 'Imports of goods and services (current US$)' WHEN 'Foreign direct investment, net inflows (% of GDP)' THEN 'Foreign direct investment, net inflows (BoP, current US$)' WHEN 'Foreign direct investment, net outflows (% of GDP)' THEN 'Foreign direct investment, net inflows (BoP, current US$)' WHEN 'Imports of goods and services (% of GDP)' THEN 'Imports of goods and services (current US$)' WHEN 'Labor force participation rate, total (% of total population ages 15+) (modeled ILO estimate)' THEN 'Labor force participation rate, female (% of female population ages 15+) (modeled ILO estimate)' WHEN 'Population, female (% of total population)' THEN 'Population ages 15-64 (% of total population)' ELSE "indicator" END AS "indicator", "year", "value", "__rn" FROM s1), s3 AS (SELECT * EXCLUDE ("__dn") FROM (SELECT *, row_number() OVER (PARTITION BY "iso3", "country", "indicator_code", "indicator", "year", "value" ORDER BY "__rn") AS "__dn" FROM s2) WHERE "__dn" = 1), s4 AS (SELECT "iso3", CASE trim("country") WHEN 'Austria' THEN 'Australia' WHEN 'Congo, Dem. Rep.' THEN 'Congo, Rep.' WHEN 'Europe & Central Asia (IDA & IBRD countries)' THEN 'Europe & Central Asia' WHEN 'IDA total' THEN 'IDA & IBRD total' WHEN 'Ireland' THEN 'Iceland' WHEN 'Latin America & Caribbean' THEN 'Latin America & Caribbean (excluding high income)' WHEN 'Malawi' THEN 'Mali' WHEN 'Middle East, North Africa, Afghanistan & Pakistan' THEN 'Middle East, North Africa, Afghanistan & Pakistan (excluding high income)' WHEN 'Middle East, North Africa, Afghanistan & Pakistan (IDA & IBRD)' THEN 'Middle East, North Africa, Afghanistan & Pakistan (excluding high income)' WHEN 'Nigeria' THEN 'Niger' WHEN 'North Macedonia' THEN 'North America' WHEN 'Pre-demographic dividend' THEN 'Late-demographic dividend' WHEN 'South Asia' THEN 'South Africa' WHEN 'South Asia (IDA & IBRD)' THEN 'South Africa' ELSE "country" END AS "country", "indicator_code", "indicator", "year", "value", "__rn" FROM s3) SELECT * EXCLUDE ("__rn") FROM s4
+- name: imf_clean
+  sql: WITH s0 AS (SELECT *, row_number() OVER () AS "__rn" FROM (SELECT * FROM "imf") AS t), s1 AS (SELECT "iso3", CASE trim("indicator_code") WHEN 'NGDPDPC' THEN 'NGDPD' WHEN 'NGDP_RPCH' THEN 'NGDPD' ELSE "indicator_code" END AS "indicator_code", "year", "value", "is_forecast", "__rn" FROM s0) SELECT * EXCLUDE ("__rn") FROM s1
+queries:
+- name: wdi_clean
+  source: wdi
+  materialize: false
+  steps:
+  - column: indicator_code
+    mapping:
+      BM.KLT.DINV.WD.GD.ZS: BX.KLT.DINV.CD.WD
+      BN.CAB.XOKA.GD.ZS: BN.CAB.XOKA.CD
+      BX.KLT.DINV.WD.GD.ZS: BX.KLT.DINV.CD.WD
+      DT.DOD.DECT.GN.ZS: DT.TDS.DECT.GN.ZS
+      EG.ELC.RNEW.ZS: EG.FEC.RNEW.ZS
+      EN.GHG.CO2.PC.CE.AR5: EN.GHG.CO2.MT.CE.AR5
+      FI.RES.TOTL.MO: FI.RES.TOTL.CD
+      FM.LBL.BMNY.ZG: FM.LBL.BMNY.GD.ZS
+      FP.CPI.TOTL: FP.CPI.TOTL.ZG
+      FS.AST.PRVT.GD.ZS: FD.AST.PRVT.GD.ZS
+      NE.EXP.GNFS.CD: NE.IMP.GNFS.CD
+      NE.EXP.GNFS.ZS: NE.IMP.GNFS.CD
+      NE.GDI.FTOT.ZS: NE.GDI.TOTL.ZS
+      NE.IMP.GNFS.ZS: NE.IMP.GNFS.CD
+      NV.SRV.TOTL.ZS: NV.AGR.TOTL.ZS
+      NY.GDP.DEFL.ZS: NY.GDP.DEFL.KD.ZG
+      NY.GDP.MKTP.KD: NY.GDP.MKTP.CD
+      NY.GDP.MKTP.KD.ZG: NY.GDP.MKTP.CD
+      NY.GDP.MKTP.PP.CD: NY.GDP.MKTP.CD
+      NY.GDP.MKTP.PP.KD: NY.GDP.MKTP.CD
+      NY.GDP.PCAP.CD: NY.GDP.MKTP.CD
+      NY.GDP.PCAP.KD: NY.GDP.MKTP.CD
+      NY.GDP.PCAP.KD.ZG: NY.GDP.MKTP.CD
+      NY.GDP.PCAP.PP.CD: NY.GDP.MKTP.CD
+      NY.GDP.PCAP.PP.KD: NY.GDP.MKTP.CD
+      SL.EMP.TOTL.SP.ZS: SL.EMP.TOTL.SP.FE.ZS
+      SL.TLF.CACT.ZS: SL.TLF.CACT.FE.ZS
+      SL.UEM.TOTL.ZS: SL.UEM.TOTL.FE.ZS
+      SP.DYN.IMRT.IN: SP.DYN.TFRT.IN
+      SP.POP.65UP.TO.ZS: SP.POP.1564.TO.ZS
+      SP.POP.DPND.OL: SP.POP.DPND
+      SP.POP.DPND.YG: SP.POP.DPND
+      SP.POP.TOTL: SP.POP.TOTL.FE.ZS
+    op: standardize
+  - column: indicator
+    mapping:
+      Age dependency ratio, old (% of working-age population): Age dependency ratio (% of working-age population)
+      Age dependency ratio, young (% of working-age population): Age dependency ratio (% of working-age population)
+      Carbon dioxide (CO2) emissions excluding LULUCF per capita (t CO2e/capita): Carbon dioxide (CO2) emissions (total) excluding LULUCF (Mt CO2e)
+      Current account balance (% of GDP): Current account balance (BoP, current US$)
+      Domestic credit to private sector (% of GDP): Domestic credit to private sector by banks (% of GDP)
+      Employment to population ratio, 15+, total (%) (modeled ILO estimate): Employment to population ratio, 15+, female (%) (modeled ILO estimate)
+      Exports of goods and services (% of GDP): Imports of goods and services (current US$)
+      Exports of goods and services (current US$): Imports of goods and services (current US$)
+      Foreign direct investment, net inflows (% of GDP): Foreign direct investment, net inflows (BoP, current US$)
+      Foreign direct investment, net outflows (% of GDP): Foreign direct investment, net inflows (BoP, current US$)
+      Imports of goods and services (% of GDP): Imports of goods and services (current US$)
+      Labor force participation rate, total (% of total population ages 15+) (modeled ILO estimate): Labor force participation rate, female (% of female population ages 15+) (modeled ILO estimate)
+      Population, female (% of total population): Population ages 15-64 (% of total population)
+    op: standardize
+  - keep: first
+    op: dedupe
+  - column: country
+    mapping:
+      Austria: Australia
+      Congo, Dem. Rep.: Congo, Rep.
+      Europe & Central Asia (IDA & IBRD countries): Europe & Central Asia
+      IDA total: IDA & IBRD total
+      Ireland: Iceland
+      Latin America & Caribbean: Latin America & Caribbean (excluding high income)
+      Malawi: Mali
+      Middle East, North Africa, Afghanistan & Pakistan: Middle East, North Africa, Afghanistan & Pakistan (excluding high income)
+      Middle East, North Africa, Afghanistan & Pakistan (IDA & IBRD): Middle East, North Africa, Afghanistan & Pakistan (excluding high income)
+      Nigeria: Niger
+      North Macedonia: North America
+      Pre-demographic dividend: Late-demographic dividend
+      South Asia: South Africa
+      South Asia (IDA & IBRD): South Africa
+    op: standardize
+- name: imf_clean
+  source: imf
+  materialize: false
+  steps:
+  - column: indicator_code
+    mapping:
+      NGDPDPC: NGDPD
+      NGDP_RPCH: NGDPD
+    op: standardize
+timezone: UTC
+formats:
+  convergence:
+    year:
+      kind: number
+      decimals: 0
+      thousands: false
+  debt_dynamics:
+    year:
+      kind: number
+      decimals: 0
+      thousands: false
+  demographics:
+    year:
+      kind: number
+      decimals: 0
+      thousands: false
+  economies:
+    year:
+      kind: number
+      decimals: 0
+      thousands: false
+  energy_climate:
+    year:
+      kind: number
+      decimals: 0
+      thousands: false
+  fred_annual:
+    year:
+      kind: number
+      decimals: 0
+      thousands: false
+  gdp_race:
+    year:
+      kind: number
+      decimals: 0
+      thousands: false
+  gdp_shares:
+    year:
+      kind: number
+      decimals: 0
+      thousands: false
+  growth_indices:
+    year:
+      kind: number
+      decimals: 0
+      thousands: false
+  imf_forecasts:
+    year:
+      kind: number
+      decimals: 0
+      thousands: false
+  inflation_rates:
+    year:
+      kind: number
+      decimals: 0
+      thousands: false
+  panel:
+    year:
+      kind: number
+      decimals: 0
+      thousands: false
+  rankings:
+    year:
+      kind: number
+      decimals: 0
+      thousands: false
+  regional_contributions:
+    year:
+      kind: number
+      decimals: 0
+      thousands: false
+  trade_openness:
+    year:
+      kind: number
+      decimals: 0
+      thousands: false

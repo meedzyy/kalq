@@ -1,0 +1,35 @@
+{
+  "mark": "scatter",
+  "title": "Inflation versus the rate environment",
+  "subtitle": "Observed values; gaps indicate missing observations. Country comparisons exclude aggregates.",
+  "source_note": "World Bank WDI (CC BY 4.0); vintage and endpoint coverage: data/SOURCES.md.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT iso3,country,region,year,round(inflation,2) inflation,round(rate,2) rate FROM inflation_rates WHERE year=(SELECT max(rank_year) FROM dim_country) AND inflation IS NOT NULL AND rate IS NOT NULL"
+  },
+  "encodings": {
+    "x": {
+      "field": "rate"
+    },
+    "y": {
+      "field": "inflation"
+    },
+    "color": {
+      "field": "region"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {
+    "xAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    },
+    "yAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    }
+  }
+}

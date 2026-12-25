@@ -1,0 +1,120 @@
+{
+  "world_latest": {
+    "year": 2025,
+    "child_mort_pct": null,
+    "dtp3_pct": 85.0,
+    "measles_pct": 84.0,
+    "life_exp": null
+  },
+  "world_2019": {
+    "year": 2019,
+    "child_mort_pct": 3.96,
+    "dtp3_pct": 86.0,
+    "measles_pct": 86.0,
+    "life_exp": 72.61
+  },
+  "world_2000": {
+    "year": 2000,
+    "child_mort_pct": 7.67,
+    "dtp3_pct": 72.0,
+    "measles_pct": 71.0,
+    "life_exp": 66.43
+  },
+  "immunization_recovery_summary": {
+    "total_countries": 195,
+    "still_below_2019": 114,
+    "med_gap_pp": -1.0
+  },
+  "preston_curve_regression_hc3": {
+    "adj_r2": 0.7396588981580752,
+    "coefficients": [
+      {
+        "coef": 22.58258419788202,
+        "p": 2.084892129724376e-26,
+        "se": 2.123750934688172,
+        "t": 10.633348679937273,
+        "term": "intercept"
+      },
+      {
+        "coef": 5.261525033680338,
+        "p": 3.9930257685742463e-134,
+        "se": 0.21347791661632276,
+        "t": 24.64669468897204,
+        "term": "ln_gdp_pc"
+      }
+    ],
+    "n": 196,
+    "r2": 0.7409939807316235,
+    "residual_df": 194
+  },
+  "child_mortality_drivers": [
+    [
+      "ln_gdp_pc",
+      "numeric",
+      0.7903005056159853,
+      -0.7903005056159853,
+      -0.8701458679944566,
+      "A one standard deviation increase in ln_gdp_pc is associated with -0.790 standard deviations in child_mort_pct; Spearman correlation -0.870."
+    ],
+    [
+      "region",
+      "categorical",
+      0.7526638759194294,
+      0.5665029101140583,
+      5.012115384615386,
+      "region explains 56.7% of variation in child_mort_pct; group means span 5.012. Association does not establish causation."
+    ],
+    [
+      "measles_pct",
+      "numeric",
+      0.5773013563701246,
+      -0.5773013563701246,
+      -0.5334661622252067,
+      "A one standard deviation increase in measles_pct is associated with -0.577 standard deviations in child_mort_pct; Spearman correlation -0.533."
+    ],
+    [
+      "dtp3_pct",
+      "numeric",
+      0.5081780491802276,
+      -0.5081780491802276,
+      -0.5234211808692825,
+      "A one standard deviation increase in dtp3_pct is associated with -0.508 standard deviations in child_mort_pct; Spearman correlation -0.523."
+    ],
+    [
+      "health_spend_gdp",
+      "numeric",
+      0.2542286288626045,
+      -0.2542286288626045,
+      -0.42684038075490166,
+      "A one standard deviation increase in health_spend_gdp is associated with -0.254 standard deviations in child_mort_pct; Spearman correlation -0.427."
+    ]
+  ],
+  "charts_validated": {
+    "preston_curve": {
+      "status": "PASS",
+      "rows": 196,
+      "html_bytes": 1324898
+    },
+    "world_immunization_trend": {
+      "status": "PASS",
+      "rows": 72,
+      "html_bytes": 1321688
+    },
+    "child_mortality_map": {
+      "status": "PASS",
+      "rows": 186,
+      "html_bytes": 1325657
+    },
+    "imm_gap_by_region": {
+      "status": "PASS",
+      "rows": 185,
+      "html_bytes": 1320930
+    },
+    "child_mort_vs_dtp3": {
+      "status": "PASS",
+      "rows": 185,
+      "html_bytes": 1324018
+    }
+  },
+  "dashboard_html_bytes": 2001511
+}

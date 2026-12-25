@@ -1,0 +1,94 @@
+{
+  "meta": {
+    "pre_hike_window": [
+      2019,
+      2021
+    ],
+    "shock_year": 2023,
+    "base_growth_window": [
+      2015,
+      2019
+    ],
+    "post_growth_window": [
+      2024,
+      2025
+    ],
+    "seed": 20261121,
+    "n_boot": 2000,
+    "n_perm": 2000,
+    "label": "exploratory original analysis, not peer-reviewed"
+  },
+  "n_countries_core": 101,
+  "fedfunds_avg_2021": 0.08,
+  "fedfunds_avg_2023": 5.0242,
+  "world_gdp_weighted_int_rev_2021_balanced": 8.486498312582253,
+  "world_gdp_weighted_int_rev_2023_balanced": 12.082027230879035,
+  "median_d_int_rev_all": 0.5613944912003266,
+  "share_countries_d_int_rev_positive": 0.6633663366336634,
+  "median_d_int_rev_by_group": {
+    "Low income": 3.7195,
+    "Lower middle income": 0.6107,
+    "Upper middle income": 0.5614,
+    "High income": 0.3908
+  },
+  "median_int_rev_2023_by_group": {
+    "Low income": 11.6507,
+    "Lower middle income": 10.1707,
+    "Upper middle income": 9.2371,
+    "High income": 3.6169
+  },
+  "median_g_gap_by_group": {
+    "Low income": 0.0378,
+    "Lower middle income": 0.9626,
+    "Upper middle income": 0.5829,
+    "High income": -1.079
+  },
+  "m1_slope": -0.009109125458640734,
+  "m1_p": 0.8854416199562032,
+  "m2_slope_d_int_rev": 0.008030081891563174,
+  "m2_se_d_int_rev": 0.06956559377678391,
+  "m2_p_d_int_rev": 0.9081028725708306,
+  "m2_r2": 0.2811546767886324,
+  "m4_huber_slope_d_int_rev": 0.008344047041492459,
+  "m4_huber_p_d_int_rev": 0.8647829243453026,
+  "m5_no_lka_slope_d_int_rev": -0.012834670124845782,
+  "m5_no_lka_p_d_int_rev": 0.8823625688056098,
+  "share_over_10pct_2023_by_group": {
+    "High income": 0.1277,
+    "Low income": 0.6667,
+    "Lower middle income": 0.4762,
+    "Upper middle income": 0.4516
+  },
+  "world_balanced_panel_n": 99,
+  "m3_slope_hic_umic": -0.05780504463061088,
+  "m3_extra_slope_lmic": 0.0675657307759012,
+  "m3_p_interaction": 0.7636033351830425,
+  "boot_slope_lmic": -0.06428527101685394,
+  "boot_ci_lmic": [
+    -0.42281971425974,
+    -0.004882521671474723
+  ],
+  "boot_slope_hic": -0.09152109056335411,
+  "boot_ci_hic": [
+    -0.409431155194007,
+    0.18939928489650654
+  ],
+  "perm_slope_diff_lmic_minus_hic": 0.027235819546500173,
+  "perm_p_value": 0.787,
+  "investment_slope_d_gfcf_on_d_int_rev": 0.10668339001499168,
+  "investment_p": 0.45288373645636326,
+  "investment_n": 100,
+  "ext_debt_service_slope": 0.13401180568018742,
+  "ext_debt_service_p": 0.17293866660106527,
+  "ext_debt_service_n": 116,
+  "mc_growth_cost_p50_pp": {
+    "LMIC (low + lower-middle)": -0.07939,
+    "UMIC": 0.01881,
+    "HIC": -0.0037
+  },
+  "mc_growth_cost_mean_pp": {
+    "LMIC (low + lower-middle)": -0.09018,
+    "UMIC": 0.05172,
+    "HIC": -0.0569
+  }
+}

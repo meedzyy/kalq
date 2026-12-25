@@ -1,0 +1,35 @@
+{
+  "mark": "line",
+  "title": "Major exchange rates, first 2000 observation = 100",
+  "subtitle": "Original quotation direction retained: an increase has different meanings across series. Indexed annual observation means.",
+  "source_note": "FRED / Federal Reserve Board. Source definitions in data/SOURCES.md.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "WITH b AS (SELECT *,first_value(value) OVER(PARTITION BY series ORDER BY date) base FROM fred WHERE kind='fx' AND year>=2000) SELECT iso3,series,year,round(avg(value/base*100),2) fx_index FROM b GROUP BY iso3,series,year ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "fx_index"
+    },
+    "color": {
+      "field": "series"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {
+    "xAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    },
+    "yAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    }
+  }
+}

@@ -1,0 +1,71 @@
+name: actuarial-mortality
+version: 1
+tables:
+- name: deaths_raw
+  source:
+    path: data/raw/demo_magec.csv
+  format: csv
+  options:
+    types:
+      sex: VARCHAR
+- name: population_raw
+  source:
+    path: data/raw/demo_pjan.csv
+  format: csv
+  options:
+    types:
+      sex: VARCHAR
+- name: mortality_rates
+  source:
+    path: data/raw/replay-mortality_rates.parquet
+  format: parquet
+- name: mortality_fit
+  source:
+    path: data/raw/replay-mortality-fit.parquet
+  format: parquet
+- name: mortality_factors
+  source:
+    path: data/raw/replay-mortality-factors.csv
+  format: csv
+- name: mortality_projection
+  source:
+    path: data/raw/replay-mortality_projection.parquet
+  format: parquet
+- name: mortality_kt
+  source:
+    path: data/raw/replay-mortality_kt.parquet
+  format: parquet
+- name: mortality_life
+  source:
+    path: data/raw/replay-mortality_life.parquet
+  format: parquet
+- name: mortality_sign_test
+  source:
+    path: data/raw/replay-mortality_sign_test.parquet
+  format: parquet
+- name: replay_F6_Lee_Carter
+  source:
+    path: data/raw/replay-F6_Lee_Carter.parquet
+  format: parquet
+- name: replay_F13_country_bootstrap
+  source:
+    path: data/raw/replay-F13_country_bootstrap.parquet
+  format: parquet
+formulas:
+- name: F4_F5_e0_F_2019
+  expr: |-
+    WITH deaths AS (SELECT geo,sex,TIME_PERIOD yr,least(CASE WHEN age='Y_LT1' THEN 0 WHEN age='Y_OPEN' THEN 999 ELSE try_cast(substr(age,2) AS INTEGER) END,90) x,sum(OBS_VALUE) D FROM deaths_raw WHERE geo IN ('AT','BE','BG','CH','CZ','DE','DK','EE','EL','ES','FI','FR','HR','HU','IE','IT','LT','LV','NL','NO','PL','PT','RO','SE','SI','SK') AND (CASE WHEN age='Y_LT1' THEN 0 WHEN age='Y_OPEN' THEN 999 ELSE try_cast(substr(age,2) AS INTEGER) END) IS NOT NULL GROUP BY ALL),
+    population AS (SELECT geo,sex,TIME_PERIOD yr,least(CASE WHEN age='Y_LT1' THEN 0 WHEN age='Y_OPEN' THEN 999 ELSE try_cast(substr(age,2) AS INTEGER) END,90) x,sum(OBS_VALUE) P FROM population_raw WHERE geo IN ('AT','BE','BG','CH','CZ','DE','DK','EE','EL','ES','FI','FR','HR','HU','IE','IT','LT','LV','NL','NO','PL','PT','RO','SE','SI','SK') AND (CASE WHEN age='Y_LT1' THEN 0 WHEN age='Y_OPEN' THEN 999 ELSE try_cast(substr(age,2) AS INTEGER) END) IS NOT NULL GROUP BY ALL),
+    r0 AS (SELECT d.*,(p.P+n.P)/2 E FROM deaths d JOIN population p USING(geo,sex,yr,x) JOIN population n ON n.geo=p.geo AND n.sex=p.sex AND n.x=p.x AND n.yr=p.yr+1 WHERE d.yr BETWEEN 2005 AND 2024),
+    rates AS (SELECT *,D/E m FROM r0 QUALIFY count(*) OVER(PARTITION BY geo,sex,yr)=91 AND E>0),
+    pooled AS (SELECT sex,yr,x,greatest(sum(D)/sum(E),1e-9) m FROM rates GROUP BY ALL),
+    ax AS (SELECT *,CASE WHEN x<>0 THEN 0.5 WHEN sex='M' THEN CASE WHEN m<0.023 THEN 0.14929-1.99545*m WHEN m<0.08307 THEN 0.02832+3.26201*m ELSE 0.29915 END ELSE CASE WHEN m<0.01724 THEN 0.14903-2.05527*m WHEN m<0.06891 THEN 0.04667+3.88089*m ELSE 0.31411 END END a FROM pooled),
+    qx AS (SELECT *,CASE WHEN x=90 THEN 1 ELSE least(m/(1+(1-a)*m),1) END q FROM ax),
+    lx AS (SELECT *,coalesce(exp(sum(ln(nullif(1-q,0))) OVER(PARTITION BY sex,yr ORDER BY x ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)),1) l FROM qx),
+    ll AS (SELECT *,CASE WHEN x=90 THEN l/m ELSE l-(1-a)*l*q END Lx FROM lx),
+    lt AS (SELECT *,sum(Lx) OVER(PARTITION BY sex,yr ORDER BY x DESC)/l ex FROM ll), std AS (SELECT r.sex,r.yr,sum(r.m*w.E)/sum(w.E) m_std FROM rates r JOIN rates w ON r.geo=w.geo AND r.sex=w.sex AND r.x=w.x AND w.yr=2019 WHERE r.x BETWEEN 75 AND 84 GROUP BY ALL)
+    SELECT ex FROM lt WHERE sex='F' AND yr=2019 AND x=0
+  syntax: sql
+charts:
+- name: showcase
+  spec_path: charts/showcase.yaml

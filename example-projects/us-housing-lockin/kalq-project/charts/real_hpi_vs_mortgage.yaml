@@ -1,0 +1,23 @@
+{
+  "mark": "line",
+  "title": "Real U.S. home prices (Jan 2020 = 100) through rate cycles (1987\u2013present)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT date, real_hpi_2020, regime FROM national_real ORDER BY date"
+  },
+  "encodings": {
+    "x": {
+      "field": "date"
+    },
+    "y": {
+      "field": "real_hpi_2020"
+    },
+    "color": {
+      "field": "regime"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "CPI-adjusted Case-Shiller National HPI: 2022\u20132026 rate shock vs 2006\u20132011 GFC crash",
+  "source_note": "Source: FRED (S&P CoreLogic Case-Shiller, Freddie Mac PMMS, U.S. Census, BLS CPI)."
+}

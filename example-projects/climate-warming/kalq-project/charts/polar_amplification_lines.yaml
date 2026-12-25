@@ -1,0 +1,23 @@
+{
+  "mark": "line",
+  "title": "Arctic polar amplification vs Global & Tropics (1970\u2013present)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT year, zone, round(anomaly_c, 3) AS anomaly_c FROM gistemp_zonal WHERE year >= 1970 AND zone IN ('64N-90N','Glob','24S-24N','90S-64S') ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "anomaly_c"
+    },
+    "color": {
+      "field": "zone"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Zonal annual means showing Arctic warming >3\u00d7 the global mean",
+  "source_note": "Source: NASA GISTEMP v4 & NOAA GML Mauna Loa CO2 (public domain). Baseline: 1951\u20131980 mean."
+}

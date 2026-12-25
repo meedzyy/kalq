@@ -1,0 +1,21 @@
+region,lon_min,lon_max,lat_min,lat_max,priority
+New Zealand,165,180,-48,-37,1
+Tonga-Fiji-Kermadec,172,180,-37,-13,2
+Tonga-Fiji-Kermadec,-180,-172,-37,-13,3
+Japan,128,146,30,46,4
+Kuril-Kamchatka,146,166,42,62,5
+Alaska-Aleutians,-180,-129,50,72,6
+Alaska-Aleutians,166,180,48,60,7
+Western US,-128,-113,31,50,8
+Hawaii,-161,-154,18,23,9
+Mexico-Central America,-118,-77,7,31,10
+Caribbean,-77,-59,10,21,11
+Andes North,-82,-68,-18,7,12
+Chile-Argentina,-76,-62,-46,-18,13
+Philippines-Taiwan,117,128,5,26,14
+Indonesia,90,141,-12,7,15
+PNG-Solomon-Vanuatu,141,172,-25,0,16
+Scotia-South Sandwich,-70,-20,-64,-50,17
+Macquarie,155,165,-65,-48,18
+Mediterranean-Turkey-Iran,-10,63,28,46,19
+Himalaya-Myanmar-China,63,105,20,45,20

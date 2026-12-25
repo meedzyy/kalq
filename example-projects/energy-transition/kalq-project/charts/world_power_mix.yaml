@@ -1,0 +1,23 @@
+{
+  "mark": "line",
+  "title": "Global electricity generation by source (2000\u2013present)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT year, 'Coal' AS source, coal_twh AS twh FROM world_power UNION ALL SELECT year, 'Gas' AS source, gas_twh AS twh FROM world_power UNION ALL SELECT year, 'Solar' AS source, solar_twh AS twh FROM world_power UNION ALL SELECT year, 'Wind' AS source, wind_twh AS twh FROM world_power UNION ALL SELECT year, 'Nuclear' AS source, nuclear_twh AS twh FROM world_power ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "twh"
+    },
+    "color": {
+      "field": "source"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "TWh generated globally; solar & wind surge rapidly toward overtaking coal",
+  "source_note": "Source: Our World in Data / Ember & Energy Institute (CC BY 4.0)."
+}

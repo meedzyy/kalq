@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to use Kalq</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f6ef;--ink:#152d2a;--muted:#425b55;--paper:#fffef9;--line:#cad9ce;--accent:#006b56;--soft:#d9f3df;--key:#e8b760}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1e1d;--ink:#f0f6ec;--muted:#bed2c9;--paper:#172c29;--line:#38524d;--accent:#80e3bd;--soft:#21473c;--key:#ffd383}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:clamp(1.03rem,1rem + .24vw,1.2rem)/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:48rem;margin:auto;padding:2.4rem clamp(1.1rem,4vw,2.4rem) 5rem}
+header{display:flex;align-items:center;gap:.7rem;color:var(--accent);font-weight:780;letter-spacing:.12em;font-size:.86rem}
+header svg{width:2.25rem;height:2.25rem}
+header:after{content:"";height:1px;flex:1;background:var(--line)}
+h1,h2{line-height:1.12;letter-spacing:-.035em;text-wrap:balance}
+h1{font:normal clamp(2.9rem,8vw,5.25rem)/1.04 Georgia,serif;margin:.65em 0 .3em}
+h1+p{font-size:1.24em;color:var(--muted);margin-top:.6em}
+h2{font-size:clamp(1.55rem,4vw,2rem);border-top:1px solid var(--line);margin:1.65em 0 .7em;padding-top:1em}
+strong,a{color:var(--accent)}
+code{font:.9em/1.6 ui-monospace,monospace;background:var(--soft);border-radius:.28em;padding:.12em .26em}
+pre,ul,section{background:var(--paper);border:1px solid var(--line);padding:1.3em;border-radius:.85rem;margin-block:1.4em}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;border-left:.3rem solid var(--accent)}
+pre code{background:none;padding:0}
+ol{padding:0;list-style:none;counter-reset:steps}
+ol li{position:relative;padding-left:2.75rem;margin:1.15em 0}
+ol li:before{counter-increment:steps;content:counter(steps);position:absolute;left:0;top:.08rem;border-radius:50%;color:var(--accent);background:var(--soft);width:2rem;text-align:center;font-weight:bold;line-height:2rem}
+ul{list-style:none}
+ul li{display:grid;grid-template-columns:4.6em 1fr 2em;align-items:center;gap:.65em;line-height:2.25}
+ul li:before{content:"";grid-column:2;grid-row:1;height:.75rem;border-radius:.1rem;background:var(--accent)}
+ul li:nth-child(2):before{width:50%;opacity:.8}
+ul li:last-child:before{width:41.6667%;opacity:.65}
+ul strong{text-align:right;font-variant-numeric:tabular-nums}
+section h2{margin:0;padding:0;border:0}
+section p:last-child{margin-bottom:0}
+nav{display:flex;flex-wrap:wrap;gap:.65rem;margin:1.5rem 0}
+nav a{padding:.55em 1em;background:var(--soft);font-weight:700;border-radius:2rem;text-decoration:none}
+nav a:hover,nav a:focus{text-decoration:underline}
+:target{outline:3px solid var(--key);scroll-margin-top:1rem}
+@media print{body{background:white;color:black}section,pre,ul{break-inside:avoid}h2{break-after:avoid}}
+table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{text-align:left;padding:.5em;vertical-align:top;border-bottom:1px solid var(--line)}th{color:var(--accent);width:32%}thead th:last-child{width:68%}
+</style>
+</head>
+<body>
+<main>
+<header><svg aria-hidden="true" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="5"><path d="M5 3V33M30 3 13 18 30 33"/><circle cx="29" cy="18" r="3" fill="var(--key)" stroke="none"/></svg>KALQ</header>
+<h1>How to use Kalq</h1>
+<p>Build a shop report from two small CSV files. Along the way you will check a total, make a chart and give someone a report they can open without installing Kalq. Everything through the first dashboard works with the extracted files. Use a <strong>copy</strong> of any real data while Kalq is pre-alpha.</p>
+<h2>1. Get the programs</h2>
+<h3>From a release</h3>
+<p>Open <a href="https://github.com/meedzyy/kalq/releases">Releases</a>, expand <strong>Assets</strong> under the pre-release and choose the archive for your system. Macs use <code>apple-darwin.tar.gz</code> with <code>aarch64</code> for Apple chips or <code>x86_64</code> for Intel. Linux uses <code>unknown-linux-gnu.tar.gz</code> with <code>x86_64</code> for Intel/AMD or <code>aarch64</code> for ARM64.</p>
+<p>Check the archive against the matching filename in <strong>SHA256SUMS</strong>. Use <code>shasum -a 256</code> on Mac, <code>sha256sum</code> on Linux or <code>Get-FileHash -Algorithm SHA256</code> in PowerShell on Windows, followed by the archive filename. If the digest differs, stop. Extract the entire folder. The <a href="../../README.md#download-and-try-it">download walkthrough</a> explains unsigned app prompts.</p>
+<p>Open a terminal <strong>in the extracted folder</strong>. On Mac, open Terminal, type <code>cd</code> and a space, drag the folder in and press Enter. On Windows, open the folder in File Explorer, click the address bar, type <code>powershell</code> and press Enter; the Windows commands in this guide have not been tried by hand.</p>
+<p>Then paste this line, so you can type <code>kalq</code> from any folder. No message means it worked. Do this again each time you open a new terminal.</p>
+<pre><code>export PATH=&quot;$PWD:$PATH&quot;</code></pre>
+<h3>From source instead</h3>
+<p>Use a checkout of the release tag, current stable Rust with Cargo and a native linker. The first build needs cached dependencies or network access, plus a C++ compiler for bundled DuckDB. From the repository root run the following in Bash or zsh.</p>
+<pre><code>cargo build --locked -p kalq-cli -p kalq-mcp -p kalq-server --features kalq-engine/bundled
+export PATH=&quot;$PWD/target/debug:$PATH&quot;</code></pre>
+<p>Windows source builds are untested; workflows for the Windows download are written (<code>.github/workflows/windows.yml</code> and <code>release.yml</code>) but we have not seen them pass yet, and nobody has tried it on Windows.</p>
+<h3>Check the installation</h3>
+<pre><code>kalq --version
+kalq --help
+kalq --project example-projects/sales eval &#x27;=SUM(Sales[Amount])&#x27;</code></pre>
+<p>The first command prints <code>kalq 0.1.0-alpha.1</code> for this release. The last prints <code>230</code>. For a visual preview, run <code>kalq-studio --project example-projects/sales</code>, click <strong>Sales</strong> and <strong>by_product</strong>, then press Ctrl+C in the terminal before continuing.</p>
+<h3>If you have the USB edition</h3>
+<p>Work in a local copy of Kalq-USB. From the folder for your computer, run the PATH command above, then run <code>cd ..</code> to return to Kalq-USB before using the sample commands. For Linux ARM64 start inside Linux/arm64 and go up two folders. You can also follow <code>START-HERE.html</code> on the drive to launch Studio without setting PATH.</p>
+<h2>2. Create your own project</h2>
+<p>Stay in the same terminal. Run each line once. Choose a fresh name if you already have a folder called shop.</p>
+<pre><code>kalq init shop
+cd shop
+kalq import ../example-projects/sales/data/Sales.csv
+kalq import ../example-projects/sales/data/Products.csv
+kalq tables
+kalq describe Sales
+kalq head Sales</code></pre>
+<p>This practice project sits inside the folder you downloaded. Make your real projects somewhere else, such as Documents, so replacing Kalq later can't delete them.</p>
+<p>Kalq creates <code>project.yaml</code> and copies inputs into <code>data/</code>. The first file contains six transactions. The second maps three products to categories. The program looks for the project in your current folder and its parents. From elsewhere, pass <code>--project</code> followed by the path to the folder.</p>
+<p>The header row supplies column names. Check the types in the import output. Kalq reads codes such as <code>00412</code> as text, so the leading zeroes stay. Dates such as <code>03/04/2026</code> are read day first, as 3 April. For month-first dates, add <code>--date-order mdy</code>. To import your own file, put its path in quotes if it contains spaces, such as <code>kalq import &quot;Q1 Sales.csv&quot;</code>. Use <code>--link</code> only for files you keep inside the project. For an existing outside link, run <code>kalq bundle --copy-outside --out project.zip</code> to copy the file into the project, update the link and write the ZIP.</p>
+<h2>3. Bring in a workbook</h2>
+<p>Try a round trip with the six sales. The second command also works with your own workbook if you replace the path and table name.</p>
+<pre><code>kalq export Sales --out Orders.xlsx
+kalq import Orders.xlsx --name Orders
+kalq describe Orders</code></pre>
+<p>Expect six rows. Check dates, identifiers and amounts after importing. Use a simple sheet with one header row. For a complicated workbook, save the required sheet as CSV first. Workbook macros, layouts and formulas do not become a Kalq application. The new Orders table duplicates the sample, so keep using Sales for the report.</p>
+<h2>4. Calculate a total and a price</h2>
+<pre><code>kalq eval &#x27;=SUM(Sales[Amount])&#x27;
+kalq eval &#x27;=[@Amount]/[@Units]&#x27; --table Sales --save Price
+kalq query &quot;SELECT Product, Price FROM Sales__calc ORDER BY Price, Product&quot;</code></pre>
+<p>The first command prints <strong>230</strong>. <code>Sales[Amount]</code> means the entire column. The <code>@</code> in <code>[@Units]</code> selects units on the current row. Saving Price records the definition in the project. The calculated view is called <code>Sales__calc</code>. Widget sells for 20 per unit.</p>
+<p>See <a href="formulas.md">Formulas</a> for error values and <a href="kalq-vs-excel.md">Excel recipes</a> for lookups and conditional sums.</p>
+<h2>5. Ask a question in SQL</h2>
+<p>Which region earned more? Group the rows before summing their amounts.</p>
+<pre><code>kalq query &quot;SELECT Region, sum(Amount) AS Total FROM Sales GROUP BY Region ORDER BY Region&quot;</code></pre>
+<pre><code>Region  Total
+------  -----
+East      140
+West       90
+(2 rows)</code></pre>
+<p>The two groups still add to 230. Save the result for a spreadsheet by adding <code>--out regional.csv</code> to that query. Use the <a href="kalq-vs-power-bi.md">Power BI recipes</a> to combine the tables.</p>
+<h2>6. Make a chart and a dashboard</h2>
+<pre><code>kalq chart Sales --mark bar --x Product --y Amount --agg sum --save products --out products.html
+kalq chart Sales --mark bar --x Region --y Amount --agg sum --save regions --out regions.html
+kalq dashboard --charts products,regions --title &quot;Shop sales&quot; --out dashboard.html</code></pre>
+<pre><code>wrote products.html (Bar, 3 data rows)
+saved chart spec charts/products.yaml
+wrote regions.html (Bar, 2 data rows)
+saved chart spec charts/regions.yaml
+wrote dashboard.html (2 charts)</code></pre>
+<p>Open <code>dashboard.html</code> in a browser. The first chart compares three products and the second compares two regions. <code>--save</code> keeps editable chart settings. <code>--out</code> writes a snapshot. Run the commands again to produce new HTML after changing inputs.</p>
+<h2>7. Work visually in Studio</h2>
+<pre><code>kalq-studio</code></pre>
+<ol><li>Keep the terminal open. If the browser does not open, paste the complete printed address into it. The address contains a private access token.</li><li>Select <strong>Sales</strong> in the sidebar. In <strong>Table</strong>, check the Amount column. Under <strong>Saved charts</strong>, select <strong>products</strong> to inspect the chart.</li><li>In <strong>Chart builder</strong>, choose Sales, a bar mark, Region on X and Amount on Y with Sum. Compare it with <strong>regions</strong>. Use <strong>Dashboard</strong> to arrange saved charts. A dashboard built in Studio and the HTML snapshot from step 6 are separate.</li><li>Explore <strong>Clean</strong> to inspect data quality and <strong>Model</strong> for relationships. Use <strong>Notebook</strong> to try a calculation alongside its output.</li><li>Press Ctrl+C in the terminal to stop Studio. Reopen it after external project edits.</li></ol>
+<h2>8. Check the distribution</h2>
+<pre><code>kalq analyze stats describe Sales Amount</code></pre>
+<pre><code>count: 6
+kurtosis: -0.859171598
+max: 60
+mean: 38.333333333
+median: 35
+min: 20
+q1: 30
+q3: 47.5
+skew: 0.41807152
+std: 14.719601444</code></pre>
+<p>The typical purchase by median is 35. The largest is 60. Six fictional sales are enough to check arithmetic, too few for a useful forecast. See <a href="analysis.md">Numerical analysis</a> for methods and assumptions.</p>
+<h2>9. Run code in a kernel (optional)</h2>
+<p>A kernel is a separate process that runs code in another language. Check for installed runtimes. With Node.js available, count the input rows in JavaScript.</p>
+<pre><code>kalq kernels
+kalq run --lang js --input Sales &quot;kalq.result(kalq.tables.Sales.length)&quot;</code></pre>
+<p>The second command returns <code>6</code>. Only run code you trust. The download does not install Node, Python, R or Julia. Python table input requires pandas and pyarrow. See <a href="languages.md">Language kernels</a> for setup and saving results.</p>
+<h2>10. Share a result</h2>
+<p>For someone who just needs to see the charts, share a reviewed copy of <code>dashboard.html</code>. For someone who needs the data too, create a bundle.</p>
+<pre><code>kalq bundle --out shop.zip
+kalq verify-bundle shop.zip</code></pre>
+<p>A run with the three tables and two saved charts produced the following.</p>
+<pre><code>wrote shop.zip (9 files, 2 charts)
+OK: 9 files verified</code></pre>
+<p>The count can change if you add or remove tables or charts. Verification checks the manifest hashes. It cannot tell you whether a calculation is correct or whether data can be shared. Check the archive contents and source licences. Keep a separate backup of your original files.</p>
+<h2>11. Use structured results in a script</h2>
+<pre><code>kalq --json query &quot;SELECT sum(Amount) AS Total FROM Sales&quot;</code></pre>
+<pre><code>{&quot;data&quot;:{&quot;columns&quot;:[{&quot;name&quot;:&quot;Total&quot;,&quot;type&quot;:&quot;DECIMAL(38,0)&quot;}],&quot;exported&quot;:null,&quot;row_count&quot;:1,&quot;rows&quot;:[[230]],&quot;truncated&quot;:false,&quot;warnings&quot;:[]},&quot;ok&quot;:true}</code></pre>
+<p>Check the exit status and <code>ok</code> before using <code>data.rows[0][0]</code>. On a command error inspect <code>error</code>. Read any <code>warnings</code>: they name calculated rows that failed and are missing from the total. Check <code>truncated</code> for large results and use file export when you need every row.</p>
+<h2>12. Connect an AI assistant (optional)</h2>
+<p>Choose an MCP client that supports local stdio servers. Configure it to start the downloaded <code>kalq-mcp</code>. For clients using this JSON format, replace both paths with absolute paths on your computer.</p>
+<pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;kalq&quot;: {
+      &quot;command&quot;: &quot;/path/to/kalq-mcp&quot;,
+      &quot;args&quot;: [&quot;--project&quot;, &quot;/path/to/shop&quot;, &quot;--read-only&quot;]
+    }
+  }
+}</code></pre>
+<p>Restart the client and check its tool list for <code>kalq_tables</code> and <code>kalq_query</code>. Ask it to “List the tables, then total Amount by Region in Sales. Show the SQL.” Compare East 140 and West 90 to step 5. Keep <code>--read-only</code> explicit. The default also permits writes and kernel execution. Even read-only results may reach the assistant provider. Use only data you are prepared to disclose. See <a href="mcp.md">MCP setup</a>.</p>
+<h2>Troubleshooting</h2>
+<table>
+<thead><tr><th>Symptom</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><th scope="row">Command not found</th><td>Return to the extracted folder and repeat the PATH step for this terminal. Confirm you downloaded the binary archive.</td></tr>
+<tr><th scope="row">Permission denied on Mac or Linux</th><td>Copy the folder to a writable local disk. In that folder run <code>chmod +x kalq kalq-studio kalq-mcp</code> for trusted binaries. Check the chip type if the system reports a format error.</td></tr>
+<tr><th scope="row">Project or table missing</th><td>Look for <code>project.yaml</code>, check the current folder and run <code>kalq tables</code>. For research examples, follow Try it or Get the data in the project README. Full dashboards depend on rebuilt inputs.</td></tr>
+<tr><th scope="row">Workbook import fails</th><td>Check the workbook opens in Excel. Export one rectangular sheet to UTF-8 CSV and import that.</td></tr>
+<tr><th scope="row">Browser asks for access</th><td>Use the complete fresh URL from the running terminal. A new session uses a new token.</td></tr>
+<tr><th scope="row">Kernel missing</th><td>Install the language and packages described in the language guide, then restart the terminal.</td></tr>
+<tr><th scope="row">Bundle verification fails</th><td>Keep the original project, create a new ZIP, transfer it again and recheck.</td></tr>
+</tbody></table>
+<p>The build targets are Ubuntu 22.04 (glibc 2.35) and macOS 12 or later. We tried Chrome on a Mac with an Apple chip. We have not tried macOS 12, Intel Mac, either Linux archive or Safari. The Windows archive is new: nobody has tried it on a Windows computer.</p>
+<p>If a saved formula fails on some rows, those rows are left out of totals and Kalq says so beside the result. See <a href="formulas.md">Formulas</a> for how to find them.</p>
+</main>
+</body>
+</html>

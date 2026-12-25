@@ -1,0 +1,23 @@
+[package]
+name = "kalq-kernels"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Warm language kernels (Python, R, Julia, JavaScript) exchanging Arrow IPC over stdin/stdout"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+kalq-engine = { workspace = true, default-features = false }
+# Arrow IPC / JSON; versions track the arrow crate that duckdb re-exports (Apache-2.0)
+arrow-ipc = "60"
+arrow-json = "60"
+tempfile = "3"
+
+[features]
+default = ["bundled"]
+# Static DuckDB compiled from source (see kalq-engine).
+bundled = ["kalq-engine/bundled"]
+# Quick local development opt-in (see kalq-engine).
+dev-download = ["kalq-engine/dev-download"]

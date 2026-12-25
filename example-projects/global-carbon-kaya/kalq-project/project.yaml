@@ -1,0 +1,60 @@
+{
+  "name": "global-carbon-kaya",
+  "version": 1,
+  "tables": [
+    {
+      "name": "co2",
+      "source": {
+        "path": "data/raw/co2.parquet"
+      },
+      "format": "parquet"
+    }
+  ],
+  "formulas": [],
+  "views": [
+    {
+      "name": "world_co2",
+      "sql": "SELECT year, round(co2, 1) AS fossil_mt, round(coal_co2, 1) AS coal_mt, round(oil_co2, 1) AS oil_mt, round(gas_co2, 1) AS gas_mt, round(cement_co2, 1) AS cement_mt, round(land_use_change_co2, 1) AS land_use_mt, round(co2_per_capita, 2) AS co2_pc FROM co2 WHERE country = 'World' AND co2 IS NOT NULL ORDER BY year"
+    },
+    {
+      "name": "kaya_panel",
+      "sql": "SELECT country, iso_code, year, population, gdp, primary_energy_consumption AS energy_twh, co2, consumption_co2, trade_co2, trade_co2_share, cumulative_co2, share_global_cumulative_co2, round(gdp / nullif(population, 0), 1) AS gdp_pc, round(1e9 * primary_energy_consumption / nullif(gdp, 0), 4) AS energy_per_gdp_k, round(co2 / nullif(primary_energy_consumption, 0), 6) AS co2_per_energy, round(ln(nullif(population, 0)), 5) AS ln_pop, round(ln(nullif(gdp / nullif(population, 0), 0)), 5) AS ln_gdp_pc, round(ln(nullif(primary_energy_consumption / nullif(gdp, 0), 0)), 5) AS ln_e_int, round(ln(nullif(co2 / nullif(primary_energy_consumption, 0), 0)), 5) AS ln_c_int, round(ln(nullif(co2, 0)), 5) AS ln_co2 FROM co2 WHERE is_country AND year >= 1990 AND co2 > 0"
+    },
+    {
+      "name": "kaya_decomp_2000_2022",
+      "sql": "WITH a AS (SELECT * FROM kaya_panel WHERE year = 2000 AND gdp > 0 AND energy_twh > 0), b AS (SELECT * FROM kaya_panel WHERE year = 2022 AND gdp > 0 AND energy_twh > 0) SELECT b.country, b.iso_code, round(b.co2, 1) AS co2_2022_mt, round(100 * (b.ln_co2 - a.ln_co2), 1) AS d_co2_log_pct, round(100 * (b.ln_pop - a.ln_pop), 1) AS d_pop_pct, round(100 * (b.ln_gdp_pc - a.ln_gdp_pc), 1) AS d_affluence_pct, round(100 * (b.ln_e_int - a.ln_e_int), 1) AS d_energy_intensity_pct, round(100 * (b.ln_c_int - a.ln_c_int), 1) AS d_carbon_intensity_pct FROM a JOIN b USING (iso_code) WHERE b.co2 >= 50 ORDER BY b.co2 DESC"
+    },
+    {
+      "name": "trade_leakage_latest",
+      "sql": "SELECT country, iso_code, year, round(co2, 1) AS territorial_mt, round(consumption_co2, 1) AS consumption_mt, round(trade_co2, 1) AS net_imported_co2_mt, round(trade_co2_share, 1) AS trade_leakage_pct FROM co2 WHERE is_country AND consumption_co2 IS NOT NULL AND co2 >= 20 AND year = (SELECT max(year) FROM co2 WHERE is_country AND consumption_co2 IS NOT NULL)"
+    }
+  ],
+  "charts": [
+    {
+      "name": "global_co2_by_fuel",
+      "spec_path": "charts/global_co2_by_fuel.yaml"
+    },
+    {
+      "name": "emitter_race",
+      "spec_path": "charts/emitter_race.yaml"
+    },
+    {
+      "name": "trade_leakage_map",
+      "spec_path": "charts/trade_leakage_map.yaml"
+    },
+    {
+      "name": "kaya_drivers_bar",
+      "spec_path": "charts/kaya_drivers_bar.yaml"
+    },
+    {
+      "name": "consumption_vs_territorial",
+      "spec_path": "charts/consumption_vs_territorial.yaml"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "global-carbon-kaya",
+      "spec_path": "dashboards/global-carbon-kaya.yaml"
+    }
+  ]
+}

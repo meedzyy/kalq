@@ -1,0 +1,11 @@
+{
+  "note": "Small computed stand-in: the primes below 20,000 with generate.py's columns (n uint32, p uint32, gap uint16), instead of the 50.8M primes below 10^9.",
+  "files": {
+    "data/raw/prime_gaps.parquet": [
+      "WITH p AS (SELECT range AS p FROM range(2, 20000) c",
+      "  WHERE NOT EXISTS (SELECT 1 FROM range(2, CAST(floor(sqrt(c.range)) AS BIGINT) + 1) d WHERE c.range % d.range = 0)),",
+      "g AS (SELECT row_number() OVER (ORDER BY p) AS n, p, lead(p) OVER (ORDER BY p) - p AS gap FROM p)",
+      "SELECT n::UINTEGER AS n, p::UINTEGER AS p, gap::USMALLINT AS gap FROM g WHERE gap IS NOT NULL"
+    ]
+  }
+}

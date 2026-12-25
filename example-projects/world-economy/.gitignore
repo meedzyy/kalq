@@ -1,0 +1,4 @@
+data/raw/
+kalq-project/out/
+kalq-project/.cache/
+__pycache__/

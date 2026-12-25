@@ -1,0 +1,56 @@
+{
+  "name": "crypto-etf-regimes",
+  "version": 1,
+  "tables": [
+    {
+      "name": "crypto_macro_daily",
+      "source": {
+        "path": "data/raw/crypto_macro_daily.parquet"
+      },
+      "format": "parquet"
+    }
+  ],
+  "formulas": [],
+  "views": [
+    {
+      "name": "daily_returns",
+      "sql": "WITH tr AS (  SELECT date, year, btc_usd, eth_usd, sp500, nasdaq, vix, dxy_broad, us10y   FROM crypto_macro_daily WHERE btc_usd IS NOT NULL AND sp500 IS NOT NULL AND nasdaq IS NOT NULL), r AS (  SELECT date, year, btc_usd, eth_usd, sp500, nasdaq, vix, dxy_broad, us10y,   round(100.0 * ln(btc_usd / lag(btc_usd) OVER (ORDER BY date)), 4) AS btc_ret_pct,   round(100.0 * ln(eth_usd / lag(eth_usd) OVER (ORDER BY date)), 4) AS eth_ret_pct,   round(100.0 * ln(sp500 / lag(sp500) OVER (ORDER BY date)), 4) AS sp500_ret_pct,   round(100.0 * ln(nasdaq / lag(nasdaq) OVER (ORDER BY date)), 4) AS nasdaq_ret_pct,   round(100.0 * (btc_usd / max(btc_usd) OVER (ORDER BY date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) - 1.0), 2) AS btc_drawdown_pct,   CASE WHEN date >= '2024-01-11' THEN 'Post-ETF (2024+)' ELSE 'Pre-ETF (2017\u20132023)' END AS etf_epoch   FROM tr) SELECT * FROM r WHERE btc_ret_pct IS NOT NULL AND sp500_ret_pct IS NOT NULL AND year >= 2017 ORDER BY date"
+    },
+    {
+      "name": "rolling_metrics",
+      "sql": "SELECT date, year, etf_epoch, round(btc_usd, 2) AS btc_usd, round(eth_usd, 2) AS eth_usd, btc_drawdown_pct, round(vix, 2) AS vix, round(stddev_samp(btc_ret_pct) OVER (ORDER BY date ROWS BETWEEN 89 PRECEDING AND CURRENT ROW) * sqrt(252.0), 2) AS btc_vol90_ann_pct, round(stddev_samp(sp500_ret_pct) OVER (ORDER BY date ROWS BETWEEN 89 PRECEDING AND CURRENT ROW) * sqrt(252.0), 2) AS sp500_vol90_ann_pct, round(corr(btc_ret_pct, nasdaq_ret_pct) OVER (ORDER BY date ROWS BETWEEN 89 PRECEDING AND CURRENT ROW), 3) AS corr90_btc_nasdaq, round(corr(btc_ret_pct, eth_ret_pct) OVER (ORDER BY date ROWS BETWEEN 89 PRECEDING AND CURRENT ROW), 3) AS corr90_btc_eth FROM daily_returns ORDER BY date"
+    },
+    {
+      "name": "epoch_summary",
+      "sql": "SELECT etf_epoch, count(*) AS trading_days, round(stddev_samp(btc_ret_pct) * sqrt(252.0), 2) AS btc_ann_vol_pct, round(stddev_samp(eth_ret_pct) * sqrt(252.0), 2) AS eth_ann_vol_pct, round(corr(btc_ret_pct, sp500_ret_pct), 3) AS corr_btc_sp500, round(corr(btc_ret_pct, nasdaq_ret_pct), 3) AS corr_btc_nasdaq, round(regr_slope(btc_ret_pct, nasdaq_ret_pct), 3) AS beta_to_nasdaq, round(min(btc_drawdown_pct), 1) AS max_drawdown_pct FROM daily_returns GROUP BY etf_epoch ORDER BY etf_epoch DESC"
+    }
+  ],
+  "charts": [
+    {
+      "name": "btc_vol_compression",
+      "spec_path": "charts/btc_vol_compression.yaml"
+    },
+    {
+      "name": "rolling_equity_corr",
+      "spec_path": "charts/rolling_equity_corr.yaml"
+    },
+    {
+      "name": "btc_drawdowns",
+      "spec_path": "charts/btc_drawdowns.yaml"
+    },
+    {
+      "name": "btc_vs_nasdaq_scatter",
+      "spec_path": "charts/btc_vs_nasdaq_scatter.yaml"
+    },
+    {
+      "name": "annual_vol_comparison",
+      "spec_path": "charts/annual_vol_comparison.yaml"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "crypto-etf-regimes",
+      "spec_path": "dashboards/crypto-etf-regimes.yaml"
+    }
+  ]
+}

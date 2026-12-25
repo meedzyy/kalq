@@ -1,0 +1,52 @@
+{
+  "name": "yield-curve-credit",
+  "version": 1,
+  "tables": [
+    {
+      "name": "yield_credit_monthly",
+      "source": {
+        "path": "data/raw/yield_credit_monthly.parquet"
+      },
+      "format": "parquet"
+    }
+  ],
+  "formulas": [],
+  "views": [
+    {
+      "name": "macro_signals",
+      "sql": "SELECT date, ym, year, round(t10y2y, 3) AS t10y2y, round(t10y3m, 3) AS t10y3m, round(baa_spread, 3) AS baa_spread, round(baa_spread - aaa_spread, 3) AS baa_aaa_quality_spread, round(vix, 2) AS vix, round(fed_funds, 2) AS fed_funds, round(unrate, 2) AS unrate, usrec, max(usrec) OVER (ORDER BY date ROWS BETWEEN 1 FOLLOWING AND 12 FOLLOWING) AS recession_next_12m, CASE WHEN t10y2y < 0 THEN 1 ELSE 0 END AS is_inverted_2s10s, CASE WHEN year BETWEEN 2022 AND 2024 THEN '2022\u20132024 Inversion' WHEN usrec = 1 THEN 'NBER Recession' ELSE 'Expansion' END AS state FROM yield_credit_monthly WHERE t10y2y IS NOT NULL AND baa_spread IS NOT NULL ORDER BY date"
+    },
+    {
+      "name": "inversion_episodes",
+      "sql": "SELECT CASE WHEN year BETWEEN 1988 AND 1990 THEN '1989\u201390 (pre-1990 recession)' WHEN year BETWEEN 1998 AND 2001 THEN '2000 (pre-2001 recession)' WHEN year BETWEEN 2005 AND 2007 THEN '2006\u201307 (pre-GFC)' WHEN year = 2019 THEN '2019 (pre-COVID)' WHEN year BETWEEN 2022 AND 2024 THEN '2022\u201324 (soft landing)' END AS episode, count(*) AS inverted_months, round(min(t10y2y), 2) AS min_2s10s_pp, round(avg(baa_spread), 2) AS avg_baa_spread, round(avg(vix), 1) AS avg_vix, round(avg(unrate), 2) AS avg_unrate, max(recession_next_12m) AS recession_within_12m FROM macro_signals WHERE t10y2y < 0 AND year IN (1988,1989,1990,1998,1999,2000,2001,2005,2006,2007,2019,2022,2023,2024) GROUP BY 1 ORDER BY min(year)"
+    }
+  ],
+  "charts": [
+    {
+      "name": "yield_curves_history",
+      "spec_path": "charts/yield_curves_history.yaml"
+    },
+    {
+      "name": "credit_spread_vs_curve",
+      "spec_path": "charts/credit_spread_vs_curve.yaml"
+    },
+    {
+      "name": "episode_duration_bar",
+      "spec_path": "charts/episode_duration_bar.yaml"
+    },
+    {
+      "name": "vix_and_credit_regime",
+      "spec_path": "charts/vix_and_credit_regime.yaml"
+    },
+    {
+      "name": "recession_prob_by_curve_bin",
+      "spec_path": "charts/recession_prob_by_curve_bin.yaml"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "yield-curve-credit",
+      "spec_path": "dashboards/yield-curve-credit.yaml"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "mark": "line",
+  "title": "CAS Schedule P 1-to-10 year loss development factor by line of business",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT origin, line, dev_factor_1_to_10 FROM schedule_p_comparison ORDER BY origin"
+  },
+  "encodings": {
+    "x": {
+      "field": "origin"
+    },
+    "y": {
+      "field": "dev_factor_1_to_10"
+    },
+    "color": {
+      "field": "line"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Compare paid loss development across insurance lines",
+  "source_note": "Source: NOAA NCEI Billion-Dollar Disasters (1980\u20132024) & CAS Meyers\u2013Shi Schedule P Loss Triangles."
+}

@@ -1,0 +1,15 @@
+{
+  "note": "Synthetic stand-in with the columns fetch.py writes; not real NASA Exoplanet Archive data.",
+  "files": {
+    "data/raw/exoplanets.parquet": [
+      "SELECT 'Synthetic-' || i.range AS pl_name, 'Star-' || (i.range // 2) AS hostname,",
+      "  ['Transit', 'Radial Velocity', 'Microlensing', 'Imaging'][1 + i.range % 4] AS discoverymethod,",
+      "  1995 + i.range % 30 AS disc_year, 'Facility ' || (i.range % 5) AS disc_facility,",
+      "  round(0.5 + (i.range * 7 % 97), 3) AS pl_orbper, round(0.6 + (i.range * 13 % 60) / 10.0, 3) AS pl_rade,",
+      "  round(0.5 + (i.range * 17 % 300), 3) AS pl_bmasse, 300.0 + i.range % 1500 AS pl_eqt, 1.0 + i.range % 500 AS pl_insol,",
+      "  4000.0 + i.range % 2500 AS st_teff, 0.5 + (i.range % 20) / 10.0 AS st_rad, 0.5 + (i.range % 15) / 10.0 AS st_mass,",
+      "  round(-0.5 + (i.range % 10) / 10.0, 2) AS st_met, 10.0 + i.range % 900 AS sy_dist",
+      "FROM range(400) i"
+    ]
+  }
+}

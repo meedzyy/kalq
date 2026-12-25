@@ -1,0 +1,20 @@
+{
+  "mark": "choropleth",
+  "title": "Net CO2 embedded in trade (% of territorial emissions)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT iso_code, country, trade_leakage_pct FROM trade_leakage_latest"
+  },
+  "encodings": {
+    "geo": {
+      "field": "iso_code"
+    },
+    "color": {
+      "field": "trade_leakage_pct"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Positive = net carbon importer (consumption > territorial); negative = net exporter",
+  "source_note": "Source: Global Carbon Project via Our World in Data (CC BY 4.0). Territorial & trade-adjusted CO2."
+}

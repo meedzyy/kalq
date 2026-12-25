@@ -1,0 +1,38 @@
+{
+  "name": "slope",
+  "label": "Slope",
+  "description": "Change between two points (before/after) per category, one line each.",
+  "group": "Built-in",
+  "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><path d=\"M5 3v18M19 3v18M5 16l14-9M5 8l14 10M5 12l14 0\"/></svg>",
+  "slots": [
+    {"id": "category", "label": "Category", "kind": "category", "required": true},
+    {"id": "before", "label": "Before", "kind": "number", "required": true, "aggregate": "sum"},
+    {"id": "after", "label": "After", "kind": "number", "required": true, "aggregate": "sum"}
+  ],
+  "option": {
+    "grid": {"left": 150, "right": 170, "top": 48, "bottom": 20},
+    "tooltip": {"trigger": "item"},
+    "xAxis": {
+      "type": "category", "boundaryGap": false, "position": "top",
+      "data": ["{{slot.before}}", "{{slot.after}}"],
+      "axisLine": {"show": false}, "axisTick": {"show": false},
+      "axisLabel": {"color": "{{theme.text}}", "fontWeight": 600, "fontSize": 12},
+      "splitLine": {"show": true, "lineStyle": {"color": "{{theme.axis}}", "width": 1.5}}
+    },
+    "yAxis": {"type": "value", "scale": true, "show": false},
+    "series": [
+      {
+        "kalqRepeat": "row", "type": "line",
+        "name": "{{row.category}}",
+        "symbol": "circle", "symbolSize": 9,
+        "lineStyle": {"width": 2.5},
+        "emphasis": {"focus": "series", "lineStyle": {"width": 4}},
+        "blur": {"lineStyle": {"opacity": 0.15}, "itemStyle": {"opacity": 0.15}},
+        "data": [
+          {"value": "{{row.before}}", "label": {"show": true, "position": "left", "distance": 10, "formatter": "{a}  {c}", "color": "{{theme.muted}}", "fontSize": 11}},
+          {"value": "{{row.after}}", "label": {"show": true, "position": "right", "distance": 10, "formatter": "{c}  {a}", "color": "{{theme.text}}", "fontSize": 11}}
+        ]
+      }
+    ]
+  }
+}

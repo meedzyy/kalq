@@ -1,0 +1,22 @@
+{
+  "note": "Synthetic stand-in with the columns fetch.py writes; not real OWID, Ember or Energy Institute data.",
+  "files": {
+    "data/raw/energy.parquet": [
+      "WITH c(country, iso_code, k) AS (VALUES ('World', NULL, 20), ('China', 'CHN', 8),",
+      "  ('United States', 'USA', 6), ('India', 'IND', 4), ('Germany', 'DEU', 2), ('United Kingdom', 'GBR', 2),",
+      "  ('Japan', 'JPN', 3), ('Brazil', 'BRA', 2), ('France', 'FRA', 2), ('Spain', 'ESP', 1)),",
+      "p AS (SELECT country, iso_code, k, y.range AS year, (y.range - 1990) AS t FROM c, range(1990, 2025) y)",
+      "SELECT country, year, iso_code, 1e7 * k AS population, 1e11 * k * (1 + 0.03 * t) AS gdp,",
+      "  100.0 * k * (1 + 0.02 * t) AS electricity_generation, 98.0 * k * (1 + 0.02 * t) AS electricity_demand,",
+      "  40.0 * k AS coal_electricity, 20.0 * k AS gas_electricity, 5.0 * k AS oil_electricity,",
+      "  65.0 * k AS fossil_electricity, 10.0 * k AS nuclear_electricity, 15.0 * k AS hydro_electricity,",
+      "  0.4 * k * t AS solar_electricity, 0.6 * k * t AS wind_electricity, 15.0 * k + k * t AS renewables_electricity,",
+      "  25.0 * k + k * t AS low_carbon_electricity, 40.0 - 0.3 * t AS coal_share_elec, 65.0 - 0.5 * t AS fossil_share_elec,",
+      "  0.4 * t AS solar_share_elec, 0.6 * t AS wind_share_elec, 15.0 + 0.5 * t AS renewables_share_elec,",
+      "  25.0 + 0.5 * t + k AS low_carbon_share_elec, 550.0 - 4 * t - 10 * k AS carbon_intensity_elec,",
+      "  3000.0 + 10 * t AS per_capita_electricity,",
+      "  iso_code IS NOT NULL AND length(iso_code) = 3 AND NOT starts_with(iso_code, 'OWID_') AS is_country",
+      "FROM p"
+    ]
+  }
+}

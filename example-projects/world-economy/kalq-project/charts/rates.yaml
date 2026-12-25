@@ -1,0 +1,35 @@
+{
+  "mark": "line",
+  "title": "Policy rates and interbank proxies (%)",
+  "subtitle": "Central-bank rates where available; otherwise OECD 3-month interbank proxy. Annual observation means.",
+  "source_note": "FRED: Federal Reserve Board / OECD. Annual observation means; terms and vintage in data/SOURCES.md.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT country,iso3,region,year,round(rate,2) rate FROM inflation_rates WHERE year>=1990 AND rate IS NOT NULL ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "rate"
+    },
+    "color": {
+      "field": "country"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {
+    "xAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    },
+    "yAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    }
+  }
+}

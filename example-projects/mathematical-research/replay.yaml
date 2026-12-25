@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "imports": {
+    "primes": "kalq-project/data/raw/prime_gaps.parquet"
+  },
+  "ctes": "pr AS (SELECT *,p%10 r10,(p+gap)%10 r10_next,p%3 r3,(p+gap)%3 r3_next FROM primes), checkpoints AS (SELECT unnest([10000,30000,100000,300000,1000000,3000000,10000000,30000000,100000000,300000000,1000000000]) x),\nq3counts AS (SELECT x,count(*) n,count(*) FILTER(WHERE r3=1 AND r3_next=1) c1,count(*) FILTER(WHERE r3=2 AND r3_next=2) c2 FROM pr JOIN checkpoints ON p<=x WHERE p>3 AND n<50847534 GROUP BY x),\nq3resid AS (SELECT x, (round(c1*4.0/n-1-(-(2-1)/2.0*ln(ln(x))/ln(x)+((2*ln(3/(2*pi()))+ln(2*pi())-2*ln(3)/2)/2)/ln(x)),6)+round(c2*4.0/n-1-(-(2-1)/2.0*ln(ln(x))/ln(x)+((2*ln(3/(2*pi()))+ln(2*pi())-2*ln(3)/2)/2)/ln(x)),6))/2 resid FROM q3counts),\npairs10 AS (SELECT r10 a,r10_next b,count(*) c FROM pr WHERE p>10 AND n<50847534 GROUP BY ALL),\nsym10 AS (SELECT a.a,a.b,round((a.c+b.c)/2.0*16/(SELECT sum(c) FROM pairs10)-1,6) bias FROM pairs10 a JOIN pairs10 b ON a.a=b.b AND a.b=b.a WHERE a.a<a.b)",
+  "formulas": [
+    {
+      "id": "F1_pi",
+      "kind": "eval",
+      "expr": "COUNT(primes[p])",
+      "expected": {
+        "golden_key": "pi_1e9"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      },
+      "table": "primes"
+    },
+    {
+      "id": "F2_twins",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM primes WHERE gap=2 AND p<1e9-2",
+      "expected": {
+        "golden_key": "twin_pairs_below_1e9"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F4_champion",
+      "kind": "query",
+      "expr": "SELECT gap FROM primes WHERE n<50847534 GROUP BY gap ORDER BY count(*) DESC LIMIT 1",
+      "expected": {
+        "golden_key": "most_common_gap"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F4_champion_count",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM primes WHERE gap=6 AND n<50847534",
+      "expected": {
+        "golden_key": "count_gap_6"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F5_max_gap",
+      "kind": "query",
+      "expr": "SELECT max(gap) FROM primes WHERE n<50847534",
+      "expected": {
+        "golden_key": "max_gap"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F5_max_start",
+      "kind": "query",
+      "expr": "SELECT p FROM primes WHERE n<50847534 ORDER BY gap DESC,p LIMIT 1",
+      "expected": {
+        "golden_key": "max_gap_start"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F6_records",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM (SELECT gap,max(gap) OVER(ORDER BY n ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) prev FROM primes WHERE n<50847534) WHERE gap>coalesce(prev,0)",
+      "expected": {
+        "golden_key": "n_maximal_gaps"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F7_cramer",
+      "kind": "query",
+      "expr": "SELECT max(gap/pow(ln(p),2)) FROM primes WHERE p>1000 AND n<50847534",
+      "expected": {
+        "golden_key": "max_cramer_ratio_p_gt_1000"
+      },
+      "tolerance": {
+        "abs": 5e-07,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F8_mod10_11",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM pr WHERE r10=1 AND r10_next=1 AND p>10",
+      "expected": {
+        "golden_key": "mod10_count_11_1e9"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F11_LOS_prediction",
+      "kind": "query",
+      "expr": "SELECT -(4-1)/2.0*ln(ln(1e9))/ln(1e9)+((4*ln(10/(2*pi()))+ln(2*pi())-4*(ln(2)+ln(5)/4))/2)/ln(1e9)",
+      "expected": {
+        "golden_key": "los_q10_diag_pred_1e9"
+      },
+      "tolerance": {
+        "abs": 5e-07,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F14_gap_variance",
+      "kind": "query",
+      "expr": "SELECT var_pop(gap/ln(p)) FROM primes WHERE p>=1e6 AND n<50847534",
+      "expected": {
+        "golden_key": "normalised_gap_var"
+      },
+      "tolerance": {
+        "abs": 5e-07,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F3_HL_integral",
+      "kind": "analyze",
+      "expr": "LET(C2,0.6601618158468696,2*C2*INTEGRATE(LAMBDA(t,1/LN(t)^2),2,10^9))",
+      "expected": {
+        "golden_key": "hl_twin_prediction"
+      },
+      "tolerance": {
+        "abs": 0.05,
+        "rel": 0
+      },
+      "args": [
+        "integrate",
+        "--expr",
+        "2*0.6601618158468696/ln(x)^2",
+        "--from",
+        "2",
+        "--to",
+        "1e9",
+        "--tolerance",
+        "1e-12"
+      ],
+      "value_key": "value"
+    },
+    {
+      "id": "F1_excel_ROWS",
+      "kind": "eval",
+      "expr": "ROWS(primes[p])",
+      "table": "primes",
+      "expected": {
+        "golden_key": "pi_1e9"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F12_residual_decay",
+      "kind": "query",
+      "expr": "SELECT -regr_slope(ln(abs(resid)),ln(ln(x))) FROM q3resid WHERE x>=100000",
+      "expected": {
+        "golden_key": "los_q3_resid_decay_theta"
+      },
+      "tolerance": {
+        "abs": 5e-05,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F13_offdiagonal_splitting",
+      "kind": "query",
+      "expr": "SELECT avg(bias) FILTER(WHERE (b-a)%10 IN(4,6))-avg(bias) FILTER(WHERE (b-a)%10 IN(2,8)) FROM sym10",
+      "expected": {
+        "golden_key": "los_q10_offdiag_split_1e9"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    }
+  ],
+  "chart": {
+    "sql": "SELECT floor(p/100000000)*100000000 checkpoint,gap,count(*) n FROM primes WHERE gap<=30 GROUP BY ALL",
+    "x": "gap",
+    "y": "n",
+    "time": "checkpoint",
+    "mark": "bar"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "note": "Synthetic stand-in with the columns fetch.py writes; not real NOAA NCEI or CAS Schedule P data.",
+  "files": {
+    "data/raw/noaa_disasters.parquet": [
+      "SELECT 'Synthetic event ' || i.range AS event_name,",
+      "  ['Severe Storm', 'Tropical Cyclone', 'Flooding', 'Drought', 'Wildfire', 'Winter Storm', 'Freeze'][1 + i.range % 7] AS disaster_type,",
+      "  (1980 + i.range % 45)::BIGINT AS year, ((1980 + i.range % 45) * 10000 + 101 + i.range % 12 * 100)::BIGINT AS begin_date,",
+      "  round(1.0 + (i.range * 37 % 200) / 4.0, 3) AS cost_bn_usd, (i.range * 11 % 50)::BIGINT AS deaths",
+      "FROM range(400) i"
+    ],
+    "data/raw/tri_ppauto.parquet": [
+      "WITH o AS (SELECT range AS origin FROM range(1988, 1998))",
+      "SELECT origin::BIGINT AS origin,",
+      "  CASE WHEN origin + 1 - 1 <= 1997 THEN 1e6 * 30 * (1 - exp(-0.5 * 1)) * (1 + 0.05 * (origin - 1988)) END AS dev_1,",
+      "  CASE WHEN origin + 2 - 1 <= 1997 THEN 1e6 * 30 * (1 - exp(-0.5 * 2)) * (1 + 0.05 * (origin - 1988)) END AS dev_2,",
+      "  CASE WHEN origin + 3 - 1 <= 1997 THEN 1e6 * 30 * (1 - exp(-0.5 * 3)) * (1 + 0.05 * (origin - 1988)) END AS dev_3,",
+      "  CASE WHEN origin + 4 - 1 <= 1997 THEN 1e6 * 30 * (1 - exp(-0.5 * 4)) * (1 + 0.05 * (origin - 1988)) END AS dev_4,",
+      "  CASE WHEN origin + 5 - 1 <= 1997 THEN 1e6 * 30 * (1 - exp(-0.5 * 5)) * (1 + 0.05 * (origin - 1988)) END AS dev_5,",
+      "  CASE WHEN origin + 6 - 1 <= 1997 THEN 1e6 * 30 * (1 - exp(-0.5 * 6)) * (1 + 0.05 * (origin - 1988)) END AS dev_6,",
+      "  CASE WHEN origin + 7 - 1 <= 1997 THEN 1e6 * 30 * (1 - exp(-0.5 * 7)) * (1 + 0.05 * (origin - 1988)) END AS dev_7,",
+      "  CASE WHEN origin + 8 - 1 <= 1997 THEN 1e6 * 30 * (1 - exp(-0.5 * 8)) * (1 + 0.05 * (origin - 1988)) END AS dev_8,",
+      "  CASE WHEN origin + 9 - 1 <= 1997 THEN 1e6 * 30 * (1 - exp(-0.5 * 9)) * (1 + 0.05 * (origin - 1988)) END AS dev_9,",
+      "  CASE WHEN origin + 10 - 1 <= 1997 THEN 1e6 * 30 * (1 - exp(-0.5 * 10)) * (1 + 0.05 * (origin - 1988)) END AS dev_10,",
+      "  1.5e6 * 30 * (1 + 0.05 * (origin - 1988)) AS earned_premium, 1.05e6 * 30 * (1 + 0.05 * (origin - 1988)) AS prior_ultimate,",
+      "  1e6 * 30 * (1 - exp(-5.0)) * (1 + 0.05 * (origin - 1988)) AS actual_ult_lag10, 'ppauto' AS line",
+      "FROM o"
+    ],
+    "data/raw/tri_wkcomp.parquet": [
+      "WITH o AS (SELECT range AS origin FROM range(1988, 1998))",
+      "SELECT origin::BIGINT AS origin,",
+      "  CASE WHEN origin + 1 - 1 <= 1997 THEN 1e6 * 12 * (1 - exp(-0.5 * 1)) * (1 + 0.05 * (origin - 1988)) END AS dev_1,",
+      "  CASE WHEN origin + 2 - 1 <= 1997 THEN 1e6 * 12 * (1 - exp(-0.5 * 2)) * (1 + 0.05 * (origin - 1988)) END AS dev_2,",
+      "  CASE WHEN origin + 3 - 1 <= 1997 THEN 1e6 * 12 * (1 - exp(-0.5 * 3)) * (1 + 0.05 * (origin - 1988)) END AS dev_3,",
+      "  CASE WHEN origin + 4 - 1 <= 1997 THEN 1e6 * 12 * (1 - exp(-0.5 * 4)) * (1 + 0.05 * (origin - 1988)) END AS dev_4,",
+      "  CASE WHEN origin + 5 - 1 <= 1997 THEN 1e6 * 12 * (1 - exp(-0.5 * 5)) * (1 + 0.05 * (origin - 1988)) END AS dev_5,",
+      "  CASE WHEN origin + 6 - 1 <= 1997 THEN 1e6 * 12 * (1 - exp(-0.5 * 6)) * (1 + 0.05 * (origin - 1988)) END AS dev_6,",
+      "  CASE WHEN origin + 7 - 1 <= 1997 THEN 1e6 * 12 * (1 - exp(-0.5 * 7)) * (1 + 0.05 * (origin - 1988)) END AS dev_7,",
+      "  CASE WHEN origin + 8 - 1 <= 1997 THEN 1e6 * 12 * (1 - exp(-0.5 * 8)) * (1 + 0.05 * (origin - 1988)) END AS dev_8,",
+      "  CASE WHEN origin + 9 - 1 <= 1997 THEN 1e6 * 12 * (1 - exp(-0.5 * 9)) * (1 + 0.05 * (origin - 1988)) END AS dev_9,",
+      "  CASE WHEN origin + 10 - 1 <= 1997 THEN 1e6 * 12 * (1 - exp(-0.5 * 10)) * (1 + 0.05 * (origin - 1988)) END AS dev_10,",
+      "  1.5e6 * 12 * (1 + 0.05 * (origin - 1988)) AS earned_premium, 1.05e6 * 12 * (1 + 0.05 * (origin - 1988)) AS prior_ultimate,",
+      "  1e6 * 12 * (1 - exp(-5.0)) * (1 + 0.05 * (origin - 1988)) AS actual_ult_lag10, 'wkcomp' AS line",
+      "FROM o"
+    ],
+    "data/raw/tri_comauto.parquet": [
+      "WITH o AS (SELECT range AS origin FROM range(1988, 1998))",
+      "SELECT origin::BIGINT AS origin,",
+      "  CASE WHEN origin + 1 - 1 <= 1997 THEN 1e6 * 4 * (1 - exp(-0.5 * 1)) * (1 + 0.05 * (origin - 1988)) END AS dev_1,",
+      "  CASE WHEN origin + 2 - 1 <= 1997 THEN 1e6 * 4 * (1 - exp(-0.5 * 2)) * (1 + 0.05 * (origin - 1988)) END AS dev_2,",
+      "  CASE WHEN origin + 3 - 1 <= 1997 THEN 1e6 * 4 * (1 - exp(-0.5 * 3)) * (1 + 0.05 * (origin - 1988)) END AS dev_3,",
+      "  CASE WHEN origin + 4 - 1 <= 1997 THEN 1e6 * 4 * (1 - exp(-0.5 * 4)) * (1 + 0.05 * (origin - 1988)) END AS dev_4,",
+      "  CASE WHEN origin + 5 - 1 <= 1997 THEN 1e6 * 4 * (1 - exp(-0.5 * 5)) * (1 + 0.05 * (origin - 1988)) END AS dev_5,",
+      "  CASE WHEN origin + 6 - 1 <= 1997 THEN 1e6 * 4 * (1 - exp(-0.5 * 6)) * (1 + 0.05 * (origin - 1988)) END AS dev_6,",
+      "  CASE WHEN origin + 7 - 1 <= 1997 THEN 1e6 * 4 * (1 - exp(-0.5 * 7)) * (1 + 0.05 * (origin - 1988)) END AS dev_7,",
+      "  CASE WHEN origin + 8 - 1 <= 1997 THEN 1e6 * 4 * (1 - exp(-0.5 * 8)) * (1 + 0.05 * (origin - 1988)) END AS dev_8,",
+      "  CASE WHEN origin + 9 - 1 <= 1997 THEN 1e6 * 4 * (1 - exp(-0.5 * 9)) * (1 + 0.05 * (origin - 1988)) END AS dev_9,",
+      "  CASE WHEN origin + 10 - 1 <= 1997 THEN 1e6 * 4 * (1 - exp(-0.5 * 10)) * (1 + 0.05 * (origin - 1988)) END AS dev_10,",
+      "  1.5e6 * 4 * (1 + 0.05 * (origin - 1988)) AS earned_premium, 1.05e6 * 4 * (1 + 0.05 * (origin - 1988)) AS prior_ultimate,",
+      "  1e6 * 4 * (1 - exp(-5.0)) * (1 + 0.05 * (origin - 1988)) AS actual_ult_lag10, 'comauto' AS line",
+      "FROM o"
+    ]
+  }
+}

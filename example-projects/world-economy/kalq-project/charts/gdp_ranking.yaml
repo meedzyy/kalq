@@ -1,0 +1,35 @@
+{
+  "mark": "bar",
+  "title": "Largest economies in the ranking year",
+  "subtitle": "Observed values; gaps indicate missing observations. Country comparisons exclude aggregates.",
+  "source_note": "World Bank WDI (CC BY 4.0); vintage and endpoint coverage: data/SOURCES.md.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT iso3,country,region,year,round(gdp_usd/1e12,2) gdp_tn FROM economies WHERE top20 AND year=(SELECT max(rank_year) FROM dim_country) ORDER BY gdp_tn DESC"
+  },
+  "encodings": {
+    "x": {
+      "field": "country"
+    },
+    "y": {
+      "field": "gdp_tn"
+    },
+    "color": {
+      "field": "region"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {
+    "xAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    },
+    "yAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    }
+  }
+}

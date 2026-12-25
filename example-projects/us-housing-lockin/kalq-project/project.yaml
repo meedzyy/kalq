@@ -1,0 +1,63 @@
+{
+  "name": "us-housing-lockin",
+  "version": 1,
+  "tables": [
+    {
+      "name": "housing_macro",
+      "source": {
+        "path": "data/raw/housing_macro.parquet"
+      },
+      "format": "parquet"
+    },
+    {
+      "name": "housing_metros",
+      "source": {
+        "path": "data/raw/housing_metros.parquet"
+      },
+      "format": "parquet"
+    }
+  ],
+  "formulas": [],
+  "views": [
+    {
+      "name": "national_real",
+      "sql": "WITH base AS (SELECT max(cpiaucsl) FILTER (WHERE ym = '2020-01') AS cpi_2020, max(csushpisa) FILTER (WHERE ym = '2020-01') AS hpi_2020 FROM housing_macro) SELECT m.date, m.ym, m.year, round(m.csushpisa, 2) AS nominal_hpi, round(100.0 * (m.csushpisa / b.hpi_2020) / (m.cpiaucsl / b.cpi_2020), 2) AS real_hpi_2020, round(m.mortgage30us, 2) AS mortgage_30y, round(m.houst, 1) AS housing_starts, round(m.hsn1f, 1) AS new_home_sales, round(m.msacsr, 2) AS months_supply, round(100.0 * (m.csushpisa / lag(m.csushpisa, 12) OVER (ORDER BY m.date) - 1.0), 2) AS hpi_yoy_pct, round(m.mortgage30us - lag(m.mortgage30us, 12) OVER (ORDER BY m.date), 2) AS mortgage_yoy_pp, CASE WHEN m.year >= 2022 THEN 'Lock-in era (2022+)' WHEN m.year BETWEEN 2006 AND 2011 THEN 'GFC bust (2006\u201311)' ELSE 'Normal cycle' END AS regime FROM housing_macro m CROSS JOIN base b WHERE m.csushpisa IS NOT NULL AND m.mortgage30us IS NOT NULL ORDER BY m.date"
+    },
+    {
+      "name": "metro_indexed",
+      "sql": "WITH base AS (SELECT metro, max(hpi) FILTER (WHERE ym = '2020-01') AS hpi_2020 FROM housing_metros GROUP BY metro) SELECT h.date, h.ym, h.year, h.metro, h.region, round(h.hpi, 2) AS hpi, round(100.0 * h.hpi / nullif(b.hpi_2020, 0), 2) AS idx_jan2020 FROM housing_metros h JOIN base b USING (metro) WHERE h.year >= 2000 ORDER BY h.date"
+    },
+    {
+      "name": "annual_housing",
+      "sql": "SELECT year, round(avg(nominal_hpi), 2) AS nominal_hpi, round(avg(real_hpi_2020), 2) AS real_hpi_2020, round(avg(mortgage_30y), 2) AS mortgage_30y, round(avg(hpi_yoy_pct), 2) AS hpi_yoy_pct, round(avg(months_supply), 2) AS months_supply FROM national_real GROUP BY year ORDER BY year"
+    }
+  ],
+  "charts": [
+    {
+      "name": "real_hpi_vs_mortgage",
+      "spec_path": "charts/real_hpi_vs_mortgage.yaml"
+    },
+    {
+      "name": "metro_race",
+      "spec_path": "charts/metro_race.yaml"
+    },
+    {
+      "name": "rate_shock_scatter",
+      "spec_path": "charts/rate_shock_scatter.yaml"
+    },
+    {
+      "name": "metro_divergence_lines",
+      "spec_path": "charts/metro_divergence_lines.yaml"
+    },
+    {
+      "name": "supply_and_starts",
+      "spec_path": "charts/supply_and_starts.yaml"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "us-housing-lockin",
+      "spec_path": "dashboards/us-housing-lockin.yaml"
+    }
+  ]
+}

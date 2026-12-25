@@ -1,0 +1,56 @@
+{
+  "name": "global-health-preston",
+  "version": 1,
+  "tables": [
+    {
+      "name": "health_panel",
+      "source": {
+        "path": "data/raw/health_panel.parquet"
+      },
+      "format": "parquet"
+    }
+  ],
+  "formulas": [],
+  "views": [
+    {
+      "name": "world_health",
+      "sql": "SELECT year, round(child_mortality, 2) AS child_mort_pct, round(dtp3, 1) AS dtp3_pct, round(measles_mcv1, 1) AS measles_pct, round(life_expectancy, 2) AS life_exp FROM health_panel WHERE country = 'World' AND year >= 1990 ORDER BY year"
+    },
+    {
+      "name": "preston_latest",
+      "sql": "WITH latest AS (SELECT max(year) AS y FROM health_panel WHERE is_country AND life_expectancy IS NOT NULL AND gdp_pc IS NOT NULL AND child_mortality IS NOT NULL) SELECT h.country, h.iso3, h.region, h.year, round(h.gdp_pc, 0) AS gdp_pc, round(ln(h.gdp_pc), 4) AS ln_gdp_pc, round(h.life_expectancy, 2) AS life_exp, round(h.child_mortality, 2) AS child_mort_pct, round(h.dtp3, 1) AS dtp3_pct, round(h.measles_mcv1, 1) AS measles_pct, round(h.health_spend_gdp, 2) AS health_spend_gdp FROM health_panel h CROSS JOIN latest l WHERE h.is_country AND h.year = l.y AND h.gdp_pc > 0 AND h.life_expectancy IS NOT NULL"
+    },
+    {
+      "name": "imm_recovery",
+      "sql": "WITH a AS (SELECT iso3, country, region, dtp3 AS dtp3_2019, measles_mcv1 AS mcv1_2019 FROM health_panel WHERE is_country AND year = 2019), b AS (SELECT iso3, year AS latest_yr, dtp3 AS dtp3_now, measles_mcv1 AS mcv1_now FROM health_panel WHERE is_country AND dtp3 IS NOT NULL QUALIFY row_number() OVER (PARTITION BY iso3 ORDER BY year DESC) = 1) SELECT a.iso3, a.country, a.region, b.latest_yr, round(a.dtp3_2019, 1) AS dtp3_2019, round(b.dtp3_now, 1) AS dtp3_now, round(b.dtp3_now - a.dtp3_2019, 1) AS dtp3_gap_pp, round(b.mcv1_now - a.mcv1_2019, 1) AS mcv1_gap_pp FROM a JOIN b USING (iso3) WHERE a.dtp3_2019 IS NOT NULL AND b.dtp3_now IS NOT NULL"
+    }
+  ],
+  "charts": [
+    {
+      "name": "preston_curve",
+      "spec_path": "charts/preston_curve.yaml"
+    },
+    {
+      "name": "world_immunization_trend",
+      "spec_path": "charts/world_immunization_trend.yaml"
+    },
+    {
+      "name": "child_mortality_map",
+      "spec_path": "charts/child_mortality_map.yaml"
+    },
+    {
+      "name": "imm_gap_by_region",
+      "spec_path": "charts/imm_gap_by_region.yaml"
+    },
+    {
+      "name": "child_mort_vs_dtp3",
+      "spec_path": "charts/child_mort_vs_dtp3.yaml"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "global-health-preston",
+      "spec_path": "dashboards/global-health-preston.yaml"
+    }
+  ]
+}

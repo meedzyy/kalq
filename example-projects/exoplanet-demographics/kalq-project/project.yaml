@@ -1,0 +1,56 @@
+{
+  "name": "exoplanet-demographics",
+  "version": 1,
+  "tables": [
+    {
+      "name": "exoplanets",
+      "source": {
+        "path": "data/raw/exoplanets.parquet"
+      },
+      "format": "parquet"
+    }
+  ],
+  "formulas": [],
+  "views": [
+    {
+      "name": "small_close_planets",
+      "sql": "SELECT pl_name, hostname, discoverymethod, disc_year, disc_facility, pl_orbper, round(log10(pl_orbper), 4) AS log10_period, pl_rade, round(log10(pl_rade), 4) AS log10_radius, pl_bmasse, st_teff, st_met, CASE WHEN pl_rade < 1.55 THEN 'Super-Earth (<1.55 Re)' WHEN pl_rade <= 1.95 THEN 'Radius Valley (1.55\u20131.95 Re)' ELSE 'Sub-Neptune (1.95\u20134.0 Re)' END AS radius_regime FROM exoplanets WHERE pl_rade BETWEEN 0.5 AND 4.0 AND pl_orbper BETWEEN 0.3 AND 100"
+    },
+    {
+      "name": "mass_radius_sample",
+      "sql": "SELECT pl_name, discoverymethod, pl_rade, pl_bmasse, round(log10(pl_rade), 4) AS log10_r, round(log10(pl_bmasse), 4) AS log10_m, round(pl_bmasse / pow(pl_rade, 3), 3) AS earth_density_ratio, CASE WHEN pl_rade < 1.6 THEN 'Rocky (<1.6 Re)' WHEN pl_rade < 4.0 THEN 'Volatile (1.6\u20134 Re)' ELSE 'Gas Giant (>=4 Re)' END AS class FROM exoplanets WHERE pl_rade > 0.3 AND pl_bmasse > 0.1 AND pl_rade < 25 AND pl_bmasse < 5000"
+    },
+    {
+      "name": "method_summary",
+      "sql": "SELECT discoverymethod, count(*) AS planets, round(median(pl_rade), 2) AS median_radius_re, round(median(pl_orbper), 2) AS median_period_d, round(median(st_met), 3) AS median_metallicity FROM exoplanets GROUP BY discoverymethod HAVING count(*) >= 30 ORDER BY planets DESC"
+    }
+  ],
+  "charts": [
+    {
+      "name": "fulton_radius_valley",
+      "spec_path": "charts/fulton_radius_valley.yaml"
+    },
+    {
+      "name": "radius_valley_histogram",
+      "spec_path": "charts/radius_valley_histogram.yaml"
+    },
+    {
+      "name": "mass_radius_scaling",
+      "spec_path": "charts/mass_radius_scaling.yaml"
+    },
+    {
+      "name": "discoveries_by_year",
+      "spec_path": "charts/discoveries_by_year.yaml"
+    },
+    {
+      "name": "metallicity_by_class",
+      "spec_path": "charts/metallicity_by_class.yaml"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "exoplanet-demographics",
+      "spec_path": "dashboards/exoplanet-demographics.yaml"
+    }
+  ]
+}

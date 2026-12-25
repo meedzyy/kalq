@@ -1,0 +1,112 @@
+{
+  "latest_full_year": {
+    "year": 2026,
+    "anomaly_c": 1.268
+  },
+  "top_3_warmest_years": [
+    {
+      "year": 2024,
+      "anomaly_c": 1.2817
+    },
+    {
+      "year": 2026,
+      "anomaly_c": 1.268
+    },
+    {
+      "year": 2025,
+      "anomaly_c": 1.1858
+    }
+  ],
+  "warming_rate_c_per_decade_1970_2014": 0.1727,
+  "warming_rate_c_per_decade_2015_present": 0.3305,
+  "arctic_amplification_1979_present": {
+    "arctic_per_dec": 0.671,
+    "global_per_dec": 0.206,
+    "amp_ratio": 3.26
+  },
+  "latest_maunaloa_co2": {
+    "year": 2026,
+    "co2_ppm": 429.25
+  },
+  "piecewise_regression_hc3": {
+    "adj_r2": 0.9298329565521347,
+    "coefficients": [
+      {
+        "coef": -34.97903358181642,
+        "p": 4.321653629187457e-73,
+        "se": 1.9343375039777522,
+        "t": -18.083211182064083,
+        "term": "intercept"
+      },
+      {
+        "coef": 0.01773950294783799,
+        "p": 7.788139084495464e-75,
+        "se": 0.0009691968316964107,
+        "t": 18.3033026601914,
+        "term": "year"
+      },
+      {
+        "coef": 0.02265360828280047,
+        "p": 1.814548502400545e-05,
+        "se": 0.005284789466600593,
+        "t": 4.286567785901272,
+        "term": "post_2015_slope"
+      }
+    ],
+    "n": 57,
+    "r2": 0.9323389223895585,
+    "residual_df": 54
+  },
+  "transient_co2_regression_hc3": {
+    "adj_r2": 0.9260861653019681,
+    "coefficients": [
+      {
+        "coef": -0.6652511770880342,
+        "p": 6.851453417530307e-40,
+        "se": 0.05032684678095416,
+        "t": -13.21861431103595,
+        "term": "intercept"
+      },
+      {
+        "coef": 2.9093123216492214,
+        "p": 2.142365606604591e-116,
+        "se": 0.1268574313133066,
+        "t": 22.933716153087925,
+        "term": "co2_doublings"
+      }
+    ],
+    "n": 57,
+    "r2": 0.9274060552072901,
+    "residual_df": 55
+  },
+  "forecast_5yr_rows": 152,
+  "anomalies_flagged": 0,
+  "charts_validated": {
+    "global_warming_curve": {
+      "status": "PASS",
+      "rows": 147,
+      "html_bytes": 1324630
+    },
+    "polar_amplification_lines": {
+      "status": "PASS",
+      "rows": 224,
+      "html_bytes": 1322672
+    },
+    "co2_vs_temp_scatter": {
+      "status": "PASS",
+      "rows": 57,
+      "html_bytes": 1322099
+    },
+    "monthly_heatmap": {
+      "status": "PASS",
+      "rows": 562,
+      "html_bytes": 1328021
+    },
+    "hemisphere_gap": {
+      "status": "PASS",
+      "rows": 154,
+      "html_bytes": 1322633
+    }
+  },
+  "dashboard_html_bytes": 2013097
+}

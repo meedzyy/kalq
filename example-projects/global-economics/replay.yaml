@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "imports": {
+    "wdi": "kalq-project/data/raw/wdi_long.csv",
+    "countries": "kalq-project/data/raw/wb_countries.csv",
+    "fedfunds": "kalq-project/data/raw/fred_FEDFUNDS.csv"
+  },
+  "ctes": "wdi_x AS (SELECT w.*, c.income_group,c.region FROM wdi w JOIN countries c USING(iso3) WHERE c.region <> 'Aggregates'),\npanel AS (PIVOT wdi_x ON indicator IN ('int_rev','rev_gdp','gdp_growth','gdppc_growth','cpi','gfcf_gdp','debt_gdp','ext_ds_gni','gdp_usd') USING first(value) GROUP BY iso3,year,income_group,region),\ncs0 AS (SELECT iso3,income_group,\nCASE WHEN count(int_rev) FILTER(WHERE year BETWEEN 2019 AND 2021)>=2 THEN avg(int_rev) FILTER(WHERE year BETWEEN 2019 AND 2021) END int_rev_pre,\nmax(int_rev) FILTER(WHERE year=2023) int_rev_shock,\nCASE WHEN count(gdppc_growth) FILTER(WHERE year BETWEEN 2015 AND 2019)>=4 THEN avg(gdppc_growth) FILTER(WHERE year BETWEEN 2015 AND 2019) END g_base,\nCASE WHEN count(gdppc_growth) FILTER(WHERE year BETWEEN 2024 AND 2025)>=2 THEN avg(gdppc_growth) FILTER(WHERE year BETWEEN 2024 AND 2025) END g_post,\nCASE WHEN count(cpi) FILTER(WHERE year BETWEEN 2022 AND 2023)>=2 THEN avg(cpi) FILTER(WHERE year BETWEEN 2022 AND 2023) END cpi_2223\nFROM panel GROUP BY iso3,income_group),\ncs AS (SELECT *, int_rev_shock-int_rev_pre d_int_rev,g_post-g_base g_gap FROM cs0),\ncs_core AS (SELECT * FROM cs WHERE d_int_rev IS NOT NULL AND g_gap IS NOT NULL AND int_rev_pre IS NOT NULL AND cpi_2223 IS NOT NULL),\nbal AS (SELECT * FROM panel WHERE year BETWEEN 2015 AND 2023 AND int_rev IS NOT NULL AND gdp_usd IS NOT NULL QUALIFY count(*) OVER(PARTITION BY iso3)=9)",
+  "formulas": [
+    {
+      "id": "F1_low_income_median",
+      "kind": "query",
+      "expr": "SELECT median(value) FROM wdi_x WHERE indicator='int_rev' AND year=2023 AND income_group='Low income'",
+      "expected": {
+        "literal": 10.1176
+      },
+      "tolerance": {
+        "abs": 5e-05,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F2_low_income_share",
+      "kind": "query",
+      "expr": "SELECT avg((value>10)::INT) FROM wdi_x WHERE indicator='int_rev' AND year=2023 AND income_group='Low income'",
+      "expected": {
+        "golden_key": "share_over_10pct_2023_by_group.Low income"
+      },
+      "tolerance": {
+        "abs": 5e-05,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F5_median_shock",
+      "kind": "query",
+      "expr": "SELECT median(d_int_rev) FROM cs_core",
+      "expected": {
+        "golden_key": "median_d_int_rev_all"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F6_HIC_growth_gap",
+      "kind": "query",
+      "expr": "SELECT median(g_gap) FROM cs_core WHERE income_group='High income'",
+      "expected": {
+        "golden_key": "median_g_gap_by_group.High income"
+      },
+      "tolerance": {
+        "abs": 5e-05,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F8_simple_slope",
+      "kind": "query",
+      "expr": "SELECT regr_slope(g_gap,d_int_rev) FROM cs_core",
+      "expected": {
+        "golden_key": "m1_slope"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "core_countries",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM cs_core",
+      "expected": {
+        "golden_key": "n_countries_core"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F7_world_2021",
+      "kind": "query",
+      "expr": "SELECT sum(int_rev*gdp_usd)/sum(gdp_usd) FROM bal WHERE year=2021",
+      "expected": {
+        "golden_key": "world_gdp_weighted_int_rev_2021_balanced"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F7_world_2023",
+      "kind": "query",
+      "expr": "SELECT sum(int_rev*gdp_usd)/sum(gdp_usd) FROM bal WHERE year=2023",
+      "expected": {
+        "golden_key": "world_gdp_weighted_int_rev_2023_balanced"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F13_fedfunds_2021",
+      "kind": "query",
+      "expr": "SELECT avg(FEDFUNDS) FROM fedfunds WHERE year(observation_date)=2021",
+      "expected": {
+        "golden_key": "fedfunds_avg_2021"
+      },
+      "tolerance": {
+        "abs": 5e-05,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F13_fedfunds_2023",
+      "kind": "query",
+      "expr": "SELECT avg(FEDFUNDS) FROM fedfunds WHERE year(observation_date)=2023",
+      "expected": {
+        "golden_key": "fedfunds_avg_2023"
+      },
+      "tolerance": {
+        "abs": 5e-05,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F9_HC3",
+      "kind": "analyze",
+      "expr": "SELECT * FROM ols('cs_core','g_gap ~ d_int_rev + int_rev_pre + cpi_w + C(income_group)',cov => 'HC3')",
+      "expected": {
+        "golden_key": "m2_se_d_int_rev"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      },
+      "input_sql": "SELECT *,least(greatest(cpi_2223,quantile_cont(cpi_2223,0.01) OVER()),quantile_cont(cpi_2223,0.99) OVER()) cpi_w,(income_group='Low income')::INT low,(income_group='Lower middle income')::INT lower_middle,(income_group='Upper middle income')::INT upper_middle FROM cs_core",
+      "args": [
+        "stats",
+        "regress",
+        "replay_input",
+        "--y",
+        "g_gap",
+        "--x",
+        "d_int_rev,int_rev_pre,cpi_w,low,lower_middle,upper_middle",
+        "--se",
+        "hc3"
+      ],
+      "value_key": "coefficients.1.se"
+    },
+    {
+      "id": "F10_bootstrap",
+      "kind": "analyze",
+      "expr": "Paired percentile bootstrap slope CI, Xoshiro256++ seed 20261121; 0.04 absolute tolerance allows Monte Carlo endpoint variation versus the 2000-draw PCG64 reference.",
+      "expected": {
+        "golden_key": "boot_ci_lmic"
+      },
+      "tolerance": {
+        "abs": 0.04,
+        "rel": 0
+      },
+      "input_sql": "SELECT d_int_rev,g_gap FROM cs_core WHERE income_group IN ('Low income','Lower middle income') ORDER BY iso3",
+      "args": [
+        "bootstrap",
+        "--table",
+        "replay_input",
+        "--column",
+        "d_int_rev",
+        "--column2",
+        "g_gap",
+        "--statistic",
+        "slope",
+        "--n",
+        "2000",
+        "--seed",
+        "20261121"
+      ],
+      "value_keys": [
+        "lower",
+        "upper"
+      ]
+    },
+    {
+      "id": "F11_permutation",
+      "kind": "analyze",
+      "expr": "Two-sided group-label permutation of paired regression slopes; 0.03 Monte Carlo tolerance versus the 2000-draw PCG64 reference.",
+      "expected": {
+        "golden_key": "perm_p_value"
+      },
+      "tolerance": {
+        "abs": 0.03,
+        "rel": 0
+      },
+      "input_sql": "SELECT d_int_rev,g_gap,(income_group IN ('Low income','Lower middle income'))::INT lmic FROM cs_core WHERE income_group IN ('Low income','Lower middle income','High income') ORDER BY iso3",
+      "args": [
+        "permutation",
+        "--table",
+        "replay_input",
+        "--x",
+        "d_int_rev",
+        "--y",
+        "g_gap",
+        "--group",
+        "lmic",
+        "--statistic",
+        "slope",
+        "--n",
+        "20000",
+        "--seed",
+        "20261121"
+      ],
+      "value_key": "p"
+    },
+    {
+      "id": "F12_empirical_montecarlo",
+      "kind": "analyze",
+      "expr": "Median empirical product of paired bootstrap slopes and empirical interest-burden shocks; 0.02 pp Monte Carlo tolerance versus the PCG64 reference.",
+      "expected": {
+        "golden_key": "mc_growth_cost_p50_pp.LMIC (low + lower-middle)"
+      },
+      "tolerance": {
+        "abs": 0.02,
+        "rel": 0
+      },
+      "input_sql": "SELECT d_int_rev,g_gap FROM cs_core WHERE income_group IN ('Low income','Lower middle income') ORDER BY iso3",
+      "args": [
+        "empirical-product",
+        "--table",
+        "replay_input",
+        "--x",
+        "d_int_rev",
+        "--y",
+        "g_gap",
+        "--n",
+        "2000",
+        "--draws",
+        "200000",
+        "--seed",
+        "20261121"
+      ],
+      "value_key": "median"
+    }
+  ],
+  "chart": {
+    "sql": "SELECT year,income_group,median(int_rev) burden FROM panel WHERE year BETWEEN 2015 AND 2023 GROUP BY ALL",
+    "x": "year",
+    "y": "burden",
+    "color": "income_group",
+    "time": "year",
+    "mark": "scatter"
+  }
+}

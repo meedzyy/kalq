@@ -1,0 +1,102 @@
+{
+ "meta": {
+  "date": "2026-11-21",
+  "python": "3.12.13",
+  "machine": "an Apple silicon Mac, 8 cores, 8 GB RAM"
+ },
+ "vectorised_10M": {
+  "rows": 10000000,
+  "duckdb_sumifs_s": 0.0878125000745058,
+  "duckdb_computed_col_s": 0.03270104108378291,
+  "polars_sumifs_s": 0.06593375001102686,
+  "polars_computed_col_s": 0.010743916966021061,
+  "numpy_sumifs_s": 0.08315445808693767,
+  "numpy_computed_col_s": 0.006808165926486254,
+  "duckdb_sumifs_rows_per_s": 113879003.46209654,
+  "duckdb_computed_col_rows_per_s": 305800661.64802307,
+  "polars_sumifs_rows_per_s": 151667393.380895,
+  "polars_computed_col_rows_per_s": 930759240.9384968,
+  "numpy_sumifs_rows_per_s": 120258134.44115093,
+  "numpy_computed_col_rows_per_s": 1468824365.9127557
+ },
+ "vectorised_25k": {
+  "rows": 25000,
+  "duckdb_sumifs_s": 0.0014668749645352364,
+  "duckdb_computed_col_s": 0.0011570409405976534,
+  "polars_sumifs_s": 0.00026891613379120827,
+  "polars_computed_col_s": 5.02921175211668e-05,
+  "numpy_sumifs_s": 0.00011925003491342068,
+  "numpy_computed_col_s": 1.3124896213412285e-05,
+  "duckdb_sumifs_rows_per_s": 17043034.072042387,
+  "duckdb_computed_col_rows_per_s": 21606841.316338036,
+  "polars_sumifs_rows_per_s": 92965786.94460365,
+  "polars_computed_col_rows_per_s": 497095792.1880715,
+  "numpy_sumifs_rows_per_s": 209643544.49162883,
+  "numpy_computed_col_rows_per_s": 1904776966.8801334
+ },
+ "vectorised_recalc_25k": {
+  "rows": 25000,
+  "polars_full_column_recalc_ms": 0.7134999614208937,
+  "duckdb_update_plus_recalc_ms": 10.54916693829,
+  "numpy_full_column_recalc_ms": 0.4963329993188381
+ },
+ "graph_100k_cells": {
+  "rows": 25000,
+  "total_cells": 100002,
+  "formula_cells": 50002,
+  "build_s": 0.3437742500100285,
+  "full_recalc_first_s": 0.2753418330103159,
+  "full_recalc_s": 0.2297121249139309,
+  "full_recalc_cells_per_s": 217672.44553910627,
+  "edits": {
+   "edit_last_amount (short chain)": {
+    "cell": "A24999",
+    "dirty_cells": 4,
+    "latency_ms": 7.577124983072281,
+    "delta_sumifs": false
+   },
+   "edit_last_amount + delta SUMIFS": {
+    "cell": "A24999",
+    "dirty_cells": 4,
+    "latency_ms": 0.016165897250175476,
+    "delta_sumifs": true
+   },
+   "edit_category (only SUMIFS dirty)": {
+    "cell": "K12500",
+    "dirty_cells": 2,
+    "latency_ms": 14.658000087365508,
+    "delta_sumifs": false
+   },
+   "edit_category + delta SUMIFS": {
+    "cell": "K12500",
+    "dirty_cells": 2,
+    "latency_ms": 0.0065409112721681595,
+    "delta_sumifs": true
+   },
+   "edit_mid_amount (half chain)": {
+    "cell": "A12500",
+    "dirty_cells": 12503,
+    "latency_ms": 66.23291713185608,
+    "delta_sumifs": false
+   },
+   "edit_first_amount (whole chain)": {
+    "cell": "A0",
+    "dirty_cells": 25003,
+    "latency_ms": 144.57975002005696,
+    "delta_sumifs": false
+   },
+   "edit_first_amount + delta SUMIFS": {
+    "cell": "A0",
+    "dirty_cells": 25003,
+    "latency_ms": 132.85112497396767,
+    "delta_sumifs": true
+   }
+  }
+ },
+ "derived": {
+  "graph_cells_per_s": 217672.44553910627,
+  "vectorised_computed_col_rows_per_s_polars": 930759240.9384968,
+  "speedup_vectorised_vs_graph_per_cell": 4275.962621880315,
+  "extrapolated_graph_full_recalc_10M_rows_s": 183.76234943716725
+ }
+}

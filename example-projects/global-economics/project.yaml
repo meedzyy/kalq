@@ -1,0 +1,80 @@
+# Draft platform project file (free-form; schema TBD)
+project: global-economics-interest-burden
+title: "The 2022-2024 interest-burden shock and subsequent growth"
+status: "exploratory original analysis, not peer-reviewed"
+seed: 20261121
+
+sources:
+  - name: wdi_api
+    kind: api
+    url: "https://api.worldbank.org/v2/country/all/indicator/{code}?format=json&date=2000:2025&per_page=20000"
+    paginate: {style: page, total_pages_field: "[0].pages"}
+    licence: CC-BY-4.0
+  - name: fred
+    kind: http_csv
+    url: "https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}"
+    licence: public-domain
+
+tables:
+  - name: wdi
+    source: kalq-project/data/raw/wdi_long.csv
+    format: csv
+    primary_key: [iso3, indicator, year]
+    columns: {iso3: str, country: str, indicator: str, code: str, year: int, value: float}
+  - name: wdi_raw_int_rev
+    source: kalq-project/data/raw/wdi_int_rev.json
+    format: json
+    json_path: "$[*]"
+    note: "raw API payload, kept to exercise JSON import; one file per indicator"
+  - name: countries
+    source: kalq-project/data/raw/wb_countries.csv
+    format: csv
+    primary_key: [iso3]
+    filter: "region <> 'Aggregates'"
+  - name: fedfunds
+    source: kalq-project/data/raw/fred_FEDFUNDS.csv
+    format: csv
+    parse_dates: [observation_date]
+  - name: dgs10
+    source: kalq-project/data/raw/fred_DGS10.csv
+    format: csv
+    parse_dates: [observation_date]
+
+derived:
+  - name: wdi_x
+    sql: "SELECT w.*, c.income_group, c.region FROM wdi w JOIN countries c USING (iso3)"
+  - name: panel
+    sql: "PIVOT wdi_x ON indicator USING first(value) GROUP BY iso3, year, income_group, region"
+    columns:
+      int_gdp: "=[@int_rev] * [@rev_gdp] / 100"
+  - name: cs
+    description: "country cross-section; see formulas.md F4-F6"
+    golden: golden/country_cross_section.csv
+  - name: cs_core
+    sql: "SELECT * FROM cs WHERE d_int_rev IS NOT NULL AND g_gap IS NOT NULL AND int_rev_pre IS NOT NULL AND cpi_2223 IS NOT NULL"
+
+models:
+  - name: m2_controls
+    kind: ols
+    table: cs_core
+    formula: "g_gap ~ d_int_rev + int_rev_pre + cpi_w + C(income_group)"
+    cov: HC3
+  - name: boot_slopes
+    kind: bootstrap
+    reps: 2000
+  - name: mc_growth_cost
+    kind: monte_carlo
+    draws: 20000
+
+charts:
+  - {name: interest_burden_by_income_group, type: line, table: income_group_trajectories, x: year, y: median_int_rev, color: income_group}
+  - {name: shock_vs_growth_gap, type: scatter, table: cs_core, x: d_int_rev, y: g_gap, color: income_group}
+  - {name: animated_interest_vs_growth, type: scatter, table: panel, x: int_rev, y: gdp_growth, color: income_group, animate: year, years: [2015, 2024]}
+
+golden:
+  dir: golden/
+  findings: golden/findings.json
+  tolerance: {deterministic: 1.0e-6, stochastic: 0.05}
+
+export:
+  bundle: [golden/, charts/, README.md, formulas.md, project.yaml, analysis.py, fetch.py]

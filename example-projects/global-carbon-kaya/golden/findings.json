@@ -1,0 +1,219 @@
+{
+  "latest_world_co2": {
+    "year": 2025,
+    "fossil_mt": 38995.1,
+    "coal_mt": 15720.9,
+    "oil_mt": 12836.6,
+    "gas_mt": 8089.5,
+    "cement_mt": 1476.7,
+    "land_use_mt": 4352.4,
+    "co2_pc": 4.74
+  },
+  "kaya_top6_2000_2022": [
+    {
+      "country": "China",
+      "iso_code": "CHN",
+      "co2_2022_mt": 11695.0,
+      "d_co2_log_pct": 116.2,
+      "d_pop_pct": 11.6,
+      "d_affluence_pct": 139.5,
+      "d_energy_intensity_pct": -18.3,
+      "d_carbon_intensity_pct": -16.6
+    },
+    {
+      "country": "United States",
+      "iso_code": "USA",
+      "co2_2022_mt": 5066.0,
+      "d_co2_log_pct": -17.2,
+      "d_pop_pct": 19.3,
+      "d_affluence_pct": 21.6,
+      "d_energy_intensity_pct": -41.0,
+      "d_carbon_intensity_pct": -17.1
+    },
+    {
+      "country": "India",
+      "iso_code": "IND",
+      "co2_2022_mt": 2821.4,
+      "d_co2_log_pct": 107.8,
+      "d_pop_pct": 29.8,
+      "d_affluence_pct": 102.0,
+      "d_energy_intensity_pct": -32.5,
+      "d_carbon_intensity_pct": 8.5
+    },
+    {
+      "country": "Russia",
+      "iso_code": "RUS",
+      "co2_2022_mt": 1676.4,
+      "d_co2_log_pct": 12.1,
+      "d_pop_pct": -0.8,
+      "d_affluence_pct": 88.8,
+      "d_energy_intensity_pct": -70.2,
+      "d_carbon_intensity_pct": -5.8
+    },
+    {
+      "country": "Japan",
+      "iso_code": "JPN",
+      "co2_2022_mt": 1027.6,
+      "d_co2_log_pct": -20.3,
+      "d_pop_pct": -1.6,
+      "d_affluence_pct": 14.2,
+      "d_energy_intensity_pct": -35.0,
+      "d_carbon_intensity_pct": 2.1
+    },
+    {
+      "country": "Iran",
+      "iso_code": "IRN",
+      "co2_2022_mt": 782.3,
+      "d_co2_log_pct": 77.0,
+      "d_pop_pct": 29.9,
+      "d_affluence_pct": 67.2,
+      "d_energy_intensity_pct": -5.5,
+      "d_carbon_intensity_pct": -14.6
+    }
+  ],
+  "top_carbon_importers": [
+    {
+      "country": "Hong Kong",
+      "trade_leakage_pct": 358.2,
+      "net_imported_co2_mt": 115.5
+    },
+    {
+      "country": "Switzerland",
+      "trade_leakage_pct": 272.2,
+      "net_imported_co2_mt": 85.3
+    },
+    {
+      "country": "Singapore",
+      "trade_leakage_pct": 250.8,
+      "net_imported_co2_mt": 134.7
+    },
+    {
+      "country": "Belgium",
+      "trade_leakage_pct": 129.9,
+      "net_imported_co2_mt": 111.1
+    },
+    {
+      "country": "Denmark",
+      "trade_leakage_pct": 77.0,
+      "net_imported_co2_mt": 20.8
+    }
+  ],
+  "top_carbon_exporters": [
+    {
+      "country": "Laos",
+      "trade_leakage_pct": -84.1,
+      "net_imported_co2_mt": -20.3
+    },
+    {
+      "country": "Bahrain",
+      "trade_leakage_pct": -43.9,
+      "net_imported_co2_mt": -17.3
+    },
+    {
+      "country": "Trinidad and Tobago",
+      "trade_leakage_pct": -38.3,
+      "net_imported_co2_mt": -12.1
+    },
+    {
+      "country": "Vietnam",
+      "trade_leakage_pct": -29.4,
+      "net_imported_co2_mt": -105.2
+    },
+    {
+      "country": "South Africa",
+      "trade_leakage_pct": -24.8,
+      "net_imported_co2_mt": -115.7
+    }
+  ],
+  "top_cumulative_emitters": [
+    {
+      "country": "United States",
+      "cum_gt": 439.3,
+      "share_pct": 23.3
+    },
+    {
+      "country": "China",
+      "cum_gt": 298.5,
+      "share_pct": 15.8
+    },
+    {
+      "country": "Russia",
+      "cum_gt": 123.6,
+      "share_pct": 6.5
+    },
+    {
+      "country": "Germany",
+      "cum_gt": 96.1,
+      "share_pct": 5.1
+    },
+    {
+      "country": "United Kingdom",
+      "cum_gt": 80.7,
+      "share_pct": 4.3
+    }
+  ],
+  "kaya_regression_hc3": {
+    "adj_r2": 0.7413980920035677,
+    "coefficients": [
+      {
+        "coef": 14.218672884051315,
+        "p": 0.12141418162797381,
+        "se": 9.180059652178695,
+        "t": 1.5488649772201437,
+        "term": "intercept"
+      },
+      {
+        "coef": 1.133097234609608,
+        "p": 1.7041710127346982e-43,
+        "se": 0.08193642185780195,
+        "t": 13.828981165129008,
+        "term": "d_affluence_pct"
+      },
+      {
+        "coef": 0.9936200784381575,
+        "p": 3.2774067885242032e-09,
+        "se": 0.16792453214958056,
+        "t": 5.917063252872903,
+        "term": "d_energy_intensity_pct"
+      },
+      {
+        "coef": 0.5901789057661775,
+        "p": 0.048128311770427354,
+        "se": 0.29863821166074506,
+        "t": 1.9762337260331058,
+        "term": "d_carbon_intensity_pct"
+      }
+    ],
+    "n": 56,
+    "r2": 0.7555036506215549,
+    "residual_df": 52
+  },
+  "charts_validated": {
+    "global_co2_by_fuel": {
+      "status": "PASS",
+      "rows": 304,
+      "html_bytes": 1323821
+    },
+    "emitter_race": {
+      "status": "PASS",
+      "rows": 792,
+      "html_bytes": 1403608
+    },
+    "trade_leakage_map": {
+      "status": "PASS",
+      "rows": 77,
+      "html_bytes": 1322649
+    },
+    "kaya_drivers_bar": {
+      "status": "PASS",
+      "rows": 32,
+      "html_bytes": 1321466
+    },
+    "consumption_vs_territorial": {
+      "status": "PASS",
+      "rows": 77,
+      "html_bytes": 1322434
+    }
+  },
+  "dashboard_html_bytes": 2092444
+}

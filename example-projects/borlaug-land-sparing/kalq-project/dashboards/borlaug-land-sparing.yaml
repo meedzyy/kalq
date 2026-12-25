@@ -1,0 +1,114 @@
+{
+  "name": "borlaug-land-sparing",
+  "title": "Testing the Borlaug Hypothesis: Cereal Yields & Land Sparing (1961\u20132024)",
+  "version": 2,
+  "theme": "auto",
+  "cross_filter": true,
+  "filters": [],
+  "pages": [
+    {
+      "id": "overview",
+      "title": "Land Sparing & Yields",
+      "columns": 12,
+      "tiles": [
+        {
+          "id": "kpi_spared",
+          "kind": "kpi",
+          "x": 0,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "title": "Global cereal land spared vs 1961 yields",
+          "sql": "SELECT year, round(land_spared_mha / 1000.0, 2) AS v FROM world_borlaug ORDER BY year",
+          "format": {
+            "kind": "number",
+            "decimals": 2,
+            "suffix": " B ha"
+          }
+        },
+        {
+          "id": "kpi_yield",
+          "kind": "kpi",
+          "x": 4,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "title": "Global mean cereal yield",
+          "sql": "SELECT year, yield_t_ha AS v FROM world_borlaug ORDER BY year",
+          "format": {
+            "kind": "number",
+            "decimals": 2,
+            "suffix": " t/ha"
+          }
+        },
+        {
+          "id": "kpi_prod",
+          "kind": "kpi",
+          "x": 8,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "title": "Global cereal production",
+          "sql": "SELECT year, prod_bt AS v FROM world_borlaug ORDER BY year",
+          "format": {
+            "kind": "number",
+            "decimals": 2,
+            "suffix": " Bt"
+          }
+        },
+        {
+          "id": "t_sp",
+          "kind": "chart",
+          "x": 0,
+          "y": 2,
+          "w": 6,
+          "h": 5,
+          "chart": "borlaug_land_sparing"
+        },
+        {
+          "id": "t_idx",
+          "kind": "chart",
+          "x": 6,
+          "y": 2,
+          "w": 6,
+          "h": 5,
+          "chart": "indexed_growth_comparison"
+        },
+        {
+          "id": "t_map",
+          "kind": "chart",
+          "x": 0,
+          "y": 7,
+          "w": 6,
+          "h": 5,
+          "chart": "cereal_yield_map"
+        },
+        {
+          "id": "t_reg",
+          "kind": "chart",
+          "x": 6,
+          "y": 7,
+          "w": 6,
+          "h": 5,
+          "chart": "regional_yield_convergence"
+        }
+      ]
+    },
+    {
+      "id": "forests",
+      "title": "Forest Rebound Test",
+      "columns": 12,
+      "tiles": [
+        {
+          "id": "t_for",
+          "kind": "chart",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 6,
+          "chart": "yield_vs_forest_scatter"
+        }
+      ]
+    }
+  ]
+}

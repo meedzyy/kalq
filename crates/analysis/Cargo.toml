@@ -1,0 +1,22 @@
+[package]
+name = "kalq-analysis"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+statrs = { version = "0.19", default-features = false }
+faer = { version = "0.24", default-features = false, features = ["std", "linalg"] }
+argmin-math = { version = "0.5", default-features = false, features = ["vec"] }
+argmin = { version = "0.11", default-features = false }
+rand = "0.10"
+rand_distr = "0.6"
+rand_xoshiro = "0.8"
+rayon = "1.12"
+rustfft = "6.4"
+augurs-core = "0.10.3"
+augurs-ets = { version = "0.10.3", features = ["mstl"] }
+augurs-mstl = "0.10.3"

@@ -1,0 +1,23 @@
+{
+  "mark": "line",
+  "title": "Global infant immunization coverage: DTP3 & Measles MCV1 (1990\u2013present)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT year, 'DTP3 (%)' AS vaccine, dtp3_pct AS coverage_pct FROM world_health WHERE dtp3_pct IS NOT NULL UNION ALL SELECT year, 'Measles MCV1 (%)' AS vaccine, measles_pct AS coverage_pct FROM world_health WHERE measles_pct IS NOT NULL ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "coverage_pct"
+    },
+    "color": {
+      "field": "vaccine"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Post-COVID plateau below 2019 baseline and far short of 95% measles herd immunity",
+  "source_note": "Source: UN IGME, WHO-UNICEF WUENIC, UN WPP & World Bank via Our World in Data (CC BY 4.0)."
+}

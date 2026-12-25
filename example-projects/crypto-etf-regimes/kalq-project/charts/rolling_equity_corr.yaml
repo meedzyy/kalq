@@ -1,0 +1,23 @@
+{
+  "mark": "line",
+  "title": "90-day rolling correlation: BTC vs NASDAQ and BTC vs ETH",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT date, 'BTC\u2013NASDAQ' AS pair, corr90_btc_nasdaq AS corr FROM rolling_metrics WHERE corr90_btc_nasdaq IS NOT NULL UNION ALL SELECT date, 'BTC\u2013ETH' AS pair, corr90_btc_eth AS corr FROM rolling_metrics WHERE corr90_btc_eth IS NOT NULL ORDER BY date"
+  },
+  "encodings": {
+    "x": {
+      "field": "date"
+    },
+    "y": {
+      "field": "corr"
+    },
+    "color": {
+      "field": "pair"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Institutional ETF integration linked Bitcoin tightly to growth-equity risk cycles",
+  "source_note": "Source: FRED (Coinbase BTC/ETH USD, S&P 500, NASDAQ Composite, CBOE VIX, Broad Dollar Index, 10Y Treasury)."
+}

@@ -1,0 +1,45 @@
+{
+  "mark": "bubble",
+  "title": "Income, longevity and population",
+  "subtitle": "Current PPP dollars per person (log scale); life expectancy in years; bubble area represents population.",
+  "source_note": "World Bank WDI (CC BY 4.0); vintage and endpoint coverage: data/SOURCES.md.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT iso3,country,region,year,round(gdp_pc_ppp,0) gdp_pc_ppp,round(life_expectancy,1) life_expectancy,population FROM economies WHERE year>=1990 AND gdp_pc_ppp>0 AND life_expectancy IS NOT NULL AND population>0"
+  },
+  "encodings": {
+    "x": {
+      "field": "gdp_pc_ppp",
+      "scale": {
+        "type": "log",
+        "zero": false
+      }
+    },
+    "y": {
+      "field": "life_expectancy"
+    },
+    "color": {
+      "field": "region"
+    },
+    "size": {
+      "field": "population"
+    },
+    "time": {
+      "field": "year"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {
+    "xAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    },
+    "yAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    }
+  }
+}

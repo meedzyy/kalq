@@ -1,0 +1,65 @@
+Order ID,Order Date,Customer,Region,Country,Category,Amount,Units
+ORD1001,11/03/2024,Alice Johnson,West,USA,Services,65.18,7
+ORD1002,02/02/2024,Grace Lee,West,U.S.,Hardware,63.54,19
+ORD1003,04/04/2024,Dan Brown,North,Germany,Hardware,43.8,18
+ORD1004,28/03/2024,Eve Adams,East,France,Services,76.54,6
+ORD1005,04/10/2024,Alice Johnson,south,France,Services,361.81,7
+ORD1006,16/11/2024,Heidi Clark,,Germany,Software,301.07,10
+ORD1007,08/03/2024,Frank Moore, South ,United Kingdom,Services,272.09,15
+ORD1008,10/10/2024,Frank Moore, North ,Germany,Hardware,99.18,16
+ORD1009,14/01/2024,Frank Moore,North,France,Software,398.77,12
+ORD1010,20/08/2024,Bob Smith, West ,USA,Hardware,247.57,10
+ORD1011,21/10/2024,Frank Moore,WEST,Germany,Hardware,98500.00,15
+ORD1012,12/03/2024,Carol White,North,U.S.,Services,388.75,8
+ORD1013,13/07/2024,Eve Adams, West ,Germany,Hardware,212.79,14
+ORD1014,28/09/2024,Grace Lee,East,United Kingdom,Hardware,347.71,5
+ORD1015,03/03/2024,Carol White,SOUTH,U.S.,Software,25.79,10
+ORD1016,01/03/2024,Carol White,West,France,Services,291.84,17
+ORD1017,20/11/2024,Grace Lee,North,France,Software,208.34,4
+ORD1018,16/11/2024,Bob Smith, West ,USA,Software,231.5,20
+ORD1019,02/02/2024,Frank Moore,North,France,Services,68.7,1
+ORD1020,03/04/2024,Frank Moore, West ,United Kingdom,Software,478.62,4
+ORD1021,04/08/2024,,West,United Kingdom,Services,61.22,11
+ORD1022,24/05/2024,Dan Brown,West,U.S.,Services,267.84,12
+ORD1023,05/12/2024,Bob Smith,North,United Kingdom,Services,489.68,9
+ORD1024,17/06/2024,Frank Moore,south,U.S.,Services,275.64,8
+ORD1025,20/04/2024,Heidi Clark,South,U.S.,Software,115.96,1
+ORD1026,01/05/2024,Heidi Clark,WEST,France,Services,479.13,12
+ORD1027,12/02/2024,Dan Brown, South ,Germany,Software,114.42,20
+ORD1028,20/01/2024,Bob Smith,West,United Kingdom,Services,403.83,4
+ORD1029,13/12/2024,Frank Moore,South,U.S.,Hardware,228.28,13
+ORD1030,15/07/2024,Alice Johnson,North,U.S.,Hardware,496.69,19
+ORD1031,15/11/2024,Frank Moore,South,France,Hardware,490.55,18
+ORD1032,18/03/2024,Grace Lee, North ,USA,Hardware,468.14,7
+ORD1033,01/05/2024,Frank Moore,SOUTH,U.S.,Software,386.57,18
+ORD1034,14/03/2024,,North,United Kingdom,Services,450.9,5
+ORD1035,18/03/2024,Carol White,North,U.S.,Hardware,312.11,5
+ORD1036,16/10/2024,Heidi Clark,North,United Kingdom,Hardware,347.52,18
+ORD1037,02/04/2024,Bob Smith,SOUTH,USA,Software,289.63,11
+ORD1038,20/09/2024,Heidi Clark,South,Germany,Services,263.91,8
+ORD1039,23/09/2024,Carol White,East,U.S.,Software,423.2,4
+ORD1040,13/08/2024,Dan Brown, East ,U.S.,Services,225.6,10
+ORD1041,26/02/2024,Carol White,South,United Kingdom,Software,,8
+ORD1042,24/02/2024,Dan Brown,West,U.S.,Hardware,495.14,14
+ORD1043,17/07/2024,Frank Moore,East,United Kingdom,Hardware,172.89,11
+ORD1044,18/08/2024,Eve Adams,West,Germany,Services,179.12,3
+ORD1045,04/04/2024,Carol White, North ,United Kingdom,Software,39.0,5
+ORD1046,27/07/2024,Heidi Clark,East,France,Services,461.2,11
+ORD1047,03/05/2024,Bob Smith,North,U.S.,Software,224.15,1
+ORD1048,21/02/2024,Bob Smith, East ,U.S.,Software,51.98,1
+ORD1049,11/09/2024,Alice Johnson,West,United Kingdom,Services,318.42,8
+ORD1050,04/03/2024,Eve Adams, East ,U.S.,Services,467.48,7
+ORD1051,10/08/2024,Alice Johnson,SOUTH,USA,Services,37.74,17
+ORD1052,18/04/2024,Grace Lee,WEST,Germany,Services,71.02,16
+ORD1053,18/07/2024,Carol White,East,U.S.,Software,184.5,12
+ORD1054,02/03/2024,Alice Johnson, North ,United Kingdom,Hardware,226.76,13
+ORD1055,28/09/2024,Carol White,East,United Kingdom,Hardware,41.71,9
+ORD1056,15/01/2024,Frank Moore,east,United Kingdom,Hardware,486.86,2
+ORD1057,10/04/2024,Heidi Clark, East ,United Kingdom,Software,203.18,17
+ORD1058,21/04/2024,Carol White,South,U.S.,Software,412.18,19
+ORD1059,02/07/2024,Carol White,NORTH,U.S.,Services,60.55,20
+ORD1060,13/06/2024,Alice Johnson, West ,France,Services,328.75,17
+ORD1004,28/03/2024,Eve Adams,East,France,Services,76.54,6
+ORD1018,16/11/2024,Bob Smith, West ,USA,Software,231.5,20
+ORD1018,16/11/2024,Bob Smith, West ,USA,Software,231.5,20
+,,,,,,,

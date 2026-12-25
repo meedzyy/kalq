@@ -1,0 +1,62 @@
+{
+  "name": "waterfall",
+  "label": "Waterfall",
+  "description": "How positive and negative changes per category build up to a running total.",
+  "group": "Built-in",
+  "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><rect x=\"3\" y=\"12\" width=\"3.5\" height=\"8\" rx=\"0.6\"/><rect x=\"8\" y=\"7\" width=\"3.5\" height=\"5\" rx=\"0.6\"/><rect x=\"13\" y=\"7\" width=\"3.5\" height=\"3\" rx=\"0.6\"/><rect x=\"18\" y=\"10\" width=\"3.5\" height=\"10\" rx=\"0.6\"/></svg>",
+  "slots": [
+    {"id": "category", "label": "Category", "kind": "category", "required": true},
+    {"id": "value", "label": "Value", "kind": "number", "required": true, "aggregate": "sum"}
+  ],
+  "derive": [{"op": "waterfall", "value": "value", "category": "category", "total": "Total"}],
+  "option": {
+    "grid": {"left": 12, "right": 24, "top": 56, "bottom": 16, "containLabel": true},
+    "legend": {
+      "top": 14, "right": 12, "itemWidth": 10, "itemHeight": 10, "icon": "roundRect",
+      "data": ["Increase", "Decrease", "Total"],
+      "textStyle": {"color": "{{theme.muted}}", "fontSize": 11}
+    },
+    "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow", "shadowStyle": {"opacity": 0.08}}},
+    "xAxis": {
+      "type": "category",
+      "name": "{{slot.category}}", "nameLocation": "middle", "nameGap": 30,
+      "nameTextStyle": {"color": "{{theme.muted}}"},
+      "axisLine": {"lineStyle": {"color": "{{theme.axis}}"}},
+      "axisTick": {"show": false},
+      "axisLabel": {"color": "{{theme.muted}}", "hideOverlap": true}
+    },
+    "yAxis": {
+      "type": "value",
+      "name": "{{slot.value}}",
+      "nameTextStyle": {"color": "{{theme.muted}}", "align": "left"},
+      "splitLine": {"lineStyle": {"color": "{{theme.grid}}"}},
+      "axisLabel": {"color": "{{theme.muted}}"}
+    },
+    "series": [
+      {
+        "name": "Base", "type": "bar", "stack": "waterfall", "silent": true,
+        "itemStyle": {"color": "transparent", "borderColor": "transparent"},
+        "emphasis": {"disabled": true}, "tooltip": {"show": false},
+        "encode": {"x": "category", "y": "wf_base"}
+      },
+      {
+        "name": "Increase", "type": "bar", "stack": "waterfall", "barMaxWidth": 44,
+        "itemStyle": {"color": "{{theme.positive}}", "borderRadius": 3},
+        "label": {"show": true, "position": "top", "color": "{{theme.muted}}", "fontSize": 11},
+        "encode": {"x": "category", "y": "wf_up"}
+      },
+      {
+        "name": "Decrease", "type": "bar", "stack": "waterfall", "barMaxWidth": 44,
+        "itemStyle": {"color": "{{theme.negative}}", "borderRadius": 3},
+        "label": {"show": true, "position": "bottom", "color": "{{theme.muted}}", "fontSize": 11, "formatter": "−{@wf_down}"},
+        "encode": {"x": "category", "y": "wf_down"}
+      },
+      {
+        "name": "Total", "type": "bar", "stack": "waterfall", "barMaxWidth": 44,
+        "itemStyle": {"color": "{{theme.accent}}", "borderRadius": 3},
+        "label": {"show": true, "position": "top", "color": "{{theme.text}}", "fontSize": 11, "fontWeight": 600},
+        "encode": {"x": "category", "y": "wf_total"}
+      }
+    ]
+  }
+}

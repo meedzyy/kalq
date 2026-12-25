@@ -1,0 +1,35 @@
+{
+  "mark": "line",
+  "title": "Central bank rates across major economies",
+  "subtitle": "OECD central bank series, ECB deposit facility and US effective fed funds. Definitions differ; annual observation means.",
+  "source_note": "FRED / OECD, ECB, Federal Reserve Board; see source-specific reuse terms in data/SOURCES.md.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT f.iso3,coalesce(c.country,f.iso3) country,f.year,round(f.value,2) rate FROM fred_annual f LEFT JOIN dim_country c USING(iso3) WHERE f.kind='policy' AND f.year>=1990 ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "rate"
+    },
+    "color": {
+      "field": "country"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {
+    "xAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    },
+    "yAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    }
+  }
+}

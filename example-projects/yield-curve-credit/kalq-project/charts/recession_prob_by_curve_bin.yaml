@@ -1,0 +1,20 @@
+{
+  "mark": "bar",
+  "title": "Historical 12-month-ahead recession frequency by 10Y\u20132Y spread bin (1986\u20132025)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT CASE WHEN t10y2y < -0.5 THEN 'Deep inversion (<-0.5%)' WHEN t10y2y < 0 THEN 'Mild inversion (-0.5% to 0%)' WHEN t10y2y < 1.0 THEN 'Flat (0% to 1%)' ELSE 'Steep (>1%)' END AS curve_bin, round(100.0 * avg(recession_next_12m), 1) AS rec_rate_pct FROM macro_signals WHERE recession_next_12m IS NOT NULL AND year <= 2025 GROUP BY 1"
+  },
+  "encodings": {
+    "x": {
+      "field": "curve_bin"
+    },
+    "y": {
+      "field": "rec_rate_pct"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Share of months followed by an NBER recession within 12 months (%)",
+  "source_note": "Source: FRED (Treasury T10Y2Y, T10Y3M, Moody's BAA10Y/AAA10Y, CBOE VIX, Fed Funds, NBER USREC)."
+}

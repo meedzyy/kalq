@@ -1,0 +1,44 @@
+{
+  "mark": "line",
+  "title": "World output through two shocks",
+  "subtitle": "World aggregate real growth (%). Event markers describe timing, not causal estimates.",
+  "source_note": "World Bank WDI (CC BY 4.0); vintage and endpoint coverage: data/SOURCES.md.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT iso3,country,year,round(growth,2) growth FROM panel WHERE iso3='WLD' AND year>=2000 ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "growth"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {
+    "xAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    },
+    "yAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    }
+  },
+  "annotations": [
+    {
+      "kind": "xline",
+      "x": 2008,
+      "label": "2008 GFC"
+    },
+    {
+      "kind": "xline",
+      "x": 2020,
+      "label": "2020 COVID"
+    }
+  ]
+}

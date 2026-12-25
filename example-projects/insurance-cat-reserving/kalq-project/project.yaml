@@ -1,0 +1,77 @@
+{
+  "name": "insurance-cat-reserving",
+  "version": 1,
+  "tables": [
+    {
+      "name": "noaa_disasters",
+      "source": {
+        "path": "data/raw/noaa_disasters.parquet"
+      },
+      "format": "parquet"
+    },
+    {
+      "name": "tri_ppauto",
+      "source": {
+        "path": "data/raw/tri_ppauto.parquet"
+      },
+      "format": "parquet"
+    },
+    {
+      "name": "tri_wkcomp",
+      "source": {
+        "path": "data/raw/tri_wkcomp.parquet"
+      },
+      "format": "parquet"
+    },
+    {
+      "name": "tri_comauto",
+      "source": {
+        "path": "data/raw/tri_comauto.parquet"
+      },
+      "format": "parquet"
+    }
+  ],
+  "formulas": [],
+  "views": [
+    {
+      "name": "cat_annual",
+      "sql": "SELECT year, count(*) AS events, round(sum(cost_bn_usd), 2) AS total_cost_bn, round(avg(cost_bn_usd), 2) AS mean_severity_bn, sum(deaths) AS deaths, CASE WHEN year >= 2015 THEN '2015\u20132024' WHEN year >= 2000 THEN '2000\u20132014' ELSE '1980\u20131999' END AS era FROM noaa_disasters GROUP BY year ORDER BY year"
+    },
+    {
+      "name": "cat_by_peril",
+      "sql": "SELECT disaster_type, count(*) AS events, round(sum(cost_bn_usd), 1) AS total_cost_bn, round(median(cost_bn_usd), 2) AS median_cost_bn, round(max(cost_bn_usd), 1) AS max_event_bn, sum(deaths) AS deaths FROM noaa_disasters GROUP BY 1 ORDER BY total_cost_bn DESC"
+    },
+    {
+      "name": "schedule_p_comparison",
+      "sql": "SELECT 'Private Auto' AS line, origin, round(dev_1 / 1e6, 2) AS paid_lag1_bn, round(actual_ult_lag10 / 1e6, 2) AS actual_ult_bn, round(actual_ult_lag10 / nullif(dev_1, 0), 2) AS dev_factor_1_to_10 FROM tri_ppauto UNION ALL SELECT 'Workers Comp' AS line, origin, round(dev_1 / 1e6, 2) AS paid_lag1_bn, round(actual_ult_lag10 / 1e6, 2) AS actual_ult_bn, round(actual_ult_lag10 / nullif(dev_1, 0), 2) AS dev_factor_1_to_10 FROM tri_wkcomp UNION ALL SELECT 'Commercial Auto' AS line, origin, round(dev_1 / 1e6, 2) AS paid_lag1_bn, round(actual_ult_lag10 / 1e6, 2) AS actual_ult_bn, round(actual_ult_lag10 / nullif(dev_1, 0), 2) AS dev_factor_1_to_10 FROM tri_comauto ORDER BY line, origin"
+    }
+  ],
+  "charts": [
+    {
+      "name": "cat_annual_frequency",
+      "spec_path": "charts/cat_annual_frequency.yaml"
+    },
+    {
+      "name": "cat_cost_by_peril",
+      "spec_path": "charts/cat_cost_by_peril.yaml"
+    },
+    {
+      "name": "cat_severity_boxplot",
+      "spec_path": "charts/cat_severity_boxplot.yaml"
+    },
+    {
+      "name": "cat_annual_cost_trend",
+      "spec_path": "charts/cat_annual_cost_trend.yaml"
+    },
+    {
+      "name": "tail_development_by_line",
+      "spec_path": "charts/tail_development_by_line.yaml"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "insurance-cat-reserving",
+      "spec_path": "dashboards/insurance-cat-reserving.yaml"
+    }
+  ]
+}

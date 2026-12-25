@@ -1,0 +1,26 @@
+{
+  "mark": "scatter",
+  "title": "The Preston Curve: Life expectancy vs real GDP per capita",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT gdp_pc, life_exp, region FROM preston_latest WHERE region <> 'Other'"
+  },
+  "encodings": {
+    "x": {
+      "field": "gdp_pc",
+      "scale": {
+        "type": "log"
+      }
+    },
+    "y": {
+      "field": "life_exp"
+    },
+    "color": {
+      "field": "region"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Constant PPP GDP per capita (log scale) vs period life expectancy at birth (years)",
+  "source_note": "Source: UN IGME, WHO-UNICEF WUENIC, UN WPP & World Bank via Our World in Data (CC BY 4.0)."
+}

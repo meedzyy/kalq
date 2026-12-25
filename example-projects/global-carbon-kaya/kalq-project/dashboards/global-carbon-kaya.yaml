@@ -1,0 +1,114 @@
+{
+  "name": "global-carbon-kaya",
+  "title": "Global Carbon Budget & Kaya Identity Decomposition",
+  "version": 2,
+  "theme": "auto",
+  "cross_filter": true,
+  "filters": [],
+  "pages": [
+    {
+      "id": "overview",
+      "title": "Budget & Kaya Drivers",
+      "columns": 12,
+      "tiles": [
+        {
+          "id": "kpi_fossil",
+          "kind": "kpi",
+          "x": 0,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "title": "Latest global fossil CO2",
+          "sql": "SELECT year, round(fossil_mt / 1000.0, 2) AS v FROM world_co2 ORDER BY year",
+          "format": {
+            "kind": "number",
+            "decimals": 2,
+            "suffix": " Gt"
+          }
+        },
+        {
+          "id": "kpi_coal",
+          "kind": "kpi",
+          "x": 4,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "title": "Latest global coal CO2",
+          "sql": "SELECT year, round(coal_mt / 1000.0, 2) AS v FROM world_co2 ORDER BY year",
+          "format": {
+            "kind": "number",
+            "decimals": 2,
+            "suffix": " Gt"
+          }
+        },
+        {
+          "id": "kpi_pc",
+          "kind": "kpi",
+          "x": 8,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "title": "Global CO2 per person",
+          "sql": "SELECT year, co2_pc AS v FROM world_co2 ORDER BY year",
+          "format": {
+            "kind": "number",
+            "decimals": 2,
+            "suffix": " t/cap"
+          }
+        },
+        {
+          "id": "t_fuel",
+          "kind": "chart",
+          "x": 0,
+          "y": 2,
+          "w": 6,
+          "h": 5,
+          "chart": "global_co2_by_fuel"
+        },
+        {
+          "id": "t_race",
+          "kind": "chart",
+          "x": 6,
+          "y": 2,
+          "w": 6,
+          "h": 5,
+          "chart": "emitter_race"
+        },
+        {
+          "id": "t_kaya",
+          "kind": "chart",
+          "x": 0,
+          "y": 7,
+          "w": 6,
+          "h": 5,
+          "chart": "kaya_drivers_bar"
+        },
+        {
+          "id": "t_map",
+          "kind": "chart",
+          "x": 6,
+          "y": 7,
+          "w": 6,
+          "h": 5,
+          "chart": "trade_leakage_map"
+        }
+      ]
+    },
+    {
+      "id": "trade",
+      "title": "Trade Leakage",
+      "columns": 12,
+      "tiles": [
+        {
+          "id": "t_sc",
+          "kind": "chart",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 6,
+          "chart": "consumption_vs_territorial"
+        }
+      ]
+    }
+  ]
+}

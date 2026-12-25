@@ -1,0 +1,73 @@
+# Draft platform project file (free-form; schema TBD)
+project: actuarial-mortality-europe
+title: "European mortality vs pre-2020 trend: A/E by age band, Lee-Carter, life tables"
+status: "exploratory original analysis, not peer-reviewed"
+seed: 20261121
+
+sources:
+  - name: eurostat
+    kind: api
+    base_url: "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data"
+    format: SDMX-CSV
+    licence: CC-BY-4.0
+    queries:
+      demo_magec: {key: "A.NR.M+F..", startPeriod: 2000}
+      demo_pjan: {key: "A.NR..M+F.", startPeriod: 2000}
+      demo_mlexpec: {key: "A.YR.M+F.Y_LT1+Y65.", startPeriod: 2000}
+
+tables:
+  - name: deaths_raw
+    source: kalq-project/data/raw/demo_magec.csv
+    format: csv
+    columns: {sex: str, age: str, geo: str, TIME_PERIOD: int, OBS_VALUE: float}
+  - name: population_raw
+    source: kalq-project/data/raw/demo_pjan.csv
+    format: csv
+  - name: lexp_official
+    source: kalq-project/data/raw/demo_mlexpec.csv
+    format: csv
+
+parameters:
+  # HU is listed but drops out automatically (85+ open age in 2007-2011 population data)
+  countries: [AT, BE, BG, CH, CZ, DE, DK, EE, EL, ES, FI, FR, HR, HU, IE, IT, LT, LV, NL, NO, PL, PT, RO, SE, SI, SK]
+  fit_window: [2005, 2019]
+  post_years: [2022, 2023, 2024]
+  max_age: 90
+  age_bands: {"0-14": [0, 14], "15-44": [15, 44], "45-64": [45, 64], "65-74": [65, 74], "75-84": [75, 84], "85+": [85, 90]}
+
+derived:
+  - name: deaths
+    description: "age code -> int, top-code 90, sum (formulas.md F1)"
+  - name: exposure
+    sql: "SELECT p.geo,p.sex,p.year,p.x,(p.P+n.P)/2 AS E FROM population p JOIN population n ON n.geo=p.geo AND n.sex=p.sex AND n.x=p.x AND n.year=p.year+1"
+  - name: rates
+    sql: "SELECT *, D/E AS m FROM deaths JOIN exposure USING (geo,sex,year,x)"
+  - name: life_tables
+    kind: actuarial.life_table
+    table: rates
+    by: [geo, sex, year]
+    options: {a0: andreev_kingkade, ax: 0.5, open_age: 90}
+    golden: golden/life_expectancy_by_country.csv
+  - name: lee_carter
+    kind: actuarial.lee_carter
+    table: rates
+    by: [geo, sex]
+    fit_years: [2005, 2019]
+    jump_off: observed
+    forecast: {method: rwd, horizon_to: 2024, simulations: 1000}
+    golden: [golden/lee_carter_kt_gap.csv, golden/e0_vs_trend_prediction_intervals.csv]
+  - name: ae_by_band
+    golden: golden/ae_by_age_band_pooled.csv
+
+charts:
+  - {name: pooled_e0, type: line, table: pooled_europe_life_expectancy, x: year, y: e0, color: sex}
+  - {name: ae_by_band, type: bar, table: ae_by_age_band_pooled, x: band, y: ae, color: [year, sex], reference_line: 1}
+  - {name: animated_mortality_ratio, type: line, table: pooled_rates, x: x, y: "m / m_2019", animate: year, years: [2005, 2024]}
+
+golden:
+  dir: golden/
+  findings: golden/findings.json
+  tolerance: {deterministic: 1.0e-6, stochastic: {ae_ci: 0.02, e0_pi: 0.3}}
+
+export:
+  bundle: [golden/, charts/, README.md, formulas.md, project.yaml, analysis.py, fetch.py]

@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "imports": {
+    "wdi": "kalq-project/data/raw/wdi.parquet",
+    "dim_country": "kalq-project/data/raw/dim_country.parquet",
+    "imf": "kalq-project/data/raw/imf.parquet",
+    "fred": "kalq-project/data/raw/fred.parquet"
+  },
+  "prepare": "build.py",
+  "formulas": [
+    {
+      "id": "imf_forecast_coverage",
+      "kind": "query",
+      "expr": "SELECT count(DISTINCT year) FROM imf WHERE iso3='USA' AND indicator_code='NGDP_RPCH' AND is_forecast AND year BETWEEN 2026 AND 2030",
+      "expected": {
+        "literal": 5
+      },
+      "tolerance": {
+        "abs": 0,
+        "rel": 0
+      }
+    },
+    {
+      "id": "imf_race_future",
+      "kind": "query",
+      "expr": "SELECT count(DISTINCT year) FROM gdp_race WHERE status='IMF projection' AND year BETWEEN 2026 AND 2030",
+      "expected": {
+        "literal": 5
+      },
+      "tolerance": {
+        "abs": 0,
+        "rel": 0
+      }
+    },
+    {
+      "id": "top20_count",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM dim_country WHERE top20",
+      "expected": {
+        "literal": 20
+      },
+      "tolerance": {
+        "abs": 0,
+        "rel": 0
+      }
+    },
+    {
+      "id": "wdi_unique",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM (SELECT iso3,indicator_code,year,count(*) n FROM wdi GROUP BY ALL HAVING n>1)",
+      "expected": {
+        "literal": 0
+      },
+      "tolerance": {
+        "abs": 0,
+        "rel": 0
+      }
+    },
+    {
+      "id": "panel_unique",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM (SELECT iso3,year,count(*) n FROM panel GROUP BY ALL HAVING n>1)",
+      "expected": {
+        "literal": 0
+      },
+      "tolerance": {
+        "abs": 0,
+        "rel": 0
+      }
+    },
+    {
+      "id": "no_aggregates",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM economies WHERE is_aggregate",
+      "expected": {
+        "literal": 0
+      },
+      "tolerance": {
+        "abs": 0,
+        "rel": 0
+      }
+    },
+    {
+      "id": "rank_one",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM dim_country WHERE gdp_rank=1",
+      "expected": {
+        "literal": 1
+      },
+      "tolerance": {
+        "abs": 0,
+        "rel": 0
+      }
+    },
+    {
+      "id": "positive_gdp",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM economies WHERE gdp_usd<=0",
+      "expected": {
+        "literal": 0
+      },
+      "tolerance": {
+        "abs": 0,
+        "rel": 0
+      }
+    },
+    {
+      "id": "valid_years",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM wdi WHERE year<1960 OR year>2100",
+      "expected": {
+        "literal": 0
+      },
+      "tolerance": {
+        "abs": 0,
+        "rel": 0
+      }
+    },
+    {
+      "id": "top20_rank_guard",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM dim_country WHERE top20 AND (is_aggregate OR gdp_rank>20 OR gdp_rank IS NULL)",
+      "expected": {
+        "literal": 0
+      },
+      "tolerance": {
+        "abs": 0,
+        "rel": 0
+      }
+    },
+    {
+      "id": "dimension_unique",
+      "kind": "query",
+      "expr": "SELECT count(*)-count(DISTINCT iso3) FROM dim_country",
+      "expected": {
+        "literal": 0
+      },
+      "tolerance": {
+        "abs": 0,
+        "rel": 0
+      }
+    },
+    {
+      "id": "forecast_guard",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM imf WHERE year>2030",
+      "expected": {
+        "literal": 0
+      },
+      "tolerance": {
+        "abs": 0,
+        "rel": 0
+      }
+    },
+    {
+      "id": "fred_unique",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM (SELECT series,date,count(*) n FROM fred GROUP BY ALL HAVING n>1)",
+      "expected": {
+        "literal": 0
+      },
+      "tolerance": {
+        "abs": 0,
+        "rel": 0
+      }
+    },
+    {
+      "id": "share_guard",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM gdp_shares WHERE world_share<0 OR world_share>100",
+      "expected": {
+        "literal": 0
+      },
+      "tolerance": {
+        "abs": 0,
+        "rel": 0
+      }
+    }
+  ],
+  "chart": {
+    "sql": "SELECT year,region,round(median(growth),2) growth FROM economies WHERE year>=2000 GROUP BY year,region ORDER BY year",
+    "mark": "line",
+    "x": "year",
+    "y": "growth",
+    "color": "region"
+  }
+}

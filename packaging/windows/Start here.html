@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Start here: Kalq on Windows</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f6ef;--ink:#152d2a;--muted:#425b55;--paper:#fffef9;--line:#cad9ce;--accent:#006b56;--soft:#d9f3df;--key:#e8b760}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1e1d;--ink:#f0f6ec;--muted:#bed2c9;--paper:#172c29;--line:#38524d;--accent:#80e3bd;--soft:#21473c;--key:#ffd383}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:clamp(1.3rem,1.2rem + .4vw,1.55rem)/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:48rem;margin:auto;padding:2.4rem clamp(1.1rem,4vw,2.4rem) 5rem}
+header{display:flex;align-items:center;gap:.7rem;color:var(--accent);font-weight:780;letter-spacing:.12em;font-size:.86rem}
+header svg{width:2.25rem;height:2.25rem}
+header:after{content:"";height:1px;flex:1;background:var(--line)}
+h1,h2{line-height:1.12;letter-spacing:-.035em;text-wrap:balance}
+h1{font:normal clamp(2.9rem,8vw,5.25rem)/1.04 Georgia,serif;margin:.65em 0 .3em}
+h1+p{font-size:1.24em;color:var(--muted);margin-top:.6em}
+h2{font-size:clamp(1.55rem,4vw,2rem);border-top:1px solid var(--line);margin:1.65em 0 .7em;padding-top:1em}
+strong,a{color:var(--accent)}
+code{font:.9em/1.6 ui-monospace,monospace;background:var(--soft);border-radius:.28em;padding:.12em .26em}
+pre,ul,section{background:var(--paper);border:1px solid var(--line);padding:1.3em;border-radius:.85rem;margin-block:1.4em}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;border-left:.3rem solid var(--accent)}
+pre code{background:none;padding:0}
+ol{padding:0;list-style:none;counter-reset:steps}
+ol li{position:relative;padding-left:2.75rem;margin:1.15em 0}
+ol li:before{counter-increment:steps;content:counter(steps);position:absolute;left:0;top:.08rem;border-radius:50%;color:var(--accent);background:var(--soft);width:2rem;text-align:center;font-weight:bold;line-height:2rem}
+ul{list-style:none}
+ul li{display:grid;grid-template-columns:4.6em 1fr 2em;align-items:center;gap:.65em;line-height:2.25}
+ul li:before{content:"";grid-column:2;grid-row:1;height:.75rem;border-radius:.1rem;background:var(--accent)}
+ul li:nth-child(2):before{width:50%;opacity:.8}
+ul li:last-child:before{width:41.6667%;opacity:.65}
+ul strong{text-align:right;font-variant-numeric:tabular-nums}
+section h2{margin:0;padding:0;border:0}
+section p:last-child{margin-bottom:0}
+nav{display:flex;flex-wrap:wrap;gap:.65rem;margin:1.5rem 0}
+nav a{padding:.55em 1em;background:var(--soft);font-weight:700;border-radius:2rem;text-decoration:none}
+nav a:hover,nav a:focus{text-decoration:underline}
+:target{outline:3px solid var(--key);scroll-margin-top:1rem}
+@media print{body{background:white;color:black}section,pre,ul{break-inside:avoid}h2{break-after:avoid}}
+
+.gap{background:#fff3c4;color:#4a3500;border:2px dashed #b07d00;border-radius:.5rem;padding:.15em .45em;font-weight:700}
+@media(prefers-color-scheme:dark){.gap{background:#4a3a00;color:#ffe9a0;border-color:#e8b760}}
+.draft{border:3px solid #b07d00;background:#fff3c4;color:#4a3500;padding:1em 1.2em;border-radius:.8rem;font-weight:700}
+@media(prefers-color-scheme:dark){.draft{background:#4a3a00;color:#ffe9a0}}
+ol li{margin:1.5em 0}
+ul.plain{background:none;border:0;padding:0;margin:1em 0}
+ul.plain li{display:list-item;list-style:disc;margin-left:1.4em;line-height:1.7;padding:.15em 0}
+ul.plain li:before{content:none}
+ul.plain strong{text-align:left}
+</style>
+</head>
+<body>
+<main>
+<header><svg aria-hidden="true" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="5"><path d="M5 3V33M30 3 13 18 30 33"/><circle cx="29" cy="18" r="3" fill="var(--key)" stroke="none"/></svg>KALQ</header>
+<p class="draft">Kalq for Windows is new. When this page was written, nobody had yet opened it by hand on a real Windows computer. Boxes like <span class="gap">this one</span> mark what is not known yet. If something does not look like this page, stop and ask the person who gave you Kalq.</p>
+<h1>See your first chart</h1>
+<p>Kalq turns a table of numbers into a picture. This folder holds a small example: a made-up vegetable garden over six months. You do not need an account, and nothing has to be installed. Kalq does not need the internet.</p>
+<p>Do one step at a time.</p>
+<h2>What is in the folder</h2>
+<ul class="plain">
+<li><strong>Start Kalq</strong> (Windows may show it as Start Kalq.bat): this opens Kalq.</li>
+<li><strong>Start here</strong>: this page.</li>
+<li><strong>program</strong>: everything Kalq needs. Leave it as it is.</li>
+<li><strong>My tables</strong>: a place for copies of your own files. <span class="gap">Not tried yet: whether Kalq can open your own files from here.</span></li>
+</ul>
+<h2>Get ready</h2>
+<p>The easiest way to receive Kalq is on a <strong>USB stick</strong> (formatted FAT32 or exFAT) with the folder <strong>Kalq</strong> already unpacked on it. Files copied from such a stick usually carry no &ldquo;downloaded&rdquo; mark, so the blue box below may not appear. <span class="gap">[read, not tried on a real Windows computer]</span> If you got a zip file by download or by e-mail, Windows probably does mark it, and the blue box probably appears.</p>
+<ol>
+<li><strong>From a USB stick:</strong> copy the whole folder <strong>Kalq</strong> into your <strong>Documents</strong> folder and work from the copy. <strong>From a zip file:</strong> save it, for example in Downloads, right-click it, choose <strong>Extract All</strong>, then <strong>Extract</strong>. Do not start Kalq from inside the zip window: it will not find its files there.</li>
+<li><strong>Open the folder called Kalq.</strong> It should be somewhere you can write to, such as <strong>Documents</strong>, not in Program Files. <span class="gap">[to fill after a real Windows run: the exact words of the Extract All window]</span></li>
+</ol>
+<h2>Open Kalq</h2>
+<ol>
+<li><strong>Double-click Start Kalq.</strong> A window with words opens. It says: leave this window open, and close it to stop Kalq.</li>
+<li><strong>Wait</strong> for Kalq to open in your web browser. <span class="gap">[to fill after a real Windows run: how long it takes and which browser opens]</span></li>
+<li><strong>Windows may show a warning.</strong> See the next part.</li>
+</ol>
+<h2>If Windows shows a warning</h2>
+<p>This is what is known so far, from reading and not yet from a real run. <span class="gap">[read, not tried]</span></p>
+<ul class="plain">
+<li><strong>A blue box called &ldquo;Windows protected your PC&rdquo;.</strong> Click <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+<li><strong>The same blue box, but the computer has no internet</strong> and says &ldquo;SmartScreen can&rsquo;t be reached right now&rdquo;. Do the same: <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+<li><strong>Windows 11 only:</strong> a message &ldquo;Smart App Control blocked an app that may be unsafe&rdquo;. It has no button for letting this one program through. In that case <strong>stop</strong> and tell the person who gave you Kalq. Do not switch any protection off and do not try to get round it.</li>
+<li><strong>A firewall question</strong> should not appear, because Kalq only talks to your own computer. If one does, click <strong>Cancel</strong>. Kalq should still work.</li>
+<li><span class="gap">[to fill after a real Windows run: the exact words and buttons Windows really shows, and anything else that appears]</span></li>
+</ul>
+<h2>Look at the garden</h2>
+<ol>
+<li>On the left, click <strong>Harvest</strong>. You will see a table: one line for each vegetable in each month.</li>
+<li>Under <strong>Saved charts</strong>, click <strong>by_crop</strong>.</li>
+<li><strong>You should see</strong> a bar chart with five bars: Corn (120), Beans (56), Chard (45), Kale (28) and Peas (26). The tallest is <strong>Corn</strong>, at 120 kilos. <span class="gap">[to fill after a real Windows run: the order of the bars, and whether every name shows under its bar]</span> All the numbers are invented.</li>
+</ol>
+<h2>How to stop</h2>
+<ol>
+<li>Close the window with the words in it. That stops Kalq. <span class="gap">[to fill after a real Windows run: what Windows asks when you close it, if anything]</span></li>
+<li>Then close the browser tab. Closing only the tab does not stop Kalq.</li>
+</ol>
+<h2>How to remove it</h2>
+<p>Kalq has no installer. To remove it, close the window first, then delete the folder called <strong>Kalq</strong> (and the zip file). Kalq keeps its small working files inside that folder.</p>
+<h2>If something does not look like this page</h2>
+<p>Stop and ask the person who gave you Kalq. Do not click anything you are not sure about. This is an early version of Kalq, and it is free. Its licence and the licences of the parts it uses are in the <strong>program</strong> folder.</p>
+</main>
+</body>
+</html>

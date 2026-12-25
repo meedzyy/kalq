@@ -1,0 +1,21 @@
+{
+  "note": "Synthetic stand-in with the columns fetch.py writes; not real OWID or Global Carbon Project data.",
+  "files": {
+    "data/raw/co2.parquet": [
+      "WITH c(country, iso_code, k, trade) AS (VALUES ('World', 'OWID_WRL', 40, 0.0), ('China', 'CHN', 12, -12.0),",
+      "  ('United States', 'USA', 8, 8.0), ('India', 'IND', 5, -3.0), ('Russia', 'RUS', 3, -15.0),",
+      "  ('Japan', 'JPN', 2, 12.0), ('Germany', 'DEU', 2, 15.0), ('Iran', 'IRN', 1, -5.0),",
+      "  ('Indonesia', 'IDN', 1, 2.0), ('Saudi Arabia', 'SAU', 1, -11.0), ('Canada', 'CAN', 1, 1.0)),",
+      "p AS (SELECT country, iso_code, k, trade, y.range AS year, (y.range - 1950) AS t FROM c, range(1950, 2024) y)",
+      "SELECT country, year, iso_code, 1e7 * k * (1 + 0.01 * t) AS population, 1e11 * k * (1 + 0.04 * t) AS gdp,",
+      "  100.0 * k * (1 + 0.02 * t) AS co2, 5.0 + 0.01 * t AS co2_per_capita, 0.3 - 0.002 * t AS co2_per_gdp,",
+      "  0.25 - 0.0005 * t AS co2_per_unit_energy, 100.0 * k * (1 + 0.02 * t) * (1 + trade / 100) AS consumption_co2,",
+      "  5.0 + 0.01 * t AS consumption_co2_per_capita, k * (1 + 0.02 * t) * trade AS trade_co2, trade AS trade_co2_share,",
+      "  40.0 * k AS coal_co2, 35.0 * k AS oil_co2, 20.0 * k * (1 + 0.01 * t) AS gas_co2, 3.0 * k AS cement_co2,",
+      "  1000.0 * k * t AS cumulative_co2, 100.0 * k / 76 AS share_global_co2, 100.0 * k / 76 AS share_global_cumulative_co2,",
+      "  400.0 * k * (1 + 0.015 * t) AS primary_energy_consumption, 1.5 - 0.005 * t AS energy_per_gdp, 4.0 * k AS land_use_change_co2,",
+      "  iso_code IS NOT NULL AND length(iso_code) = 3 AND NOT starts_with(iso_code, 'OWID_') AS is_country",
+      "FROM p"
+    ]
+  }
+}

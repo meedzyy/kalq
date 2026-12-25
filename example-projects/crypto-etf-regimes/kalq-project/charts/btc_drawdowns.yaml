@@ -1,0 +1,23 @@
+{
+  "mark": "area",
+  "title": "Bitcoin peak-to-trough drawdown cycles (2017\u2013present)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT date, btc_drawdown_pct, etf_epoch FROM rolling_metrics ORDER BY date"
+  },
+  "encodings": {
+    "x": {
+      "field": "date"
+    },
+    "y": {
+      "field": "btc_drawdown_pct"
+    },
+    "color": {
+      "field": "etf_epoch"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Percentage below all-time high on U.S. trading days",
+  "source_note": "Source: FRED (Coinbase BTC/ETH USD, S&P 500, NASDAQ Composite, CBOE VIX, Broad Dollar Index, 10Y Treasury)."
+}

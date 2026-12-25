@@ -1,0 +1,23 @@
+{
+  "mark": "bar_race",
+  "title": "Top 12 nations by solar + wind electricity (TWh)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT country, year, round(coalesce(solar_electricity,0) + coalesce(wind_electricity,0), 1) AS clean_twh FROM countries_power WHERE year >= 2010 AND (coalesce(solar_electricity,0) + coalesce(wind_electricity,0)) > 0 QUALIFY rank() OVER (PARTITION BY year ORDER BY (coalesce(solar_electricity,0) + coalesce(wind_electricity,0)) DESC) <= 12"
+  },
+  "encodings": {
+    "x": {
+      "field": "country"
+    },
+    "y": {
+      "field": "clean_twh"
+    },
+    "time": {
+      "field": "year"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Annual ranking of wind + solar generation across leading economies",
+  "source_note": "Source: Our World in Data / Ember & Energy Institute (CC BY 4.0)."
+}

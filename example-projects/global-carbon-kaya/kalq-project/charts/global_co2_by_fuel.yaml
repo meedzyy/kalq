@@ -1,0 +1,23 @@
+{
+  "mark": "area",
+  "title": "Global fossil CO2 emissions by fuel (1950\u2013present)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT year, 'Coal' AS fuel, coal_mt AS mt_co2 FROM world_co2 UNION ALL SELECT year, 'Oil' AS fuel, oil_mt AS mt_co2 FROM world_co2 UNION ALL SELECT year, 'Gas' AS fuel, gas_mt AS mt_co2 FROM world_co2 UNION ALL SELECT year, 'Cement' AS fuel, cement_mt AS mt_co2 FROM world_co2 ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "mt_co2"
+    },
+    "color": {
+      "field": "fuel"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Annual territorial emissions in Mt CO2 by source",
+  "source_note": "Source: Global Carbon Project via Our World in Data (CC BY 4.0). Territorial & trade-adjusted CO2."
+}

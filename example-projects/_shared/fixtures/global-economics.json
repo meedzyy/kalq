@@ -1,0 +1,36 @@
+{
+  "note": "Synthetic stand-ins with the columns fetch.py writes and the replay inputs' columns; not real World Bank or FRED data.",
+  "files": {
+    "data/raw/wdi_long.csv": [
+      "WITH c(iso3, name, region, income_group, lending_type, k) AS (VALUES ('USA', 'United States', 'North America', 'High income', 'Not classified', 1), ('DEU', 'Germany', 'Europe & Central Asia', 'High income', 'Not classified', 2), ('BRA', 'Brazil', 'Latin America & Caribbean', 'Upper middle income', 'IBRD', 3), ('IND', 'India', 'South Asia', 'Lower middle income', 'IBRD', 4), ('KEN', 'Kenya', 'Sub-Saharan Africa', 'Lower middle income', 'Blend', 5), ('NER', 'Niger', 'Sub-Saharan Africa', 'Low income', 'IDA', 6), ('MWI', 'Malawi', 'Sub-Saharan Africa', 'Low income', 'IDA', 7), ('WLD', 'World', 'Aggregates', 'Aggregates', 'Aggregates', 8)), i(indicator, code, n) AS (VALUES ('int_rev', 'GC.XPN.INTP.RV.ZS', 0), ('rev_gdp', 'GC.REV.XGRT.GD.ZS', 1), ('gdp_growth', 'NY.GDP.MKTP.KD.ZG', 2), ('gdppc_growth', 'NY.GDP.PCAP.KD.ZG', 3), ('cpi', 'FP.CPI.TOTL.ZG', 4), ('gfcf_gdp', 'NE.GDI.FTOT.ZS', 5), ('debt_gdp', 'GC.DOD.TOTL.GD.ZS', 6), ('ext_ds_gni', 'DT.TDS.DECT.GN.ZS', 7), ('gdp_usd', 'NY.GDP.MKTP.CD', 8))",
+      "SELECT c.iso3, c.name AS country, i.indicator, i.code, y.range AS year,",
+      "  round((2 + i.n) * (1 + 0.1 * c.k) + sin(y.range + i.n), 4) AS value",
+      "FROM c, i, range(2000, 2026) y"
+    ],
+    "data/raw/wb_countries.csv": [
+      "WITH c(iso3, name, region, income_group, lending_type, k) AS (VALUES ('USA', 'United States', 'North America', 'High income', 'Not classified', 1), ('DEU', 'Germany', 'Europe & Central Asia', 'High income', 'Not classified', 2), ('BRA', 'Brazil', 'Latin America & Caribbean', 'Upper middle income', 'IBRD', 3), ('IND', 'India', 'South Asia', 'Lower middle income', 'IBRD', 4), ('KEN', 'Kenya', 'Sub-Saharan Africa', 'Lower middle income', 'Blend', 5), ('NER', 'Niger', 'Sub-Saharan Africa', 'Low income', 'IDA', 6), ('MWI', 'Malawi', 'Sub-Saharan Africa', 'Low income', 'IDA', 7), ('WLD', 'World', 'Aggregates', 'Aggregates', 'Aggregates', 8))",
+      "SELECT iso3, name, region, income_group, lending_type FROM c"
+    ],
+    "data/raw/fred_FEDFUNDS.csv": [
+      "SELECT strftime(range::DATE, '%Y-%m-%d') AS observation_date, round(2 + 2 * sin(row_number() OVER (ORDER BY range) / 12.0), 2) AS FEDFUNDS",
+      "FROM range(DATE '2000-01-01', DATE '2025-01-01', INTERVAL 1 MONTH)"
+    ],
+    "data/raw/replay-F9_HC3.parquet": [
+      "WITH c(iso3, name, region, income_group, lending_type, k) AS (VALUES ('USA', 'United States', 'North America', 'High income', 'Not classified', 1), ('DEU', 'Germany', 'Europe & Central Asia', 'High income', 'Not classified', 2), ('BRA', 'Brazil', 'Latin America & Caribbean', 'Upper middle income', 'IBRD', 3), ('IND', 'India', 'South Asia', 'Lower middle income', 'IBRD', 4), ('KEN', 'Kenya', 'Sub-Saharan Africa', 'Lower middle income', 'Blend', 5), ('NER', 'Niger', 'Sub-Saharan Africa', 'Low income', 'IDA', 6), ('MWI', 'Malawi', 'Sub-Saharan Africa', 'Low income', 'IDA', 7), ('WLD', 'World', 'Aggregates', 'Aggregates', 'Aggregates', 8)), cs AS (SELECT iso3, income_group, 8.0 + k AS int_rev_pre, 10.0 + 1.5 * k AS int_rev_shock, 2.0 AS g_base, 1.0 + 0.1 * k AS g_post, 5.0 + k AS cpi_2223, 2.0 + 0.5 * k AS d_int_rev, -1.0 + 0.1 * k AS g_gap FROM c WHERE iso3 <> 'WLD')",
+      "SELECT *, cpi_2223 AS cpi_w, (income_group = 'Low income')::INT AS low, (income_group = 'Lower middle income')::INT AS lower_middle,",
+      "  (income_group = 'Upper middle income')::INT AS upper_middle FROM cs"
+    ],
+    "data/raw/replay-F10_bootstrap.parquet": [
+      "WITH c(iso3, name, region, income_group, lending_type, k) AS (VALUES ('USA', 'United States', 'North America', 'High income', 'Not classified', 1), ('DEU', 'Germany', 'Europe & Central Asia', 'High income', 'Not classified', 2), ('BRA', 'Brazil', 'Latin America & Caribbean', 'Upper middle income', 'IBRD', 3), ('IND', 'India', 'South Asia', 'Lower middle income', 'IBRD', 4), ('KEN', 'Kenya', 'Sub-Saharan Africa', 'Lower middle income', 'Blend', 5), ('NER', 'Niger', 'Sub-Saharan Africa', 'Low income', 'IDA', 6), ('MWI', 'Malawi', 'Sub-Saharan Africa', 'Low income', 'IDA', 7), ('WLD', 'World', 'Aggregates', 'Aggregates', 'Aggregates', 8)), cs AS (SELECT iso3, income_group, 8.0 + k AS int_rev_pre, 10.0 + 1.5 * k AS int_rev_shock, 2.0 AS g_base, 1.0 + 0.1 * k AS g_post, 5.0 + k AS cpi_2223, 2.0 + 0.5 * k AS d_int_rev, -1.0 + 0.1 * k AS g_gap FROM c WHERE iso3 <> 'WLD')",
+      "SELECT d_int_rev, g_gap FROM cs"
+    ],
+    "data/raw/replay-F11_permutation.parquet": [
+      "WITH c(iso3, name, region, income_group, lending_type, k) AS (VALUES ('USA', 'United States', 'North America', 'High income', 'Not classified', 1), ('DEU', 'Germany', 'Europe & Central Asia', 'High income', 'Not classified', 2), ('BRA', 'Brazil', 'Latin America & Caribbean', 'Upper middle income', 'IBRD', 3), ('IND', 'India', 'South Asia', 'Lower middle income', 'IBRD', 4), ('KEN', 'Kenya', 'Sub-Saharan Africa', 'Lower middle income', 'Blend', 5), ('NER', 'Niger', 'Sub-Saharan Africa', 'Low income', 'IDA', 6), ('MWI', 'Malawi', 'Sub-Saharan Africa', 'Low income', 'IDA', 7), ('WLD', 'World', 'Aggregates', 'Aggregates', 'Aggregates', 8)), cs AS (SELECT iso3, income_group, 8.0 + k AS int_rev_pre, 10.0 + 1.5 * k AS int_rev_shock, 2.0 AS g_base, 1.0 + 0.1 * k AS g_post, 5.0 + k AS cpi_2223, 2.0 + 0.5 * k AS d_int_rev, -1.0 + 0.1 * k AS g_gap FROM c WHERE iso3 <> 'WLD')",
+      "SELECT d_int_rev, g_gap, (income_group IN ('Low income', 'Lower middle income'))::INT AS lmic FROM cs"
+    ],
+    "data/raw/replay-F12_empirical_montecarlo.parquet": [
+      "WITH c(iso3, name, region, income_group, lending_type, k) AS (VALUES ('USA', 'United States', 'North America', 'High income', 'Not classified', 1), ('DEU', 'Germany', 'Europe & Central Asia', 'High income', 'Not classified', 2), ('BRA', 'Brazil', 'Latin America & Caribbean', 'Upper middle income', 'IBRD', 3), ('IND', 'India', 'South Asia', 'Lower middle income', 'IBRD', 4), ('KEN', 'Kenya', 'Sub-Saharan Africa', 'Lower middle income', 'Blend', 5), ('NER', 'Niger', 'Sub-Saharan Africa', 'Low income', 'IDA', 6), ('MWI', 'Malawi', 'Sub-Saharan Africa', 'Low income', 'IDA', 7), ('WLD', 'World', 'Aggregates', 'Aggregates', 'Aggregates', 8)), cs AS (SELECT iso3, income_group, 8.0 + k AS int_rev_pre, 10.0 + 1.5 * k AS int_rev_shock, 2.0 AS g_base, 1.0 + 0.1 * k AS g_post, 5.0 + k AS cpi_2223, 2.0 + 0.5 * k AS d_int_rev, -1.0 + 0.1 * k AS g_gap FROM c WHERE iso3 <> 'WLD')",
+      "SELECT d_int_rev, g_gap FROM cs"
+    ]
+  }
+}

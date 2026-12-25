@@ -1,0 +1,7 @@
+Apache ECharts
+Copyright 2017-2026 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (https://www.apache.org/).
+
+Natural Earth 110m admin-0 countries: public domain, https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_countries.geojson ; properties stripped, coordinates rounded to 3 decimals. ISO_A3 uses ADM0_A3 where upstream ISO_A3 is -99.

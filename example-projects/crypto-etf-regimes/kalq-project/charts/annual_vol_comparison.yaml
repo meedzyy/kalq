@@ -1,0 +1,23 @@
+{
+  "mark": "bar",
+  "title": "Annual realized volatility: BTC vs S&P 500 by calendar year",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT year, 'Bitcoin' AS asset, round(stddev_samp(btc_ret_pct) * sqrt(252.0), 1) AS ann_vol_pct FROM daily_returns GROUP BY year UNION ALL SELECT year, 'S&P 500' AS asset, round(stddev_samp(sp500_ret_pct) * sqrt(252.0), 1) AS ann_vol_pct FROM daily_returns GROUP BY year ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "ann_vol_pct"
+    },
+    "color": {
+      "field": "asset"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Annualized daily return standard deviation (%)",
+  "source_note": "Source: FRED (Coinbase BTC/ETH USD, S&P 500, NASDAQ Composite, CBOE VIX, Broad Dollar Index, 10Y Treasury)."
+}

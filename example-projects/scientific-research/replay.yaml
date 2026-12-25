@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "imports": {
+    "quakes": "kalq-project/data/raw/quakes.parquet",
+    "regions": "kalq-project/data/regions.csv"
+  },
+  "ctes": "clean AS (SELECT * REPLACE(round_even(mag*10,0)/10 AS mag) FROM quakes WHERE mag IS NOT NULL AND latitude IS NOT NULL AND longitude IS NOT NULL), q AS (SELECT q0.*, year(time AT TIME ZONE 'UTC') AS yr, coalesce((SELECT r.region FROM regions r WHERE q0.longitude>=r.lon_min AND q0.longitude<r.lon_max AND q0.latitude>=r.lat_min AND q0.latitude<r.lat_max ORDER BY r.priority LIMIT 1),'Other') AS reg FROM clean q0)",
+  "formulas": [
+    {
+      "id": "F3_Japan",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM q WHERE mag>=4.5 AND reg='Japan'",
+      "expected": {
+        "golden_key": "count_m45_japan"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F4_Kamchatka_2025",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM q WHERE mag>=4.5 AND reg='Kuril-Kamchatka' AND yr=2025",
+      "expected": {
+        "golden_key": "count_m45_kuril_kamchatka_2025"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F5_mean_depth",
+      "kind": "query",
+      "expr": "SELECT avg(depth) FROM q WHERE mag>=4.5",
+      "expected": {
+        "golden_key": "mean_depth_m45_global_km"
+      },
+      "tolerance": {
+        "abs": 5e-05,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F6_global_b",
+      "kind": "query",
+      "expr": "SELECT log10(exp(1))/(avg(mag)-4.95) FROM q WHERE mag>=5 AND yr<2026",
+      "expected": {
+        "golden_key": "global_b_m50_all_years"
+      },
+      "tolerance": {
+        "abs": 5e-05,
+        "rel": 0
+      }
+    },
+    {
+      "id": "event_count",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM clean",
+      "expected": {
+        "golden_key": "n_events_total"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "M45_count",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM clean WHERE mag>=4.5",
+      "expected": {
+        "golden_key": "n_events_m45"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "M7_count",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM clean WHERE mag>=7",
+      "expected": {
+        "golden_key": "n_events_m7"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "max_mag",
+      "kind": "query",
+      "expr": "SELECT max(mag) FROM clean",
+      "expected": {
+        "golden_key": "max_mag"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F10_Kamchatka_aftershocks",
+      "kind": "query",
+      "expr": "SELECT count(*) FROM clean q, (SELECT * FROM clean WHERE id='us6000qw60') m WHERE q.mag>=5 AND q.time>m.time AND q.time<=m.time+INTERVAL 365 DAY AND 2*6371*asin(sqrt(pow(sin(radians(q.latitude-m.latitude)/2),2)+cos(radians(m.latitude))*cos(radians(q.latitude))*pow(sin(radians(q.longitude-m.longitude)/2),2)))<=greatest(pow(10,-2.44+0.59*m.mag),100)",
+      "expected": {
+        "golden_key": "kamchatka2025_n_m50"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "year_max_count",
+      "kind": "query",
+      "expr": "SELECT yr FROM q WHERE mag>=4.5 GROUP BY yr ORDER BY count(*) DESC LIMIT 1",
+      "expected": {
+        "golden_key": "year_max_m45_count"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F15_Omori_MLE",
+      "kind": "analyze",
+      "expr": "FIT.MLE(LAMBDA(t,K,c,p,K/(t+c)^p),seq_times[t],{\"c\",0.0001,10;\"p\",0.2,3},\"poisson_process\",1,365)",
+      "expected": {
+        "golden_key": "kamchatka2025_omori_p"
+      },
+      "tolerance": {
+        "abs": 5e-05,
+        "rel": 0
+      },
+      "input_sql": "SELECT t FROM kamchatka WHERE t>=1 AND mag>=(SELECT greatest(4.5,mag+0.2) FROM (SELECT mag,count(*) n FROM kamchatka WHERE t>1 GROUP BY mag ORDER BY n DESC,mag LIMIT 1)) ORDER BY t",
+      "args": [
+        "omori",
+        "--table",
+        "replay_input",
+        "--column",
+        "t",
+        "--from",
+        "1",
+        "--to",
+        "365"
+      ],
+      "value_key": "params.2"
+    },
+    {
+      "id": "F11_Omori_median",
+      "kind": "query",
+      "expr": "SELECT median(omori_p) FROM sequence_fits WHERE n_fit>=50 AND NOT omori_at_bound AND omori_p IS NOT NULL",
+      "expected": {
+        "golden_key": "omori_p_median"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F12_productivity",
+      "kind": "query",
+      "expr": "SELECT regr_slope(log10(n_m50),mag) FROM seq WHERE n_m50>0 AND window_days>=364.9",
+      "expected": {
+        "golden_key": "productivity_alpha"
+      },
+      "tolerance": {
+        "abs": 5e-05,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F13_Bath",
+      "kind": "query",
+      "expr": "SELECT avg(mag-largest_aftershock) FROM seq",
+      "expected": {
+        "golden_key": "bath_dm_mean"
+      },
+      "tolerance": {
+        "abs": 5e-05,
+        "rel": 0
+      }
+    },
+    {
+      "id": "Aki_b_MLE",
+      "kind": "analyze",
+      "expr": "Aki MLE on independently reconstructed Kamchatka magnitudes",
+      "input_sql": "SELECT mag FROM kamchatka",
+      "args": [
+        "bvalue",
+        "--table",
+        "replay_input",
+        "--column",
+        "mag",
+        "--mc",
+        "4.7",
+        "--bin-width",
+        "0.1"
+      ],
+      "value_key": "value",
+      "expected": {
+        "golden_key": "kamchatka2025_b"
+      },
+      "tolerance": {
+        "abs": 5e-05,
+        "rel": 0
+      }
+    }
+  ],
+  "chart": {
+    "sql": "SELECT yr,reg,count(*) n FROM q WHERE mag>=4.5 GROUP BY ALL",
+    "x": "yr",
+    "y": "n",
+    "color": "reg",
+    "time": "yr",
+    "mark": "scatter"
+  },
+  "prepare": "prepare.py"
+}

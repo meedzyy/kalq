@@ -1,0 +1,42 @@
+[package]
+name = "kalq-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Kalq Studio local web server and embedded GUI"
+
+[lib]
+name = "kalq_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "kalq-studio"
+path = "src/main.rs"
+
+[dependencies]
+kalq-cli = { path = "../cli", default-features = false }
+kalq-core.workspace = true
+kalq-engine = { workspace = true, default-features = false }
+kalq-formula.workspace = true
+kalq-viz.workspace = true
+axum = { version = "0.8", features = ["multipart"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "fs", "io-util"] }
+rust-embed = "8"
+mime_guess = "2"
+getrandom = "0.2"
+open = "5"
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+tempfile = "3"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+
+[features]
+db-connect = ["kalq-cli/db-connect", "kalq-engine/db-connect"]
+default = ["bundled"]
+bundled = ["kalq-cli/bundled", "kalq-engine/bundled"]
+dev-download = ["kalq-cli/dev-download", "kalq-engine/dev-download"]

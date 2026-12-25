@@ -1,0 +1,113 @@
+{
+  "name": "crypto-etf-regimes",
+  "title": "The Institutional ETF Epoch: Crypto Volatility & Cross-Asset Beta",
+  "version": 2,
+  "theme": "auto",
+  "cross_filter": true,
+  "filters": [],
+  "pages": [
+    {
+      "id": "overview",
+      "title": "Volatility & Equity Coupling",
+      "columns": 12,
+      "tiles": [
+        {
+          "id": "kpi_btc",
+          "kind": "kpi",
+          "x": 0,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "title": "Latest Bitcoin (USD)",
+          "sql": "SELECT date, btc_usd AS v FROM rolling_metrics ORDER BY date",
+          "format": {
+            "kind": "currency",
+            "currency": "USD",
+            "decimals": 0
+          }
+        },
+        {
+          "id": "kpi_vol",
+          "kind": "kpi",
+          "x": 4,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "title": "Latest 90d BTC Volatility",
+          "sql": "SELECT date, btc_vol90_ann_pct AS v FROM rolling_metrics WHERE btc_vol90_ann_pct IS NOT NULL ORDER BY date",
+          "format": {
+            "kind": "number",
+            "decimals": 1,
+            "suffix": "%"
+          }
+        },
+        {
+          "id": "kpi_corr",
+          "kind": "kpi",
+          "x": 8,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "title": "90d BTC\u2013NASDAQ Correlation",
+          "sql": "SELECT date, corr90_btc_nasdaq AS v FROM rolling_metrics WHERE corr90_btc_nasdaq IS NOT NULL ORDER BY date",
+          "format": {
+            "kind": "number",
+            "decimals": 2
+          }
+        },
+        {
+          "id": "t_vol",
+          "kind": "chart",
+          "x": 0,
+          "y": 2,
+          "w": 6,
+          "h": 5,
+          "chart": "btc_vol_compression"
+        },
+        {
+          "id": "t_corr",
+          "kind": "chart",
+          "x": 6,
+          "y": 2,
+          "w": 6,
+          "h": 5,
+          "chart": "rolling_equity_corr"
+        },
+        {
+          "id": "t_dd",
+          "kind": "chart",
+          "x": 0,
+          "y": 7,
+          "w": 6,
+          "h": 5,
+          "chart": "btc_drawdowns"
+        },
+        {
+          "id": "t_sc",
+          "kind": "chart",
+          "x": 6,
+          "y": 7,
+          "w": 6,
+          "h": 5,
+          "chart": "btc_vs_nasdaq_scatter"
+        }
+      ]
+    },
+    {
+      "id": "annual",
+      "title": "Annual Vol Comparison",
+      "columns": 12,
+      "tiles": [
+        {
+          "id": "t_ann",
+          "kind": "chart",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 6,
+          "chart": "annual_vol_comparison"
+        }
+      ]
+    }
+  ]
+}

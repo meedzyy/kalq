@@ -1,0 +1,32 @@
+{
+  "mark": "line",
+  "title": "US consumer prices: 1982\u201384 = 100",
+  "subtitle": "Observed values; gaps indicate missing observations. Country comparisons exclude aggregates.",
+  "source_note": "FRED / US Bureau of Labor Statistics. Seasonally adjusted monthly CPI, public domain.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT iso3,year,date,round(value,2) cpi FROM fred WHERE series='CPIAUCSL' AND year>=1980 ORDER BY date"
+  },
+  "encodings": {
+    "x": {
+      "field": "date"
+    },
+    "y": {
+      "field": "cpi"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {
+    "xAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    },
+    "yAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    }
+  }
+}

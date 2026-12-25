@@ -1,0 +1,47 @@
+[package]
+name = "kalq-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+kalq-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+duckdb.workspace = true
+# fallback XLSX reader when the DuckDB `excel` extension cannot be installed (MIT)
+calamine = "0.38"
+# Arrow IPC reader; version tracks the arrow crate that duckdb re-exports (Apache-2.0)
+arrow-ipc = "60"
+# Enable IANA timezone formatting for DuckDB TIMESTAMPTZ Arrow arrays.
+arrow-array = { version = "60", features = ["chrono-tz"] }
+# SHA-256 verification of pinned DuckDB extension binaries (MIT OR Apache-2.0; already in Cargo.lock for kalq-io).
+sha2 = { version = "0.10", optional = true }
+
+[target.'cfg(unix)'.dependencies]
+# openat/mkdirat with O_NOFOLLOW for the project's .cache folders, and geteuid for the extension
+# guard's ownership check (already in the lockfile).
+rustix = { version = "1", features = ["fs", "process"] }
+
+[dev-dependencies]
+# Real Rust lexer for the route-table guard in tests/kalqrel1.rs (test-only; already in Cargo.lock).
+proc-macro2 = "1"
+tempfile = "3"
+rust_xlsxwriter = "0.82"
+# Integration tests and doctests run with the test-only unlocked constructors. This is the only
+# edge that enables the feature besides other crates' dev-dependencies
+# (`unlocked_constructors_exist_only_for_tests`).
+kalq-engine = { path = ".", features = ["unlocked-engines"] }
+
+[features]
+db-connect = ["kalq-core/db-connect", "dep:sha2"]
+default = ["bundled"]
+# The unlocked `Engine::open*` constructors (trusted SQL, local files, installs allowed). Test-only:
+# enabled by dev-dependencies, never by a `[dependencies]` edge or a default feature.
+unlocked-engines = []
+# Static, self-contained DuckDB (C++ compiled from source with parquet, json and icu).
+bundled = ["duckdb/bundled", "duckdb/parquet", "duckdb/json", "duckdb/bundled-icu"]
+# Quick local development opt-in: download prebuilt libduckdb from GitHub at build time
+# instead of compiling DuckDB C++. Use with `--no-default-features --features dev-download`.
+dev-download = ["duckdb/download-lib"]

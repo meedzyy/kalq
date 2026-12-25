@@ -1,0 +1,24 @@
+{
+  "mark": "choropleth",
+  "title": "Life expectancy (years)",
+  "subtitle": "Observed values; gaps indicate missing observations. Country comparisons exclude aggregates.",
+  "source_note": "World Bank WDI (CC BY 4.0); vintage and endpoint coverage: data/SOURCES.md.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT iso3,country,region,year,round(life_expectancy,2) life_expectancy FROM economies WHERE year=(SELECT max(year) FROM (SELECT year FROM economies WHERE life_expectancy IS NOT NULL GROUP BY year HAVING count(*)>=100)) AND life_expectancy IS NOT NULL"
+  },
+  "encodings": {
+    "color": {
+      "field": "life_expectancy"
+    },
+    "geo": {
+      "field": "iso3"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {},
+  "color_scale": {
+    "type": "sequential"
+  }
+}

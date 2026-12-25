@@ -1,0 +1,38 @@
+{
+  "mark": "bar_race",
+  "title": "The changing weight of economies",
+  "subtitle": "1980\u20132030 where supplied: WDI history, IMF future nominal GDP; USD trillion. No synthetic forecasts.",
+  "source_note": "World Bank WDI + IMF WEO (only where available); no extrapolation. Vintage and terms: data/SOURCES.md.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT iso3,country,region,year,round(gdp_tn,3) gdp_tn,status FROM gdp_race QUALIFY rank() OVER(PARTITION BY year ORDER BY gdp_tn DESC)<=20"
+  },
+  "encodings": {
+    "x": {
+      "field": "country"
+    },
+    "y": {
+      "field": "gdp_tn"
+    },
+    "color": {
+      "field": "region"
+    },
+    "time": {
+      "field": "year"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {
+    "xAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    },
+    "yAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+100M gb_high   duckdb        ok         median=102.855s cold=43.848s rss=950MB
+100M gb_high   polars        timeout>1500s median=nans cold=nans rss=1357MB
+python(7650) MallocStackLogging: can't turn off malloc stack logging because it was not enabled.
+100M gb_high   polars_stream ok         median=97.170s cold=74.749s rss=1221MB

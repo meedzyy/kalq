@@ -1,0 +1,20 @@
+{
+  "mark": "boxplot",
+  "title": "Post-COVID DTP3 immunization gap vs 2019 by world region (pp)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT region, dtp3_gap_pp FROM imm_recovery WHERE region <> 'Other' AND dtp3_gap_pp BETWEEN -30 AND 20"
+  },
+  "encodings": {
+    "x": {
+      "field": "region"
+    },
+    "y": {
+      "field": "dtp3_gap_pp"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Latest DTP3 coverage minus 2019 baseline (percentage points)",
+  "source_note": "Source: UN IGME, WHO-UNICEF WUENIC, UN WPP & World Bank via Our World in Data (CC BY 4.0)."
+}

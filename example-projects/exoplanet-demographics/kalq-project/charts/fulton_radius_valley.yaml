@@ -1,0 +1,26 @@
+{
+  "mark": "scatter",
+  "title": "The Fulton Radius Valley: close-in exoplanets (0.3\u2013100 d)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT pl_orbper, pl_rade, radius_regime FROM small_close_planets"
+  },
+  "encodings": {
+    "x": {
+      "field": "pl_orbper",
+      "scale": {
+        "type": "log"
+      }
+    },
+    "y": {
+      "field": "pl_rade"
+    },
+    "color": {
+      "field": "radius_regime"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Bimodal split between rocky Super-Earths and gaseous Sub-Neptunes around 1.55\u20131.95 R\u2295",
+  "source_note": "Source: NASA Exoplanet Archive (pscomppars TAP composite parameters, public domain)."
+}

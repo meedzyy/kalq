@@ -1,0 +1,60 @@
+mark: bar
+source_note: null
+annotations: []
+style:
+  point_size: null
+  opacity: null
+  line_width: null
+  smooth: null
+  stack: null
+  show_labels: null
+color_scale:
+  type: auto
+  scheme: null
+  mid: null
+top_n: null
+facet_opts:
+  shared_x: true
+  shared_y: true
+  columns: null
+view3d:
+  alpha: null
+  beta: null
+  distance: null
+  auto_rotate: null
+raw_option: null
+max_marks: null
+encodings:
+  x:
+    field: gap
+    timeunit: null
+    scale:
+      type: auto
+      zero: null
+      reverse: null
+    aggregate: none
+  y:
+    field: n
+    timeunit: null
+    scale:
+      type: auto
+      zero: null
+      reverse: null
+    aggregate: none
+  time:
+    field: checkpoint
+    timeunit: null
+    scale:
+      type: auto
+      zero: null
+      reverse: null
+    aggregate: none
+theme: auto
+source:
+  sql: |-
+    WITH pr AS (SELECT *,p%10 r10,(p+gap)%10 r10_next,p%3 r3,(p+gap)%3 r3_next FROM primes), checkpoints AS (SELECT unnest([10000,30000,100000,300000,1000000,3000000,10000000,30000000,100000000,300000000,1000000000]) x),
+    q3counts AS (SELECT x,count(*) n,count(*) FILTER(WHERE r3=1 AND r3_next=1) c1,count(*) FILTER(WHERE r3=2 AND r3_next=2) c2 FROM pr JOIN checkpoints ON p<=x WHERE p>3 AND n<50847534 GROUP BY x),
+    q3resid AS (SELECT x, (round(c1*4.0/n-1-(-(2-1)/2.0*ln(ln(x))/ln(x)+((2*ln(3/(2*pi()))+ln(2*pi())-2*ln(3)/2)/2)/ln(x)),6)+round(c2*4.0/n-1-(-(2-1)/2.0*ln(ln(x))/ln(x)+((2*ln(3/(2*pi()))+ln(2*pi())-2*ln(3)/2)/2)/ln(x)),6))/2 resid FROM q3counts),
+    pairs10 AS (SELECT r10 a,r10_next b,count(*) c FROM pr WHERE p>10 AND n<50847534 GROUP BY ALL),
+    sym10 AS (SELECT a.a,a.b,round((a.c+b.c)/2.0*16/(SELECT sum(c) FROM pairs10)-1,6) bias FROM pairs10 a JOIN pairs10 b ON a.a=b.b AND a.b=b.a WHERE a.a<a.b)
+    SELECT floor(p/100000000)*100000000 checkpoint,gap,count(*) n FROM primes WHERE gap<=30 GROUP BY ALL

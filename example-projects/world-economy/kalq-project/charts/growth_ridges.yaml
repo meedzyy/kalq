@@ -1,0 +1,21 @@
+{
+  "mark": "ridgeline",
+  "title": "Growth distributions through the decades",
+  "subtitle": "Unweighted country-year growth distribution by decade; tails outside \u00b130% excluded.",
+  "source_note": "World Bank WDI (CC BY 4.0); vintage and endpoint coverage: data/SOURCES.md.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT iso3,country,year,CAST(floor(year/10)*10 AS INTEGER)::VARCHAR AS decade_label,round(growth,1) growth FROM economies WHERE year>=1960 AND growth BETWEEN -30 AND 30"
+  },
+  "encodings": {
+    "x": {
+      "field": "growth"
+    },
+    "color": {
+      "field": "decade_label"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {}
+}

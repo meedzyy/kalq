@@ -1,0 +1,17 @@
+# Rebuildable replay artifacts; project manifests and chart specs stay tracked.
+*/kalq-project/out/
+# Fetched or generated inputs live inside each Kalq project (fetch.py rebuilds them).
+*/kalq-project/data/raw/
+.cache/
+*/data/cache/
+site/
+__pycache__/
+
+# Local results for bring-your-own-data projects.
+crypto-etf-regimes/golden/findings.json
+insurance-cat-reserving/golden/findings.json
+us-housing-lockin/golden/findings.json
+world-economy/golden/findings.json
+yield-curve-credit/golden/findings.json
+world-economy/validation.json
+world-economy/VALIDATION.md

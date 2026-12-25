@@ -1,0 +1,52 @@
+name: scientific-research
+version: 1
+tables:
+- name: quakes
+  source:
+    path: data/raw/quakes.parquet
+  format: parquet
+- name: regions
+  source:
+    path: data/regions.csv
+  format: csv
+- name: seq
+  source:
+    path: data/raw/replay-sequences.parquet
+  format: parquet
+- name: sequence_events
+  source:
+    path: data/raw/replay-events.parquet
+  format: parquet
+- name: complete_events
+  source:
+    path: data/raw/replay-complete-events.parquet
+  format: parquet
+- name: kamchatka
+  source:
+    path: data/raw/replay-kamchatka.parquet
+  format: parquet
+- name: fit_times
+  source:
+    path: data/raw/replay-fit-times.parquet
+  format: parquet
+- name: sequence_fits
+  source:
+    path: data/raw/replay-fits.csv
+  format: csv
+- name: replay_F15_Omori_MLE
+  source:
+    path: data/raw/replay-F15_Omori_MLE.parquet
+  format: parquet
+- name: replay_Aki_b_MLE
+  source:
+    path: data/raw/replay-Aki_b_MLE.parquet
+  format: parquet
+formulas:
+- name: F3_Japan
+  expr: |-
+    WITH clean AS (SELECT * REPLACE(round_even(mag*10,0)/10 AS mag) FROM quakes WHERE mag IS NOT NULL AND latitude IS NOT NULL AND longitude IS NOT NULL), q AS (SELECT q0.*, year(time AT TIME ZONE 'UTC') AS yr, coalesce((SELECT r.region FROM regions r WHERE q0.longitude>=r.lon_min AND q0.longitude<r.lon_max AND q0.latitude>=r.lat_min AND q0.latitude<r.lat_max ORDER BY r.priority LIMIT 1),'Other') AS reg FROM clean q0)
+    SELECT count(*) FROM q WHERE mag>=4.5 AND reg='Japan'
+  syntax: sql
+charts:
+- name: showcase
+  spec_path: charts/showcase.yaml

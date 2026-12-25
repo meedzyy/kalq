@@ -1,0 +1,20 @@
+{
+  "note": "Synthetic stand-in with the columns fetch.py writes; not real UN IGME, WHO-UNICEF or World Bank data.",
+  "files": {
+    "data/raw/health_panel.parquet": [
+      "WITH c(country, iso3, region, k) AS (VALUES ('World', 'OWID_WRL', 'Other', 5),",
+      "  ('India', 'IND', 'Asia', 1), ('China', 'CHN', 'Asia', 2), ('France', 'FRA', 'Europe', 3),",
+      "  ('Germany', 'DEU', 'Europe', 4), ('United States', 'USA', 'North America', 5),",
+      "  ('Brazil', 'BRA', 'South America', 6), ('Nigeria', 'NGA', 'Africa', 7), ('Kenya', 'KEN', 'Africa', 8))",
+      "SELECT country, iso3, y.range AS year,",
+      "  round(10.0 / k * (1 - 0.02 * (y.range - 1990)), 3) AS child_mortality,",
+      "  70.0 + k * 2 + 0.3 * (y.range - 1990) - CASE WHEN y.range IN (2020, 2021) THEN 3 ELSE 0 END AS dtp3,",
+      "  68.0 + k * 2 + 0.3 * (y.range - 1990) AS measles_mcv1,",
+      "  55.0 + k * 2.5 + 0.2 * (y.range - 1990) AS life_expectancy,",
+      "  3.0 + k * 0.8 AS health_spend_gdp,",
+      "  1500.0 * k * (1 + 0.02 * (y.range - 1990)) AS gdp_pc,",
+      "  region, iso3 IS NOT NULL AND length(iso3) = 3 AND NOT starts_with(iso3, 'OWID_') AS is_country",
+      "FROM c, range(1990, 2024) y"
+    ]
+  }
+}

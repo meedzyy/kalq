@@ -1,0 +1,20 @@
+{
+  "mark": "boxplot",
+  "title": "Host-star metallicity [Fe/H] across planet size classes",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT class, st_met FROM mass_radius_sample JOIN exoplanets USING (pl_name) WHERE st_met IS NOT NULL AND st_met BETWEEN -1.0 AND 0.6"
+  },
+  "encodings": {
+    "x": {
+      "field": "class"
+    },
+    "y": {
+      "field": "st_met"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Giant-planet metallicity correlation (Fischer\u2013Valenti effect)",
+  "source_note": "Source: NASA Exoplanet Archive (pscomppars TAP composite parameters, public domain)."
+}

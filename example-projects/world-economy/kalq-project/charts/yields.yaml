@@ -1,0 +1,35 @@
+{
+  "mark": "line",
+  "title": "Ten-year sovereign bond yields",
+  "subtitle": "Observed values; gaps indicate missing observations. Country comparisons exclude aggregates.",
+  "source_note": "FRED; Federal Reserve Board and OECD. Annual observation means; see data/SOURCES.md.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT f.iso3,c.country,f.year,round(avg(f.value),2) yield10 FROM fred f LEFT JOIN dim_country c USING(iso3) WHERE kind='yield10' AND year>=1990 GROUP BY f.iso3,c.country,f.year ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "yield10"
+    },
+    "color": {
+      "field": "country"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {
+    "xAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    },
+    "yAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    }
+  }
+}

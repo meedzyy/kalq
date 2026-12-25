@@ -1,0 +1,99 @@
+ 10M csv_load  duckdb        ok         median=0.820s cold=0.837s rss=964MB
+ 10M csv_load  polars        ok         median=0.521s cold=0.568s rss=1585MB
+ 10M csv_load  polars_stream ok         median=0.643s cold=0.461s rss=1639MB
+ 10M csv_load  datafusion    ok         median=0.394s cold=0.532s rss=1391MB
+ 10M csv_load  pandas        ok         median=0.723s cold=0.473s rss=2041MB
+ 10M pq_filter duckdb        ok         median=0.065s cold=0.234s rss=292MB
+ 10M pq_filter polars        ok         median=0.043s cold=0.113s rss=453MB
+ 10M pq_filter polars_stream ok         median=0.042s cold=0.041s rss=459MB
+ 10M pq_filter datafusion    ok         median=0.058s cold=0.121s rss=597MB
+ 10M pq_filter pandas        ok         median=0.315s cold=0.557s rss=1779MB
+ 10M gb_low    duckdb        ok         median=0.021s cold=0.071s rss=158MB
+ 10M gb_low    polars        ok         median=0.028s cold=0.046s rss=523MB
+ 10M gb_low    polars_stream ok         median=0.025s cold=0.027s rss=499MB
+ 10M gb_low    datafusion    ok         median=0.022s cold=0.043s rss=279MB
+ 10M gb_low    pandas        ok         median=0.179s cold=0.236s rss=1037MB
+ 10M gb_high   duckdb        ok         median=0.187s cold=0.244s rss=1135MB
+ 10M gb_high   polars        ok         median=0.325s cold=0.332s rss=1239MB
+ 10M gb_high   polars_stream ok         median=0.166s cold=0.175s rss=756MB
+ 10M gb_high   datafusion    ok         median=0.165s cold=0.165s rss=730MB
+ 10M gb_high   pandas        ok         median=1.392s cold=1.467s rss=1249MB
+ 10M join      duckdb        ok         median=0.092s cold=0.176s rss=311MB
+ 10M join      polars        ok         median=0.432s cold=0.452s rss=988MB
+ 10M join      polars_stream ok         median=0.085s cold=0.090s rss=517MB
+ 10M join      datafusion    ok         median=0.113s cold=0.131s rss=566MB
+ 10M join      pandas        ok         median=0.418s cold=0.501s rss=1153MB
+ 10M window    duckdb        ok         median=0.653s cold=0.695s rss=825MB
+ 10M window    polars        ok         median=0.243s cold=0.262s rss=911MB
+ 10M window    polars_stream ok         median=0.216s cold=0.232s rss=957MB
+ 10M window    datafusion    ok         median=0.638s cold=0.646s rss=1115MB
+ 10M window    pandas        ok         median=1.217s cold=1.350s rss=1448MB
+ 10M sumifs    duckdb        ok         median=0.064s cold=0.123s rss=187MB
+ 10M sumifs    polars        ok         median=0.056s cold=0.063s rss=786MB
+ 10M sumifs    polars_stream ok         median=0.043s cold=0.043s rss=696MB
+ 10M sumifs    datafusion    ok         median=0.055s cold=0.063s rss=327MB
+ 10M sumifs    pandas        ok         median=0.355s cold=0.541s rss=1471MB
+ 10M topn      duckdb        ok         median=0.102s cold=0.156s rss=338MB
+ 10M topn      polars        ok         median=0.400s cold=0.547s rss=1681MB
+ 10M topn      polars_stream ok         median=0.096s cold=0.111s rss=1122MB
+ 10M topn      datafusion    ok         median=0.073s cold=0.078s rss=854MB
+ 10M topn      pandas        ok         median=8.200s cold=7.963s rss=1619MB
+ 50M pq_filter duckdb        ok         median=0.268s cold=0.495s rss=837MB
+ 50M pq_filter polars        ok         median=0.210s cold=0.309s rss=984MB
+ 50M pq_filter polars_stream ok         median=0.226s cold=0.226s rss=950MB
+ 50M pq_filter datafusion    ok         median=0.298s cold=0.334s rss=1320MB
+ 50M gb_low    duckdb        ok         median=0.092s cold=0.137s rss=268MB
+ 50M gb_low    polars        ok         median=0.320s cold=0.358s rss=1636MB
+ 50M gb_low    polars_stream ok         median=0.132s cold=0.131s rss=884MB
+ 50M gb_low    datafusion    ok         median=0.093s cold=0.109s rss=771MB
+ 50M gb_high   duckdb        ok         median=3.531s cold=3.101s rss=2926MB
+ 50M gb_high   polars        ok         median=11.599s cold=4.736s rss=3085MB
+ 50M gb_high   polars_stream ok         median=2.672s cold=1.702s rss=2642MB
+ 50M gb_high   datafusion    ok         median=3.534s cold=3.695s rss=1512MB
+ 50M join      duckdb        ok         median=2.094s cold=2.445s rss=937MB
+ 50M join      polars        ok         median=8.619s cold=8.989s rss=2337MB
+ 50M join      polars_stream ok         median=2.346s cold=2.212s rss=1256MB
+ 50M join      datafusion    ok         median=2.108s cold=1.855s rss=1389MB
+ 50M window    duckdb        ok         median=16.814s cold=15.742s rss=1418MB
+ 50M window    polars        ok         median=13.788s cold=7.376s rss=2189MB
+ 50M window    polars_stream ok         median=15.647s cold=10.769s rss=1883MB
+ 50M window    datafusion    ok         median=13.638s cold=13.866s rss=1513MB
+ 50M sumifs    duckdb        ok         median=0.574s cold=1.244s rss=422MB
+ 50M sumifs    polars        ok         median=1.912s cold=2.157s rss=1848MB
+ 50M sumifs    polars_stream ok         median=1.252s cold=0.903s rss=1600MB
+ 50M sumifs    datafusion    ok         median=0.663s cold=0.760s rss=833MB
+ 50M topn      duckdb        ok         median=2.162s cold=1.958s rss=926MB
+ 50M topn      polars        ok         median=110.876s cold=71.728s rss=1897MB
+ 50M topn      polars_stream ok         median=1.633s cold=2.401s rss=1134MB
+ 50M topn      datafusion    ok         median=1.829s cold=1.635s rss=1243MB
+ 50M ooc_gb    duckdb        ok         median=27.517s cold=17.171s rss=1219MB
+ 50M ooc_gb    polars        ok         median=21.931s cold=28.202s rss=1151MB
+ 50M ooc_gb    polars_stream ok         median=18.080s cold=20.872s rss=1246MB
+ 50M ooc_gb    datafusion    ok         median=6.624s cold=6.347s rss=985MB
+100M gb_low    duckdb        ok         median=0.865s cold=1.469s rss=448MB
+100M gb_low    polars        ok         median=6.726s cold=4.567s rss=1720MB
+100M gb_low    polars_stream ok         median=1.254s cold=1.468s rss=1006MB
+100M gb_low    datafusion    ok         median=0.857s cold=1.158s rss=799MB
+100M gb_high   duckdb        timeout>420s median=nans cold=nans rss=861MB
+python(92247) MallocStackLogging: can't turn off malloc stack logging because it was not enabled.
+100M gb_high   polars        timeout>420s median=nans cold=nans rss=1157MB
+python(93025) MallocStackLogging: can't turn off malloc stack logging because it was not enabled.
+100M gb_high   polars_stream timeout>420s median=nans cold=nans rss=1194MB
+python(93904) MallocStackLogging: can't turn off malloc stack logging because it was not enabled.
+100M gb_high   datafusion    ok         median=51.387s cold=70.764s rss=955MB
+python(94488) MallocStackLogging: can't turn off malloc stack logging because it was not enabled.
+100M sumifs    duckdb        ok         median=3.206s cold=4.187s rss=735MB
+python(94534) MallocStackLogging: can't turn off malloc stack logging because it was not enabled.
+100M sumifs    polars        ok         median=52.223s cold=26.620s rss=622MB
+python(95143) MallocStackLogging: can't turn off malloc stack logging because it was not enabled.
+100M sumifs    polars_stream ok         median=5.246s cold=6.284s rss=931MB
+python(95880) MallocStackLogging: can't turn off malloc stack logging because it was not enabled.
+100M sumifs    datafusion    ok         median=3.216s cold=2.699s rss=426MB
+python(96099) MallocStackLogging: can't turn off malloc stack logging because it was not enabled.
+100M ooc_gb    duckdb        ok         median=32.238s cold=27.202s rss=1651MB
+python(96898) MallocStackLogging: can't turn off malloc stack logging because it was not enabled.
+100M ooc_gb    polars        ok         median=107.536s cold=80.377s rss=1212MB
+python(98219) MallocStackLogging: can't turn off malloc stack logging because it was not enabled.
+100M ooc_gb    polars_stream ok         median=89.591s cold=78.331s rss=1283MB
+python(98967) MallocStackLogging: can't turn off malloc stack logging because it was not enabled.
+100M ooc_gb    datafusion    ok         median=29.035s cold=27.089s rss=1095MB

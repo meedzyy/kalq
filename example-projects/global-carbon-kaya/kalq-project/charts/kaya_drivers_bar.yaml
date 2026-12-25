@@ -1,0 +1,23 @@
+{
+  "mark": "bar",
+  "title": "Kaya identity log-point contributions (2000\u20132022, top 8 emitters)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "WITH top8 AS (SELECT * FROM kaya_decomp_2000_2022 ORDER BY co2_2022_mt DESC LIMIT 8) SELECT country, 'Affluence (GDP/cap)' AS factor, d_affluence_pct AS log_pts FROM top8 UNION ALL SELECT country, 'Population' AS factor, d_pop_pct AS log_pts FROM top8 UNION ALL SELECT country, 'Energy Intensity' AS factor, d_energy_intensity_pct AS log_pts FROM top8 UNION ALL SELECT country, 'Carbon Intensity' AS factor, d_carbon_intensity_pct AS log_pts FROM top8"
+  },
+  "encodings": {
+    "x": {
+      "field": "country"
+    },
+    "y": {
+      "field": "log_pts"
+    },
+    "color": {
+      "field": "factor"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Exact additive log-change decomposition: \u0394ln(CO2) = \u0394ln(P) + \u0394ln(Y/P) + \u0394ln(E/Y) + \u0394ln(C/E)",
+  "source_note": "Source: Global Carbon Project via Our World in Data (CC BY 4.0). Territorial & trade-adjusted CO2."
+}

@@ -1,0 +1,23 @@
+{
+  "mark": "area",
+  "title": "Global cereal land required at 1961 yields vs actual cereal area (million ha)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT year, 'Counterfactual at 1961 yields (M ha)' AS series, counterfactual_1961_mha AS mha FROM world_borlaug UNION ALL SELECT year, 'Actual cereal area (M ha)' AS series, actual_mha AS mha FROM world_borlaug ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "mha"
+    },
+    "color": {
+      "field": "series"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "The Borlaug effect: >1.5 billion hectares spared by intensifying cereal yields since 1961",
+  "source_note": "Source: FAOSTAT & World Bank via Our World in Data (CC BY 4.0). Borlaug counterfactual baseline = 1961 yield."
+}

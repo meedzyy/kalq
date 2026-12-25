@@ -1,0 +1,23 @@
+{
+  "mark": "heatmap",
+  "title": "Monthly global temperature anomaly heatmap (1980\u2013present)",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT year, month, round(anomaly_c, 2) AS anomaly_c FROM gistemp_monthly WHERE series='Global' AND year >= 1980 ORDER BY year, month"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "month"
+    },
+    "color": {
+      "field": "anomaly_c"
+    }
+  },
+  "max_marks": 20000,
+  "subtitle": "Warming intensification across every calendar month since 1980",
+  "source_note": "Source: NASA GISTEMP v4 & NOAA GML Mauna Loa CO2 (public domain). Baseline: 1951\u20131980 mean."
+}

@@ -1,0 +1,35 @@
+{
+  "mark": "line",
+  "title": "Real output: 2015 = 100",
+  "subtitle": "Observed values; gaps indicate missing observations. Country comparisons exclude aggregates.",
+  "source_note": "World Bank WDI (CC BY 4.0); vintage and endpoint coverage: data/SOURCES.md.",
+  "theme": "light",
+  "palette": "colorblind",
+  "source": {
+    "sql": "SELECT country,iso3,region,year,round(real_index_2015,2) real_index_2015 FROM growth_indices WHERE top20 AND year>=1980 AND real_index_2015 IS NOT NULL ORDER BY year"
+  },
+  "encodings": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "real_index_2015"
+    },
+    "color": {
+      "field": "country"
+    }
+  },
+  "max_marks": 20000,
+  "raw_option": {
+    "xAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    },
+    "yAxis": {
+      "axisLabel": {
+        "formatter": "{value}"
+      }
+    }
+  }
+}

@@ -1,0 +1,262 @@
+{
+  "version": 1,
+  "imports": {
+    "deaths_raw": "kalq-project/data/raw/demo_magec.csv",
+    "population_raw": "kalq-project/data/raw/demo_pjan.csv"
+  },
+  "ctes": "deaths AS (SELECT geo,sex,TIME_PERIOD yr,least(CASE WHEN age='Y_LT1' THEN 0 WHEN age='Y_OPEN' THEN 999 ELSE try_cast(substr(age,2) AS INTEGER) END,90) x,sum(OBS_VALUE) D FROM deaths_raw WHERE geo IN ('AT','BE','BG','CH','CZ','DE','DK','EE','EL','ES','FI','FR','HR','HU','IE','IT','LT','LV','NL','NO','PL','PT','RO','SE','SI','SK') AND (CASE WHEN age='Y_LT1' THEN 0 WHEN age='Y_OPEN' THEN 999 ELSE try_cast(substr(age,2) AS INTEGER) END) IS NOT NULL GROUP BY ALL),\npopulation AS (SELECT geo,sex,TIME_PERIOD yr,least(CASE WHEN age='Y_LT1' THEN 0 WHEN age='Y_OPEN' THEN 999 ELSE try_cast(substr(age,2) AS INTEGER) END,90) x,sum(OBS_VALUE) P FROM population_raw WHERE geo IN ('AT','BE','BG','CH','CZ','DE','DK','EE','EL','ES','FI','FR','HR','HU','IE','IT','LT','LV','NL','NO','PL','PT','RO','SE','SI','SK') AND (CASE WHEN age='Y_LT1' THEN 0 WHEN age='Y_OPEN' THEN 999 ELSE try_cast(substr(age,2) AS INTEGER) END) IS NOT NULL GROUP BY ALL),\nr0 AS (SELECT d.*,(p.P+n.P)/2 E FROM deaths d JOIN population p USING(geo,sex,yr,x) JOIN population n ON n.geo=p.geo AND n.sex=p.sex AND n.x=p.x AND n.yr=p.yr+1 WHERE d.yr BETWEEN 2005 AND 2024),\nrates AS (SELECT *,D/E m FROM r0 QUALIFY count(*) OVER(PARTITION BY geo,sex,yr)=91 AND E>0),\npooled AS (SELECT sex,yr,x,greatest(sum(D)/sum(E),1e-9) m FROM rates GROUP BY ALL),\nax AS (SELECT *,CASE WHEN x<>0 THEN 0.5 WHEN sex='M' THEN CASE WHEN m<0.023 THEN 0.14929-1.99545*m WHEN m<0.08307 THEN 0.02832+3.26201*m ELSE 0.29915 END ELSE CASE WHEN m<0.01724 THEN 0.14903-2.05527*m WHEN m<0.06891 THEN 0.04667+3.88089*m ELSE 0.31411 END END a FROM pooled),\nqx AS (SELECT *,CASE WHEN x=90 THEN 1 ELSE least(m/(1+(1-a)*m),1) END q FROM ax),\nlx AS (SELECT *,coalesce(exp(sum(ln(nullif(1-q,0))) OVER(PARTITION BY sex,yr ORDER BY x ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)),1) l FROM qx),\nll AS (SELECT *,CASE WHEN x=90 THEN l/m ELSE l-(1-a)*l*q END Lx FROM lx),\nlt AS (SELECT *,sum(Lx) OVER(PARTITION BY sex,yr ORDER BY x DESC)/l ex FROM ll), std AS (SELECT r.sex,r.yr,sum(r.m*w.E)/sum(w.E) m_std FROM rates r JOIN rates w ON r.geo=w.geo AND r.sex=w.sex AND r.x=w.x AND w.yr=2019 WHERE r.x BETWEEN 75 AND 84 GROUP BY ALL)",
+  "formulas": [
+    {
+      "id": "F4_F5_e0_F_2019",
+      "kind": "query",
+      "expr": "SELECT ex FROM lt WHERE sex='F' AND yr=2019 AND x=0",
+      "expected": {
+        "golden_key": "pooled_e0_2019.F"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F4_F5_e0_M_2019",
+      "kind": "query",
+      "expr": "SELECT ex FROM lt WHERE sex='M' AND yr=2019 AND x=0",
+      "expected": {
+        "golden_key": "pooled_e0_2019.M"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F4_F5_e0_F_2021",
+      "kind": "query",
+      "expr": "SELECT ex FROM lt WHERE sex='F' AND yr=2021 AND x=0",
+      "expected": {
+        "golden_key": "pooled_e0_2021.F"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F4_F5_e0_M_2021",
+      "kind": "query",
+      "expr": "SELECT ex FROM lt WHERE sex='M' AND yr=2021 AND x=0",
+      "expected": {
+        "golden_key": "pooled_e0_2021.M"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F4_F5_e0_F_2024",
+      "kind": "query",
+      "expr": "SELECT ex FROM lt WHERE sex='F' AND yr=2024 AND x=0",
+      "expected": {
+        "golden_key": "pooled_e0_2024.F"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F4_F5_e0_M_2024",
+      "kind": "query",
+      "expr": "SELECT ex FROM lt WHERE sex='M' AND yr=2024 AND x=0",
+      "expected": {
+        "golden_key": "pooled_e0_2024.M"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F4_e65_change_F",
+      "kind": "query",
+      "expr": "SELECT max(ex) FILTER(WHERE yr=2024)-max(ex) FILTER(WHERE yr=2019) FROM lt WHERE x=65 AND sex='F'",
+      "expected": {
+        "golden_key": "pooled_e65_2024_minus_2019.F"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F4_e65_change_M",
+      "kind": "query",
+      "expr": "SELECT max(ex) FILTER(WHERE yr=2024)-max(ex) FILTER(WHERE yr=2019) FROM lt WHERE x=65 AND sex='M'",
+      "expected": {
+        "golden_key": "pooled_e65_2024_minus_2019.M"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F1_complete_countries",
+      "kind": "query",
+      "expr": "SELECT count(DISTINCT geo) FROM (SELECT geo,sex FROM rates GROUP BY geo,sex HAVING count(DISTINCT yr) FILTER(WHERE yr<=2019)>=12 AND count(DISTINCT yr) FILTER(WHERE yr IN(2019,2022,2023,2024))=4)",
+      "expected": {
+        "golden_key": "n_countries"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F6_Lee_Carter",
+      "kind": "analyze",
+      "expr": "Lee-Carter AT/F fit drift, compared to golden/lee_carter_kt_gap.csv (5 decimal places)",
+      "expected": {
+        "literal": -1.05985
+      },
+      "tolerance": {
+        "abs": 5e-06,
+        "rel": 0
+      },
+      "input_sql": "SELECT x,yr,greatest(D,0.5) deaths,E exposure FROM rates WHERE geo='AT' AND sex='F' AND yr<=2019 ORDER BY x,yr",
+      "args": [
+        "actuarial",
+        "leecarter",
+        "--table",
+        "replay_input",
+        "--age",
+        "x",
+        "--year",
+        "yr",
+        "--deaths",
+        "deaths",
+        "--exposure",
+        "exposure",
+        "--horizon",
+        "5"
+      ],
+      "value_key": "drift"
+    },
+    {
+      "id": "F7_F8_AE",
+      "kind": "query",
+      "expr": "SELECT sum(D)/sum(D_exp) FROM mortality_projection WHERE year=2024",
+      "expected": {
+        "golden_key": "ae_pooled_all_bands_2024"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F9_progress_lost",
+      "kind": "query",
+      "expr": "SELECT median(years_progress_lost) FROM mortality_kt WHERE year=2024 AND sex='F'",
+      "expected": {
+        "golden_key": "median_years_progress_lost_2024.F"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F10_sign_test",
+      "kind": "query",
+      "expr": "SELECT p FROM mortality_sign_test",
+      "expected": {
+        "golden_key": "sign_test_p_e0_gap_2024"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F11_prediction_interval",
+      "kind": "query",
+      "expr": "SELECT avg((e0<e0_lower)::INT) FROM mortality_life WHERE year=2024",
+      "expected": {
+        "golden_key": "share_country_sex_e0_below_90pi_2024"
+      },
+      "tolerance": {
+        "abs": 1e-06,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F13_country_bootstrap",
+      "kind": "analyze",
+      "expr": "BOOTSTRAP(LAMBDA(t,SUM(t[actual])/SUM(t[expected])),FILTER(ae24,ae24[band]=\"15-44\"),2000,20261121,\"geo\")",
+      "expected": {
+        "golden_key": "ae_2024_bootstrap.15-44"
+      },
+      "tolerance": {
+        "abs": 0.01,
+        "rel": 0
+      },
+      "input_sql": "SELECT geo,sum(D) actual,sum(D_exp) expected FROM mortality_projection WHERE year=2024 AND x BETWEEN 15 AND 44 GROUP BY geo ORDER BY geo",
+      "args": [
+        "bootstrap",
+        "--table",
+        "replay_input",
+        "--column",
+        "actual",
+        "--column2",
+        "expected",
+        "--statistic",
+        "ratio",
+        "--n",
+        "2000",
+        "--seed",
+        "20261121"
+      ],
+      "value_keys": [
+        "estimate",
+        "lower",
+        "upper"
+      ]
+    },
+    {
+      "id": "F12_M75_84_pre",
+      "kind": "query",
+      "expr": "SELECT -regr_slope(ln(m_std),yr) FROM std WHERE sex='M' AND yr BETWEEN 2010 AND 2019",
+      "expected": {
+        "golden_key": "improvement_rates.M_75-84.0"
+      },
+      "tolerance": {
+        "abs": 5e-07,
+        "rel": 0
+      }
+    },
+    {
+      "id": "F12_M75_84_post",
+      "kind": "query",
+      "expr": "SELECT -(ln(max(m_std) FILTER(WHERE yr=2024))-ln(max(m_std) FILTER(WHERE yr=2019)))/5 FROM std WHERE sex='M'",
+      "expected": {
+        "golden_key": "improvement_rates.M_75-84.1"
+      },
+      "tolerance": {
+        "abs": 5e-07,
+        "rel": 0
+      }
+    }
+  ],
+  "chart": {
+    "sql": "SELECT sex,yr,ex e0 FROM lt WHERE x=0",
+    "x": "yr",
+    "y": "e0",
+    "color": "sex",
+    "time": "yr",
+    "mark": "scatter"
+  },
+  "prepare": "prepare.py"
+}

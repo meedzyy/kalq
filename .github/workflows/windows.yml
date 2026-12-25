@@ -1,0 +1,128 @@
+name: windows
+
+# Builds the three Windows programs and really tries them on a Windows computer. It publishes
+# nothing and creates no release: it only keeps its results as downloads for 14 days.
+# Start it by hand (Actions, windows, Run workflow) or by a push that changes this file,
+# crates/ or the Windows kit.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/windows.yml"
+      - "crates/**"
+      - "packaging/windows/**"
+      - "scripts/check-windows-dlls.py"
+      - "example-projects/garden/**"
+      - "example-projects/sales/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # Static C runtime: the programs then need no Visual C++ runtime package. The DLL check
+  # below stops the run if that did not work.
+  RUSTFLAGS: "-C target-feature=+crt-static"
+  TARGET: x86_64-pc-windows-msvc
+
+jobs:
+  windows:
+    name: build and try on Windows
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          targets: x86_64-pc-windows-msvc
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: windows-crt-static
+
+      - name: Offline tests of the kit and the checks
+        shell: bash
+        run: |
+          python -m unittest discover -s packaging/windows -p "test_*.py"
+          python -m unittest discover -s scripts -p test_windows_dlls.py
+
+      - name: Build kalq, kalq-mcp, and kalq-studio
+        shell: bash
+        run: |
+          mkdir -p results
+          cargo build --release --locked --target "$TARGET" -p kalq-cli -p kalq-mcp -p kalq-server --features kalq-engine/bundled 2>&1 | tee results/build.log
+          ls -l "target/$TARGET/release/"*.exe
+
+      - name: List the DLLs the programs need (stop if one is not part of Windows)
+        shell: bash
+        run: |
+          bin="target/$TARGET/release"
+          python scripts/check-windows-dlls.py "$bin/kalq.exe" "$bin/kalq-mcp.exe" "$bin/kalq-studio.exe" 2>&1 | tee results/dlls.txt
+
+      - name: Version
+        shell: bash
+        run: |
+          "target/$TARGET/release/kalq.exe" --version | tee results/version.txt
+
+      - name: Assemble the kit (folder and zip)
+        shell: bash
+        run: |
+          python packaging/windows/make-kit.py --bin "target/$TARGET/release" --out kit-out
+          cat kit-out/Kalq-for-Windows.zip.sha256
+          ls -lR kit-out/Kalq | head -80
+
+      - name: Try it (offline block, examples, start/stop, port taken, pictures, normal user)
+        shell: pwsh
+        run: |
+          python packaging/windows/smoke.py --zip kit-out/Kalq-for-Windows.zip --out smoke-out
+
+      - name: Keep the results
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p smoke-out
+          cp -r results smoke-out/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: kalq-windows-kit
+          path: |
+            kit-out/Kalq-for-Windows.zip
+            kit-out/Kalq-for-Windows.zip.sha256
+          if-no-files-found: warn
+          retention-days: 14
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: kalq-windows-pictures
+          path: smoke-out/pictures/*.png
+          if-no-files-found: warn
+          retention-days: 14
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: kalq-windows-logs
+          path: |
+            smoke-out/smoke.log
+            smoke-out/results.json
+            smoke-out/firewall-rules.txt
+            smoke-out/start-*.log
+            smoke-out/garden-chart.html
+            smoke-out/results/*
+          if-no-files-found: warn
+          retention-days: 14

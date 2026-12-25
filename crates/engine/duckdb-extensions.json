@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "extension": "sqlite_scanner",
+  "duckdb_version": "v2.0.1",
+  "license": "MIT (DuckDB sqlite_scanner) + Public Domain (SQLite)",
+  "license_file": "packaging/LICENSE-sqlite_scanner.txt",
+  "platforms": [
+    {
+      "platform": "linux_amd64",
+      "rust_target": "x86_64-unknown-linux-gnu",
+      "status": "pinned",
+      "filename": "sqlite_scanner.duckdb_extension",
+      "url": "https://extensions.duckdb.org/v2.0.1/linux_amd64/sqlite_scanner.duckdb_extension.gz",
+      "sha256_gz": "20f413e16c630fc20c3317877babcd43affaf0c80d6808f96919f29dcd924a3c",
+      "sha256": "001fe717c67afba055e49f867a5d3850d3818e29fdf9f11d8992a321cc756054"
+    },
+    {
+      "platform": "linux_arm64",
+      "rust_target": "aarch64-unknown-linux-gnu",
+      "status": "unavailable",
+      "reason": "no verified sha256 pin for linux_arm64 yet; SQLite import is unavailable on this platform"
+    },
+    {
+      "platform": "osx_amd64",
+      "rust_target": "x86_64-apple-darwin",
+      "status": "unavailable",
+      "reason": "no verified sha256 pin for osx_amd64 yet; SQLite import is unavailable on this platform"
+    },
+    {
+      "platform": "osx_arm64",
+      "rust_target": "aarch64-apple-darwin",
+      "status": "unavailable",
+      "reason": "no verified sha256 pin for osx_arm64 yet; SQLite import is unavailable on this platform"
+    },
+    {
+      "platform": "windows_amd64",
+      "rust_target": "x86_64-pc-windows-msvc",
+      "status": "unavailable",
+      "reason": "no verified sha256 pin for windows_amd64 yet; SQLite import is unavailable on this platform"
+    }
+  ]
+}

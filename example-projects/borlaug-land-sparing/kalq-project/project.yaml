@@ -1,0 +1,56 @@
+{
+  "name": "borlaug-land-sparing",
+  "version": 1,
+  "tables": [
+    {
+      "name": "agri_panel",
+      "source": {
+        "path": "data/raw/agri_panel.parquet"
+      },
+      "format": "parquet"
+    }
+  ],
+  "formulas": [],
+  "views": [
+    {
+      "name": "world_borlaug",
+      "sql": "WITH w AS (  SELECT year, cereal_yield, cereal_prod, population,   cereal_prod / nullif(cereal_yield, 0) AS actual_cereal_ha   FROM agri_panel WHERE country = 'World' AND cereal_yield > 0 AND cereal_prod > 0), b AS (SELECT max(cereal_yield) FILTER (WHERE year = 1961) AS y1961, max(population) FILTER (WHERE year = 1961) AS p1961, max(actual_cereal_ha) FILTER (WHERE year = 1961) AS ha1961 FROM w) SELECT w.year, round(w.cereal_yield, 3) AS yield_t_ha, round(w.cereal_prod / 1e9, 3) AS prod_bt, round(w.actual_cereal_ha / 1e6, 1) AS actual_mha, round((w.cereal_prod / b.y1961) / 1e6, 1) AS counterfactual_1961_mha, round(((w.cereal_prod / b.y1961) - w.actual_cereal_ha) / 1e6, 1) AS land_spared_mha, round(100.0 * w.cereal_yield / b.y1961, 1) AS yield_idx_1961, round(100.0 * w.actual_cereal_ha / b.ha1961, 1) AS land_idx_1961, round(100.0 * w.population / b.p1961, 1) AS pop_idx_1961 FROM w CROSS JOIN b ORDER BY w.year"
+    },
+    {
+      "name": "country_yield_latest",
+      "sql": "WITH latest AS (SELECT max(year) AS y FROM agri_panel WHERE is_country AND cereal_yield IS NOT NULL AND cereal_prod IS NOT NULL) SELECT a.country, a.iso3, a.region, a.year, round(a.cereal_yield, 2) AS yield_t_ha, round(a.cereal_prod / 1e6, 2) AS prod_mt, round(a.gdp_pc, 0) AS gdp_pc FROM agri_panel a CROSS JOIN latest l WHERE a.is_country AND a.year = l.y AND a.cereal_yield > 0"
+    },
+    {
+      "name": "forest_vs_yield_1990_2020",
+      "sql": "WITH a AS (SELECT iso3, country, region, cereal_yield AS y0, forest_ha AS f0, ag_land_ha AS ag0 FROM agri_panel WHERE is_country AND year = 1990), b AS (SELECT iso3, cereal_yield AS y1, forest_ha AS f1, ag_land_ha AS ag1 FROM agri_panel WHERE is_country AND year = 2020) SELECT a.iso3, a.country, a.region, round(100.0 * (b.y1 / nullif(a.y0, 0) - 1.0), 1) AS yield_growth_pct, round(100.0 * (b.f1 / nullif(a.f0, 0) - 1.0), 1) AS forest_change_pct, round(100.0 * (b.ag1 / nullif(a.ag0, 0) - 1.0), 1) AS ag_land_change_pct FROM a JOIN b USING (iso3) WHERE a.y0 > 0 AND b.y1 > 0 AND a.f0 > 1000 AND b.f1 > 0"
+    }
+  ],
+  "charts": [
+    {
+      "name": "borlaug_land_sparing",
+      "spec_path": "charts/borlaug_land_sparing.yaml"
+    },
+    {
+      "name": "indexed_growth_comparison",
+      "spec_path": "charts/indexed_growth_comparison.yaml"
+    },
+    {
+      "name": "cereal_yield_map",
+      "spec_path": "charts/cereal_yield_map.yaml"
+    },
+    {
+      "name": "regional_yield_convergence",
+      "spec_path": "charts/regional_yield_convergence.yaml"
+    },
+    {
+      "name": "yield_vs_forest_scatter",
+      "spec_path": "charts/yield_vs_forest_scatter.yaml"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "borlaug-land-sparing",
+      "spec_path": "dashboards/borlaug-land-sparing.yaml"
+    }
+  ]
+}

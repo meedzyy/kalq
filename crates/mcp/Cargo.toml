@@ -1,0 +1,30 @@
+[package]
+name = "kalq-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "kalq MCP stdio server (hand-rolled JSON-RPC 2.0)"
+
+[lib]
+name = "kalq_mcp"
+path = "src/lib.rs"
+
+[[bin]]
+name = "kalq-mcp"
+path = "src/main.rs"
+
+[dependencies]
+kalq-cli = { path = "../cli", default-features = false }
+kalq-core.workspace = true
+kalq-engine = { workspace = true, default-features = false }
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+assert_cmd = "2"
+tempfile = "3"
+
+[features]
+default = ["bundled"]
+bundled = ["kalq-cli/bundled", "kalq-engine/bundled"]
+dev-download = ["kalq-cli/dev-download", "kalq-engine/dev-download"]

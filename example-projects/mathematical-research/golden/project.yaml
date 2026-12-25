@@ -1,0 +1,9 @@
+name: mathematical-research-results
+version: 1
+tables:
+- name: findings
+  source:
+    path: findings.json
+  format: json
+formulas: []
+charts: []

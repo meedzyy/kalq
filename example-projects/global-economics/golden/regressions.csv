@@ -1,0 +1,30 @@
+model,term,coef,se_hc3,p,n,r2
+m1_simple,Intercept,-0.028628,0.199663,0.885989,101,0.000273
+m1_simple,d_int_rev,-0.009109,0.063225,0.885442,101,0.000273
+m2_controls,Intercept,-1.326185,0.259603,0.0,101,0.281155
+m2_controls,C(income_group)[T.Low income],0.674782,0.716143,0.346068,101,0.281155
+m2_controls,C(income_group)[T.Lower middle income],2.204532,0.611199,0.00031,101,0.281155
+m2_controls,C(income_group)[T.Upper middle income],1.585508,0.451336,0.000443,101,0.281155
+m2_controls,d_int_rev,0.00803,0.069566,0.908103,101,0.281155
+m2_controls,int_rev_pre,0.029778,0.025534,0.243518,101,0.281155
+m2_controls,cpi_w,0.005413,0.01926,0.778673,101,0.281155
+m3_interaction,Intercept,-0.86949,0.333403,0.009109,101,0.14764
+m3_interaction,d_int_rev,-0.057805,0.127353,0.649904,101,0.14764
+m3_interaction,lmic,0.914273,0.646093,0.157045,101,0.14764
+m3_interaction,d_int_rev:lmic,0.067566,0.224656,0.763603,101,0.14764
+m3_interaction,int_rev_pre,0.061466,0.035872,0.086621,101,0.14764
+m3_interaction,cpi_w,0.009507,0.021238,0.654399,101,0.14764
+m4_huber_rlm,Intercept,-1.365907,0.294423,3e-06,101,
+m4_huber_rlm,C(income_group)[T.Low income],0.986792,0.671412,0.141636,101,
+m4_huber_rlm,C(income_group)[T.Lower middle income],1.893932,0.464405,4.5e-05,101,
+m4_huber_rlm,C(income_group)[T.Upper middle income],1.591884,0.410844,0.000107,101,
+m4_huber_rlm,d_int_rev,0.008344,0.048999,0.864783,101,
+m4_huber_rlm,int_rev_pre,0.031884,0.019332,0.099087,101,
+m4_huber_rlm,cpi_w,0.003187,0.018385,0.862362,101,
+m5_no_lka,Intercept,-1.2468,0.309073,5.5e-05,100,0.265008
+m5_no_lka,C(income_group)[T.Low income],0.823543,0.779917,0.290997,100,0.265008
+m5_no_lka,C(income_group)[T.Lower middle income],2.253735,0.646923,0.000494,100,0.265008
+m5_no_lka,C(income_group)[T.Upper middle income],1.627075,0.466624,0.000489,100,0.265008
+m5_no_lka,d_int_rev,-0.012835,0.086735,0.882363,100,0.265008
+m5_no_lka,int_rev_pre,0.019922,0.03657,0.585922,100,0.265008
+m5_no_lka,cpi_w,0.0027,0.019785,0.891437,100,0.265008
