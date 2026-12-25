@@ -15,7 +15,7 @@ This is an early version. Try it with the samples or with copies of your files.
 
 ## Folders, paths and links on Windows
 
-None of this has been tried on a Windows computer yet; it is what the programs are written to do.
+Automatic tests on a Windows computer pass. Nobody has tried it by hand yet.
 
 - **A path over 240 characters is refused.** If the full path of the project folder is longer than 240 characters (a deep OneDrive folder is a common case), Kalq says so and does not open the project. If only the path of one table's file is that long, only that table is not loaded and the project opens; a query on it says why. Either way, move the project (or the file) to a shorter folder, for example straight under `C:\` or in your user folder, and open it there.
 - **A link or junction in `data` that leads outside the project stops the whole project from opening on Windows.** The message names the folder. On Mac and Linux only that one file is refused. A link that cannot be followed (its target is gone) does the same. If the `data` folder itself is a link that leads outside, nothing in it is loaded. Remove the link, or copy the files into the project.
@@ -31,6 +31,7 @@ None of this has been tried on a Windows computer yet; it is what the programs a
 
 ## Things that may surprise you
 
+- **A fitted curve is the best one near your starting values, not always the best there is.** From a poor start, a fit can end at a curve that is better than all its neighbours and still wrong, such as a peak in the wrong place or an S-curve with a sudden step. Look at R² and at the picture, and try other starting values.
 - **Dates are read day first.** `03/04/2026` becomes 3 April 2026, unless the column can only be month first.
 - **Excel dates can stay as text offline.** Local XLSX import and export worked offline. Without the Excel extension the built-in reader can leave dates as text even with `--date-order`. Save as CSV if date order matters.
 - **Some web addresses are refused by mistake.** An address with no path, and a database-style name after the `?`, is treated as a database. Download the file and import it from your computer.

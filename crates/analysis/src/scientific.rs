@@ -79,8 +79,132 @@ pub fn fit_polynomial(x: &[f64], y: &[f64], degree: usize) -> Result<Fit> {
         1,
     )
 }
-/// Levenberg–Marquardt using central-difference Jacobians and augmented QR
-/// solves (avoids normal equations). An initial parameter guess is mandatory.
+/// Where one Levenberg–Marquardt descent ended. `cost` is the sum of squares measured in units
+/// of the spread of y, so 1 is "no better than the mean", whatever the units of the data.
+struct Descent {
+    params: Vec<f64>,
+    cost: f64,
+    iterations: usize,
+    at_minimum: bool,
+}
+/// One descent from `initial`, using central-difference Jacobians and augmented QR solves
+/// (avoids normal equations). `careful` keeps the steps small where a parameter has hardly any
+/// effect; without it they are large there. Which of the two finds the way depends on the curve.
+fn descend<F: Fn(f64, &[f64]) -> f64>(
+    x: &[f64],
+    y: &[f64],
+    initial: &[f64],
+    model: &F,
+    options: &FitOptions,
+    careful: bool,
+) -> Result<Descent> {
+    let n = x.len();
+    let k = initial.len();
+    let y_mean = y.iter().sum::<f64>() / n as f64;
+    let unit = y.iter().map(|v| (v - y_mean).powi(2)).sum::<f64>().sqrt();
+    require(unit > 0., "R² undefined for constant response")?;
+    let y_norm = y.iter().map(|v| (v / unit).powi(2)).sum::<f64>().sqrt();
+    let cost_at = |p: &[f64]| {
+        x.iter()
+            .zip(y)
+            .map(|(&x, &y)| ((model(x, p) - y) / unit).powi(2))
+            .sum::<f64>()
+    };
+    let mut p = initial.to_vec();
+    let mut trial = p.clone();
+    let mut jac = Mat::zeros(n + k, k);
+    let mut rhs = Mat::zeros(n + k, 1);
+    let mut residual = vec![0.; n];
+    let mut candidate = vec![0.; n];
+    let mut weight = vec![0f64; k];
+    let mut lambda: f64 = 1e-3;
+    // The last step changed nothing that counts: it was tiny, or within the rounding of the cost.
+    let mut still = false;
+    let mut cost = cost_at(&p);
+    require(cost.is_finite(), "non-finite model at initial guess")?;
+    let end = |params, cost, iterations, at_minimum| {
+        Ok(Descent {
+            params,
+            cost,
+            iterations,
+            at_minimum,
+        })
+    };
+    for iteration in 0..options.max_iterations {
+        // The curve goes through the points, measured against their own spread.
+        if cost <= options.tolerance.powi(2) {
+            return end(p, cost, iteration, true);
+        }
+        for i in 0..n {
+            residual[i] = (y[i] - model(x[i], &p)) / unit;
+            rhs[(i, 0)] = residual[i];
+        }
+        // Each model value carries a rounding error of about its own size times EPSILON; this is
+        // what that can change in the sum of squares.
+        let rounding = 8. * f64::EPSILON * (cost.sqrt() * y_norm + n as f64 * cost);
+        let mut gradient = 0f64;
+        // A small gradient or a tiny step alone proves nothing: where the curve is flat (a bad
+        // start) both are small far from any answer. At a minimum every parameter has an effect
+        // and moving any one of them can win no more than the rounding.
+        let mut at_minimum = true;
+        for j in 0..k {
+            let h = f64::EPSILON.cbrt() * (1. + p[j].abs());
+            trial.copy_from_slice(&p);
+            trial[j] += h;
+            for i in 0..n {
+                candidate[i] = model(x[i], &trial);
+            }
+            trial[j] = p[j] - h;
+            for i in 0..n {
+                jac[(i, j)] = (candidate[i] - model(x[i], &trial)) / (2. * h * unit);
+                require(jac[(i, j)].is_finite(), "non-finite model Jacobian")?;
+            }
+            let effect = (0..n).map(|i| jac[(i, j)].powi(2)).sum::<f64>().sqrt();
+            let along = (0..n).map(|i| jac[(i, j)] * residual[i]).sum::<f64>().abs();
+            gradient = gradient.max(along);
+            at_minimum &= effect * (1. + p[j].abs()) > 1e-6
+                && ((along / effect).powi(2) <= 1e-12 * cost + rounding || cost <= 1e-16);
+            // Damp each parameter by its effect, or a parameter of size 1e9 could never move.
+            weight[j] = weight[j].max(effect).min(1.);
+            if careful {
+                weight[j] = weight[j].max(1. / (1. + p[j].abs()));
+            }
+            let damping = lambda.sqrt() * if weight[j] > 0. { weight[j] } else { 1. };
+            for i in 0..k {
+                jac[(n + i, j)] = if i == j { damping } else { 0. };
+            }
+        }
+        if at_minimum && (still || gradient <= options.tolerance * (1. + cost.sqrt())) {
+            return end(p, cost, iteration, true);
+        }
+        let delta = jac.qr().solve_lstsq(&rhs);
+        for j in 0..k {
+            trial[j] = p[j] + delta[(j, 0)];
+        }
+        let new_cost = cost_at(&trial);
+        let step = (0..k).map(|j| delta[(j, 0)].powi(2)).sum::<f64>().sqrt();
+        let size = 1. + p.iter().map(|p| p * p).sum::<f64>().sqrt();
+        let within_rounding = (new_cost - cost).abs() <= rounding && step <= 1e-7 * size;
+        if new_cost.is_finite() && new_cost < cost {
+            still = within_rounding || step <= options.tolerance * size;
+            p.copy_from_slice(&trial);
+            cost = new_cost;
+            lambda = (lambda / 3.).max(1e-15);
+        } else {
+            still = within_rounding;
+            lambda *= 10.;
+            if !lambda.is_finite() {
+                break;
+            }
+        }
+    }
+    end(p, cost, options.max_iterations, false)
+}
+/// Least-squares fit of any curve by Levenberg–Marquardt. An initial parameter guess is mandatory.
+///
+/// An answer is given only if it stands at a minimum: it is nudged in several directions and
+/// fitted again, and none of these fits may end lower. It can still be a minimum that is not the
+/// best one there is; that depends on the initial guess. `max_iterations` holds for each descent.
 pub fn curve_fit<F: Fn(f64, &[f64]) -> f64>(
     x: &[f64],
     y: &[f64],
@@ -97,91 +221,55 @@ pub fn curve_fit<F: Fn(f64, &[f64]) -> f64>(
             && options.max_iterations > 0,
         "invalid fit options",
     )?;
-    let n = x.len();
-    let k = initial.len();
-    let mut p = initial.to_vec();
-    let mut trial = p.clone();
-    let mut jac = Mat::zeros(n + k, k);
-    let mut rhs = Mat::zeros(n + k, 1);
-    let mut residual = vec![0.; n];
-    let mut candidate = vec![0.; n];
-    let mut lambda: f64 = 1e-3;
-    // The last step changed nothing that counts: it was tiny, or within the rounding of the cost.
-    let mut still = false;
-    let y_norm = y.iter().map(|v| v * v).sum::<f64>().sqrt();
-    let y_mean = y.iter().sum::<f64>() / n as f64;
-    let y_spread = y.iter().map(|v| (v - y_mean).powi(2)).sum::<f64>().sqrt();
-    let mut cost = x
-        .iter()
-        .zip(y)
-        .map(|(&x, &y)| (model(x, &p) - y).powi(2))
-        .sum::<f64>();
-    require(cost.is_finite(), "non-finite model at initial guess")?;
-    for iteration in 0..options.max_iterations {
-        if cost <= options.tolerance.powi(2) {
-            return fit_result(x, y, p, &model, iteration);
+    let mut best = descend(x, y, initial, &model, &options, true)?;
+    if let Ok(other) = descend(x, y, initial, &model, &options, false) {
+        if other.cost < best.cost {
+            best = other;
         }
-        for i in 0..n {
-            residual[i] = y[i] - model(x[i], &p);
-            rhs[(i, 0)] = residual[i];
+    }
+    let mut iterations = best.iterations;
+    'lower: while best.at_minimum && iterations < options.max_iterations {
+        // Residuals of 1e-8 of the spread: the curve goes through the points, nothing to improve.
+        if best.cost <= 1e-16 {
+            return fit_result(x, y, best.params, &model, iterations);
         }
-        for j in 0..k {
-            let h = f64::EPSILON.cbrt() * (1. + p[j].abs());
-            trial.copy_from_slice(&p);
-            trial[j] += h;
-            for i in 0..n {
-                candidate[i] = model(x[i], &trial);
-            }
-            trial[j] = p[j] - h;
-            for i in 0..n {
-                jac[(i, j)] = (candidate[i] - model(x[i], &trial)) / (2. * h);
-                require(jac[(i, j)].is_finite(), "non-finite model Jacobian")?;
-            }
-            for i in 0..k {
-                jac[(n + i, j)] = if i == j { lambda.sqrt() } else { 0. };
-            }
-        }
-        let gradient = (0..k)
-            .map(|j| (0..n).map(|i| jac[(i, j)] * residual[i]).sum::<f64>().abs())
-            .fold(0., f64::max);
-        // A small gradient or a tiny step alone proves nothing: where the curve is flat (a bad
-        // start) both are small far from any answer. At a minimum every parameter has an effect
-        // and what is left over points along none of them, whatever the units.
-        let at_minimum = (0..k).all(|j| {
-            let effect = (0..n).map(|i| jac[(i, j)].powi(2)).sum::<f64>().sqrt();
-            let along = (0..n).map(|i| jac[(i, j)] * residual[i]).sum::<f64>().abs();
-            effect > 0. && (along <= 1e-6 * effect * cost.sqrt() || cost.sqrt() <= 1e-8 * y_spread)
-        });
-        if at_minimum && (still || gradient <= options.tolerance * (1. + cost.sqrt())) {
-            return fit_result(x, y, p, &model, iteration);
-        }
-        let delta = jac.qr().solve_lstsq(&rhs);
-        for j in 0..k {
-            trial[j] = p[j] + delta[(j, 0)];
-        }
-        let new_cost = x
-            .iter()
-            .zip(y)
-            .map(|(&x, &y)| (model(x, &trial) - y).powi(2))
-            .sum::<f64>();
-        let step = (0..k).map(|j| delta[(j, 0)].powi(2)).sum::<f64>().sqrt();
-        let size = 1. + p.iter().map(|p| p * p).sum::<f64>().sqrt();
-        // Each model value carries a rounding error of about its own size times EPSILON; this is
-        // what that can change in the sum of squares.
-        let rounding = 8. * f64::EPSILON * (cost.sqrt() * y_norm + n as f64 * cost);
-        let within_rounding = (new_cost - cost).abs() <= rounding && step <= 1e-7 * size;
-        if new_cost.is_finite() && new_cost < cost {
-            still = within_rounding || step <= options.tolerance * size;
-            p.copy_from_slice(&trial);
-            cost = new_cost;
-            lambda = (lambda / 3.).max(1e-15);
-        } else {
-            still = within_rounding;
-            lambda *= 10.;
-            if !lambda.is_finite() {
-                break;
+        // Small nudges of all parameters together, then each one alone halved and doubled.
+        let k = initial.len();
+        for nudge in 0..16 + 2 * k {
+            let start: Vec<f64> = best
+                .params
+                .iter()
+                .enumerate()
+                .map(|(j, p)| {
+                    if nudge >= 16 {
+                        let factor = if nudge % 2 == 0 { 0.5 } else { 2. };
+                        return if j == (nudge - 16) / 2 {
+                            p * factor
+                        } else {
+                            *p
+                        };
+                    }
+                    let sign = if (nudge % 2 == 1 && j % 2 == 1) != (nudge >= 8) {
+                        -1.
+                    } else {
+                        1.
+                    };
+                    let far = if nudge % 8 < 4 { 1e-3 } else { 3e-2 };
+                    let size = if nudge % 4 < 2 { p.abs() } else { 1. + p.abs() };
+                    p + sign * far * size
+                })
+                .collect();
+            // A nudge to where the model has no value says nothing about the answer.
+            let Ok(other) = descend(x, y, &start, &model, &options, false) else {
+                continue;
+            };
+            if other.cost < best.cost * (1. - 1e-6) {
+                iterations += other.iterations.max(1);
+                best = other;
+                continue 'lower;
             }
         }
+        return fit_result(x, y, best.params, &model, iterations);
     }
     Err(Error::Numerical(
         "Levenberg–Marquardt did not converge".into(),

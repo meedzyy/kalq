@@ -204,8 +204,15 @@ fn a_bad_start_is_not_called_an_answer() {
     ];
     // Three starts far away: too steep, everything on the flat top, everything on the flat foot.
     for start in [[69.35, 26.7, 2.44], [10., 0.8, -100.], [10., 0.8, 1000.]] {
-        let r = fit_logistic(&x, &y, start);
-        assert!(r.is_err(), "{start:?} gave {:?}", r.unwrap().params);
+        // Either it finds the real curve all the same, or it says that it found none.
+        if let Ok(r) = fit_logistic(&x, &y, start) {
+            assert!(
+                r.r2 > 0.97 && (r.params[2] - 8.35).abs() < 0.3,
+                "{start:?} gave {:?}, R² {}",
+                r.params,
+                r.r2
+            );
+        }
     }
     // From a sensible start the same data has its answer.
     let r = fit_logistic(&x, &y, [9., 1., 8.]).unwrap();
@@ -219,6 +226,64 @@ fn a_bad_start_is_not_called_an_answer() {
     let y = x.map(|x: f64| 2. * (0.3 * x).exp());
     let model = |x: f64, p: &[f64]| p[0] * (p[1] * x).exp();
     assert!(curve_fit(&x, &y, &[2., -1000.], model, FitOptions::default()).is_err());
+}
+/// A curve with a pole: from a start far off, large steps end on the wrong side of it (K below
+/// zero), small ones find the way.
+#[test]
+fn michaelis_menten_from_far_away() {
+    let x: Vec<f64> = (0..12).map(|i| 0.2 + f64::from(i) * 0.7).collect();
+    let model = |x: f64, p: &[f64]| p[0] * x / (p[1] + x);
+    for (truth, start) in [
+        ([9.76, 3.74], [0.041, 33.422]),
+        ([5.88, 1.46], [0.027, 988.552]),
+        ([6.67, 2.18], [0.009, 151.178]),
+    ] {
+        let y: Vec<f64> = x.iter().map(|&x| model(x, &truth)).collect();
+        let r = curve_fit(&x, &y, &start, model, FitOptions::default())
+            .unwrap_or_else(|e| panic!("{start:?}: {e}"));
+        near(r.params[0], truth[0]);
+        near(r.params[1], truth[1]);
+    }
+}
+/// The answer must not depend on the units of the data.
+#[test]
+fn fits_work_at_every_size() {
+    let x: Vec<f64> = (1..=6).map(f64::from).collect();
+    let model = |x: f64, p: &[f64]| p[0] * x.powf(p[1]);
+    for size in [1e-15, 1e-12, 1e-9, 1e-3, 1., 1e6, 1e9, 1e12] {
+        for exact in [true, false] {
+            let noise = [0.01, -0.02, 0.015, 0., -0.01, 0.005];
+            let y: Vec<f64> = (0..6)
+                .map(|i| 3. * size * x[i].powf(1.5) * if exact { 1. } else { 1. + noise[i] })
+                .collect();
+            for start in [[size, 0.5], [size, 3.], [2.5 * size, 1.2]] {
+                let r = curve_fit(&x, &y, &start, model, FitOptions::default())
+                    .unwrap_or_else(|e| panic!("size {size:e} start {start:?}: {e}"));
+                assert!(
+                    r.r2 > 0.999
+                        && (r.params[0] / size - 3.).abs() < 0.1
+                        && (r.params[1] - 1.5).abs() < 0.03,
+                    "size {size:e} start {start:?}: {:?}",
+                    r.params
+                );
+            }
+        }
+    }
+}
+/// Large values with small differences: the last digits are all rounding, the fit must still end.
+#[test]
+fn fit_ends_when_only_rounding_is_left() {
+    let x: Vec<f64> = (0..10).map(|i| f64::from(i) * 0.1).collect();
+    let noise = [0.3, -1.1, 0.8, 0.1, -0.4, 1.3, -0.9, 0.2, -0.6, 0.7];
+    let y: Vec<f64> = (0..10)
+        .map(|i| 1e6 * (1.5e-6 * x[i]).exp() + noise[i])
+        .collect();
+    let model = |x: f64, p: &[f64]| p[0] * (p[1] * x).exp();
+    for start in [[0.99e6, 1e-6], [1e6, 2e-6], [1.01e6, 3e-6]] {
+        let r = curve_fit(&x, &y, &start, model, FitOptions::default())
+            .unwrap_or_else(|e| panic!("{start:?}: {e}"));
+        assert!((r.params[0] - 1e6).abs() < 3., "{:?}", r.params);
+    }
 }
 #[test]
 fn fit_iteration_limit() {
