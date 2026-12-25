@@ -17,11 +17,9 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
-  # The Linux job's linker died with signal 7 ("Bus error") four times. Not proven why: a full
-  # disk or too little memory for several linkers at once are the suspects. So the test programs
-  # carry only line tables (small, and panics still name file and line), the Linux job links with
-  # fewer parallel jobs, and the job prints free space and
-  # memory before and after.
+  # The Linux job's linker died with signal 7 ("Bus error") because the disk was full. So the test
+  # programs carry only line tables, on Linux no debug data at all (see that step; panics still
+  # name file and line), and the job prints free space and memory before and after.
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
   CARGO_PROFILE_TEST_DEBUG: line-tables-only
   RUST_BACKTRACE: "1"
@@ -87,11 +85,17 @@ jobs:
       - name: THIRD-PARTY.md is up to date
         if: runner.os == 'Linux'
         run: python scripts/third-party.py --check
-      - name: Fewer parallel jobs (Linux only; the suspected cause is not proven)
+      # Run 51744776259: the test programs filled the disk (`target` 85 GB of 145) and the linker
+      # stopped with signal 7. With gcc even "line tables only" means full debug data for DuckDB.
+      - name: No debug data and fewer parallel jobs (Linux only; the disk was full)
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          echo "CARGO_BUILD_JOBS=2" >> "$GITHUB_ENV"
+          {
+            echo "CARGO_BUILD_JOBS=2"
+            echo "CARGO_PROFILE_DEV_DEBUG=0"
+            echo "CARGO_PROFILE_TEST_DEBUG=0"
+          } >> "$GITHUB_ENV"
       - name: Free space and memory before linking
         shell: bash
         run: |

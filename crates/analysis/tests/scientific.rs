@@ -165,6 +165,35 @@ fn fit_nonfinite_model() {
     )
     .is_err());
 }
+/// The last digit of `powf` differs between systems (a power fit of this very table gave up on
+/// Windows only). Whatever the last digit does, the fit must end with the same answer.
+#[test]
+fn fit_survives_the_last_digit() {
+    let x = [1., 2., 3., 4., 5., 6.];
+    let y = [2.1, 3.9, 6.2, 7.8, 10.1, 12.2];
+    let reference = fit_power(&x, &y).unwrap();
+    for seed in 1..=400u64 {
+        let state = std::cell::Cell::new(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15));
+        let last_digit = || {
+            let mut s = state.get();
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            state.set(s);
+            1. + ((s >> 32) % 3) as f64 * f64::EPSILON - f64::EPSILON
+        };
+        let r = curve_fit(
+            &x,
+            &y,
+            &[2., 1.],
+            |x, p| p[0] * x.powf(p[1]) * last_digit(),
+            FitOptions::default(),
+        )
+        .unwrap_or_else(|e| panic!("seed {seed}: {e}"));
+        near(r.params[0], reference.params[0]);
+        near(r.params[1], reference.params[1]);
+    }
+}
 #[test]
 fn fit_iteration_limit() {
     assert!(curve_fit(

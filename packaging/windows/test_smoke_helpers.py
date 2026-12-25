@@ -19,6 +19,10 @@ Active Connections
 
 
 class T(unittest.TestCase):
+    def test_windows_powershell_gets_its_own_module_paths(self):
+        env = {"PSModulePath": "7", "PSMODULEPATH": "7", "Path": "p"}
+        self.assertEqual(smoke.windows_powershell_env(env), {"Path": "p"})
+
     def test_find_url(self):
         text = "  banner\nhttp://127.0.0.1:50321/?token=" + "ab" * 32 + "\nmore"
         self.assertEqual(smoke.find_url(text), (50321, "ab" * 32))

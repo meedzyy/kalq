@@ -106,6 +106,10 @@ pub fn curve_fit<F: Fn(f64, &[f64]) -> f64>(
     let mut residual = vec![0.; n];
     let mut candidate = vec![0.; n];
     let mut lambda: f64 = 1e-3;
+    // Set while the search only moves within the rounding of the cost: `Some(true)` when it got
+    // there with a tiny step, which is an answer although no further step can improve it.
+    let mut settled: Option<bool> = None;
+    let y_norm = y.iter().map(|v| v * v).sum::<f64>().sqrt();
     let mut cost = x
         .iter()
         .zip(y)
@@ -151,9 +155,18 @@ pub fn curve_fit<F: Fn(f64, &[f64]) -> f64>(
             .zip(y)
             .map(|(&x, &y)| (model(x, &trial) - y).powi(2))
             .sum::<f64>();
+        let step = (0..k).map(|j| delta[(j, 0)].powi(2)).sum::<f64>().sqrt();
+        let small_step = step <= 1e-7 * (1. + p.iter().map(|p| p * p).sum::<f64>().sqrt());
+        // Each model value carries a rounding error of about its own size times EPSILON; this is
+        // what that can change in the sum of squares.
+        let rounding = 8. * f64::EPSILON * (cost.sqrt() * y_norm + n as f64 * cost);
         if new_cost.is_finite() && new_cost < cost {
             let improvement = cost - new_cost;
-            let step = (0..k).map(|j| delta[(j, 0)].powi(2)).sum::<f64>().sqrt();
+            settled = if improvement <= rounding && small_step {
+                Some(settled.unwrap_or(true))
+            } else {
+                None
+            };
             p.copy_from_slice(&trial);
             cost = new_cost;
             lambda = (lambda / 3.).max(1e-15);
@@ -163,11 +176,16 @@ pub fn curve_fit<F: Fn(f64, &[f64]) -> f64>(
                 return fit_result(x, y, p, &model, iteration + 1);
             }
         } else {
+            let within = new_cost - cost <= rounding;
+            settled = Some(within && settled.unwrap_or(small_step));
             lambda *= 10.;
             if !lambda.is_finite() {
                 break;
             }
         }
+    }
+    if settled == Some(true) {
+        return fit_result(x, y, p, &model, options.max_iterations);
     }
     Err(Error::Numerical(
         "Levenberg–Marquardt did not converge".into(),

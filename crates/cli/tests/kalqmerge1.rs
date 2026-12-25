@@ -21,6 +21,12 @@ fn project() -> (tempfile::TempDir, Ctx) {
     (d, ctx)
 }
 
+/// A path as text inside double quotes in YAML, where a backslash starts an escape: Windows also
+/// takes forward slashes.
+fn in_yaml(path: &std::path::Path) -> String {
+    path.display().to_string().replace('\\', "/")
+}
+
 fn custom_visual(name: &str) -> Value {
     let mut v =
         serde_json::to_value(kalq_viz::visual::builtin_visual("lollipop").unwrap()).unwrap();
@@ -41,7 +47,7 @@ fn saved_custom_visual_chart_sql_is_validated() {
         d.path().join("charts/evil.yaml"),
         format!(
             "mark: custom\nvisual: lollipop\nencoding:\n  slots:\n    category: {{field: x}}\n    value: {{field: v, aggregate: sum}}\nsource:\n  sql: \"SELECT * FROM read_csv('{}')\"\n",
-            leak.display()
+            in_yaml(&leak)
         ),
     )
     .unwrap();
@@ -125,7 +131,7 @@ fn dashboard_parameter_values_sql_is_validated() {
     let (d, ctx) = project();
     let dash = kalq_core::Dashboard::from_yaml(&format!(
         "parameters:\n- id: p\n  kind: select\n  values: {{sql: \"SELECT * FROM read_csv('{}')\"}}\npages:\n- id: main\n  tiles: []\n",
-        d.path().join("a.csv").display()
+        in_yaml(&d.path().join("a.csv"))
     ))
     .unwrap();
     let err = ops::dashboards::put(&ctx, "d", &dash).unwrap_err();
@@ -145,7 +151,7 @@ fn offline_export_validates_tile_sql() {
         d.path().join("dashboards/x.yaml"),
         format!(
             "pages:\n- id: main\n  tiles:\n  - id: t\n    kind: table\n    sql: \"SELECT * FROM read_csv('{}')\"\n",
-            data_file.display()
+            in_yaml(&data_file)
         ),
     )
     .unwrap();

@@ -333,7 +333,11 @@ fn read_damaged(name: &str, bytes: &[u8]) -> Outcome {
         .unwrap()
         .read_to_string(&mut err)
         .unwrap();
-    let answer = out.lines().find_map(|l| l.strip_prefix("RESULT "));
+    // The test harness prints `test NAME ... ` first and without a line end, so the answer is not
+    // at the start of its line.
+    let answer = out
+        .lines()
+        .find_map(|l| l.split_once("RESULT ").map(|(_, answer)| answer));
     match (status.success(), answer) {
         (true, Some(a)) => {
             if let Some(n) = a.strip_prefix("ROWS ") {
@@ -345,7 +349,7 @@ fn read_damaged(name: &str, bytes: &[u8]) -> Outcome {
             }
         }
         _ => panic!(
-            "{name}: CRASH: the reader ended with {status} and no answer; last of stderr: {}",
+            "{name}: CRASH: the reader ended with {status} and no answer; stdout: {out:?}; last of stderr: {}",
             err.lines().rev().take(5).collect::<Vec<_>>().join(" | ")
         ),
     }

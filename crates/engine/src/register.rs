@@ -450,6 +450,7 @@ impl Engine {
     ) -> Result<(std::collections::BTreeMap<String, String>, Vec<String>)> {
         crate::refuse_database(t)?;
         let l = self.project_source(&resolve_loc(project, t)?)?;
+        check_folder_name(self, &l)?;
         maybe_httpfs(self, &l)?;
         if snapshot::eligible(self, t, &l) {
             let snap = snapshot::ensure(self, project, t, &l)?;
@@ -545,6 +546,27 @@ impl Engine {
     }
 }
 
+/// DuckDB's text, Parquet and Excel readers take their path as a pattern, so [`snapshot::reader_pattern`]
+/// escapes `[`, `*` and `?`; the lock compares that text with the project's plain folder name. Below
+/// the data folder this is fine. In the project folder's own path the two never match, and the lock
+/// is not widened with a pattern: say which folder it is and what to do.
+fn check_folder_name(e: &Engine, loc: &str) -> Result<()> {
+    let Some(root) = e.project_root().filter(|_| !is_url(loc)) else {
+        return Ok(());
+    };
+    let special = |c: &std::path::Component| {
+        matches!(c, std::path::Component::Normal(_))
+            && c.as_os_str().to_string_lossy().contains(['[', '*', '?'])
+    };
+    match root.components().find(special) {
+        Some(folder) => Err(Error::Plain(format!(
+            "Kalq can't open this table because the name of the folder '{}' holds [, * or ?. Rename the folder and open the project again.",
+            folder.as_os_str().to_string_lossy()
+        ))),
+        None => Ok(()),
+    }
+}
+
 /// Windows only: the folders from the project down to this table's file, and the file, must hold
 /// no link or junction that leads outside the project or cannot be followed (`paths::outward_link_on_way`;
 /// a few lookups, made before `windows_real_loc` resolves the links away). Elsewhere nothing.
@@ -583,7 +605,16 @@ fn missing_file(source: &str, root: &Path, error: &std::io::Error) -> Option<Str
         .and_then(|a| path.strip_prefix(a).ok())
         .and_then(Path::to_str)
         .unwrap_or("");
-    let several = tail.contains(['*', '?']);
+    // On Windows no name can hold `*` or `?`, and Windows itself takes `*\..` away before looking,
+    // so the whole text counts there and not only the part that does not exist.
+    let several = if cfg!(windows) {
+        source
+            .strip_prefix(r"\\?\")
+            .unwrap_or(source)
+            .contains(['*', '?'])
+    } else {
+        tail.contains(['*', '?'])
+    };
     if !several && error.kind() != std::io::ErrorKind::NotFound {
         return None;
     }
@@ -720,6 +751,7 @@ pub(crate) fn register(e: &Engine, project: &Project, t: &TableDef) -> Result<()
     match t.format {
         Format::Csv | Format::Tsv => {
             let l = loc(t)?;
+            check_folder_name(e, &l)?;
             if snapshot::eligible(e, t, &l) {
                 return snapshot_view(&l);
             }
@@ -777,6 +809,7 @@ pub(crate) fn register(e: &Engine, project: &Project, t: &TableDef) -> Result<()
         }
         Format::Parquet => {
             let l = loc(t)?;
+            check_folder_name(e, &l)?;
             maybe_httpfs(e, &l)?;
             let args = opt_args(t, READER_SKIP, &[])?;
             view(format!(
@@ -786,6 +819,7 @@ pub(crate) fn register(e: &Engine, project: &Project, t: &TableDef) -> Result<()
         }
         Format::Json | Format::HttpJson | Format::Ndjson => {
             let l = loc(t)?;
+            check_folder_name(e, &l)?;
             if snapshot::eligible(e, t, &l) {
                 return snapshot_view(&l);
             }
@@ -803,6 +837,7 @@ pub(crate) fn register(e: &Engine, project: &Project, t: &TableDef) -> Result<()
         Format::Xlsx => {
             let l = loc(t)?;
             if e.ensure_ext("excel").is_ok() {
+                check_folder_name(e, &l)?;
                 if snapshot::eligible(e, t, &l) {
                     return snapshot_view(&l);
                 }

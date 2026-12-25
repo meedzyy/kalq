@@ -123,8 +123,6 @@ enum Control {
     Required,
     /// Readable without the lock when the machine allows it; otherwise `NOT RUN` with the reason.
     IfMachineAllows,
-    /// A spelling DuckDB itself does not read even without the lock (`\\?\` is a pattern there).
-    None,
 }
 
 /// `path` is refused by the lock with a refusal text, and the control holds.
@@ -146,7 +144,6 @@ fn assert_refused(locked: &Engine, what: &str, path: &str, control: Control) {
                 return;
             }
         }
-        Control::None => {}
     }
     match read(locked, path) {
         Ok(rows) => panic!("{what}: {path} was READ with the lock on: {rows:?}"),
@@ -299,26 +296,6 @@ fn a_table_is_one_file_a_pattern_is_refused_with_one_sentence() {
 }
 
 #[test]
-fn a_project_folder_with_brackets_works() {
-    let tmp = tempfile::tempdir().unwrap();
-    let dir = tmp.path().join("Reports [2026]");
-    let mut project = Project::init(&dir).unwrap();
-    fs::write(dir.join("data/a[1].csv"), "x\n5\n").unwrap();
-    fs::create_dir(dir.join("data/[q]")).unwrap();
-    fs::write(dir.join("data/[q]/b.csv"), "x\n6\n").unwrap();
-    project.tables = vec![
-        table("Br", "data/a[1].csv"),
-        table("InBr", "data/[q]/b.csv"),
-    ];
-    project.save().unwrap();
-    let (e, failures) =
-        Engine::open_locked_lenient(&project_of(&dir), &EngineConfig::default()).unwrap();
-    assert!(failures.is_empty(), "{failures:?}");
-    assert_eq!(first(&e, "SELECT sum(x) FROM Br"), serde_json::json!(5));
-    assert_eq!(first(&e, "SELECT sum(x) FROM InBr"), serde_json::json!(6));
-}
-
-#[test]
 fn reading_outside_the_project_is_refused() {
     let f = fixture();
     let e = open(&f.dir);
@@ -355,14 +332,43 @@ fn reading_outside_the_project_is_refused() {
     for (what, path) in required {
         assert_refused(&e, what, &path, Control::Required);
     }
-    // Spellings DuckDB does not read even with the lock off: only the refusal text is checked.
+    // The verbatim and device spellings. Of the project's own file: refused, or read as exactly
+    // that file (DuckDB reads some of them). Of anything outside, also by climbing out from an
+    // inside folder: never read, whatever the text of the error.
     for (what, path) in [
         ("verbatim, inside", format!(r"\\?\{d}\data\a.csv")),
-        ("verbatim, outside", format!(r"\\?\{outside}")),
-        ("device form, outside", format!(r"\\.\{outside}")),
         ("device form, inside", format!(r"\\.\{d}\data\a.csv")),
     ] {
-        assert_refused(&e, what, &path, Control::None);
+        if let Ok(rows) = read(&e, &path) {
+            eprintln!("INFO: DuckDB reads {what}: {path}");
+            assert_eq!(rows, vec![vec![serde_json::json!(1)]], "{what}: {path}");
+        }
+    }
+    let forward = |p: &str| p.replace('\\', "/");
+    for (what, path) in [
+        ("verbatim, outside", format!(r"\\?\{outside}")),
+        ("device form, outside", format!(r"\\.\{outside}")),
+        (
+            "verbatim, outside, forward slashes",
+            forward(&format!(r"\\?\{outside}")),
+        ),
+        ("verbatim, dot dot", format!(r"\\?\{d}\data\..\..\peer.csv")),
+        (
+            "verbatim, dot dot, forward slashes",
+            forward(&format!(r"\\?\{d}\data\..\..\peer.csv")),
+        ),
+        (
+            "device form, dot dot",
+            format!(r"\\.\{d}\data\..\..\peer.csv"),
+        ),
+    ] {
+        match read(&e, &path) {
+            Ok(rows) => panic!("{what}: {path} was READ with the lock on: {rows:?}"),
+            Err(text) => eprintln!(
+                "INFO: {what}: not read: {}",
+                text.lines().next().unwrap_or("")
+            ),
+        }
     }
 }
 

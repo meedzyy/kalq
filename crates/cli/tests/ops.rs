@@ -695,7 +695,11 @@ fn view_definitions_from_the_project_file_are_validated_on_open() {
     assert!(y.contains("SELECT 1 AS x"), "{y}");
     let y = y.replace(
         "SELECT 1 AS x",
-        &format!("\"SELECT 1 AS x; COPY (SELECT 1) TO '{}'\"", leak.display()),
+        // Forward slashes: a backslash starts an escape inside double quotes in YAML.
+        &format!(
+            "\"SELECT 1 AS x; COPY (SELECT 1) TO '{}'\"",
+            leak.display().to_string().replace('\\', "/")
+        ),
     );
     std::fs::write(&f, y).unwrap();
     let ctx = ops::Ctx::open(d.path(), &Default::default(), false).unwrap();

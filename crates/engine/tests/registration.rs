@@ -116,11 +116,11 @@ fn csv_table(name: &str, path: &str) -> TableDef {
 /// two likely reasons, on every system; `*` and `?` additionally mean "several were meant" (on
 /// Windows they cannot be in a name; on Mac and Linux a name may hold them, so both are said).
 /// A bracket alone is an ordinary character (`a[1].csv`). Files and folders whose real names hold
-/// brackets, also the project's own folder, work.
+/// brackets work (the project's own folder: see the next test).
 #[test]
 fn a_missing_table_file_is_named_and_patterns_are_not_called_files() {
     let dir = tempfile::tempdir().unwrap();
-    let root = dir.path().join("Reports [2026]");
+    let root = dir.path().join("Reports 2026");
     let mut project = Project::init(&root).unwrap();
     std::fs::write(root.join("data/a[1].csv"), "x\n5\n").unwrap();
     std::fs::write(root.join("data/a1.csv"), "x\n7\n").unwrap();
@@ -199,13 +199,49 @@ fn a_missing_table_file_is_named_and_patterns_are_not_called_files() {
     // A query on a table that could not be loaded says why, in the same words.
     let said = engine
         .query("SELECT * FROM MovedBr")
-        .err()
-        .expect("must fail")
+        .expect_err("must fail")
         .to_string();
     assert!(
         said.contains("Kalq can't find the file") && said.contains("moved[2].csv"),
         "{said}"
     );
+}
+
+/// The project's own folder, or one above it, holds a bracket. The lock compares paths as plain
+/// text, and the reader needs the bracket escaped, so the two never agree. The lock is not widened
+/// for it: the table is refused with one sentence that names the folder and the way out.
+#[test]
+fn a_project_folder_with_a_bracket_is_refused_with_the_way_out() {
+    let dir = tempfile::tempdir().unwrap();
+    for (path, named) in [
+        ("Reports [2026]", "Reports [2026]"),
+        ("Old [1]/Reports", "Old [1]"),
+    ] {
+        let root = dir.path().join(path);
+        let mut project = Project::init(&root).unwrap();
+        std::fs::write(root.join("data/a.csv"), "x\n5\n").unwrap();
+        // What the reader would take the unescaped name for: it must not be read instead.
+        let twin = dir.path().join("Reports 2").join("data");
+        std::fs::create_dir_all(&twin).unwrap();
+        std::fs::write(twin.join("a.csv"), "x\n9\n").unwrap();
+        project.tables = vec![
+            csv_table("A", "data/a.csv"),
+            csv_table("Moved", "data/moved.csv"),
+        ];
+        let (engine, failures) = Engine::open_locked(&project, &EngineConfig::default()).unwrap();
+        assert_eq!(failures.len(), 2, "{failures:?}");
+        let text = failures[0].error.to_string();
+        assert!(
+            text.starts_with("Kalq can't open this table because")
+                && text.contains(&format!("'{named}'"))
+                && text.ends_with("Rename the folder and open the project again."),
+            "{text}"
+        );
+        // A file that is not there is still called missing.
+        let text = failures[1].error.to_string();
+        assert!(text.starts_with("Kalq can't find the file"), "{text}");
+        assert!(engine.query("SELECT * FROM A").is_err());
+    }
 }
 
 /// Mac and Linux only: a file whose own name holds `*` or `?` can exist. Present, it is read as
@@ -259,7 +295,7 @@ fn the_unloaded_list_follows_added_and_dropped_tables_and_namespaces() {
     ];
     let (engine, failures) = Engine::open_locked(&project, &EngineConfig::default()).unwrap();
     assert_eq!(failures.len(), 2, "{failures:?}");
-    let say = |sql: &str| engine.query(sql).err().expect("must fail").to_string();
+    let say = |sql: &str| engine.query(sql).expect_err("must fail").to_string();
 
     // The failed `s.t` is explained for `s.t`, and only for it.
     assert!(say("SELECT * FROM s.t").contains("table 't' could not be loaded"));
@@ -326,8 +362,7 @@ fn registering_a_table_checks_the_way_to_its_file() {
     engine.set_link_checks(true);
     let said = engine
         .register_table(&through, &leaving)
-        .err()
-        .expect("a table behind a link that leads out must not load")
+        .expect_err("a table behind a link that leads out must not load")
         .to_string();
     assert!(
         said.contains("holds a link") && said.contains("outside the project"),
@@ -342,8 +377,7 @@ fn registering_a_table_checks_the_way_to_its_file() {
     engine.set_link_checks(false);
     let general = engine
         .register_table(&through, &leaving)
-        .err()
-        .expect("still refused")
+        .expect_err("still refused")
         .to_string();
     assert!(!general.contains("holds a link"), "{general}");
     // A table whose way holds no link loads with the checks on.

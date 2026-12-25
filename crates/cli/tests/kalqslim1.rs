@@ -92,6 +92,8 @@ fn aliases_and_table_refuse_before_lookup() {
         assert!(!stderr.contains("missing."));
     }
 }
+/// Not on Windows: a file name cannot hold a colon there.
+#[cfg(not(windows))]
 #[test]
 fn colon_csv_imports() {
     for prefix in [
@@ -121,6 +123,10 @@ fn colon_csv_imports() {
 #[test]
 fn local_punctuation_csv_imports() {
     for name in ["data?.csv", "a#b.csv", "sales.db#2026.csv"] {
+        // A file name cannot hold `?` on Windows.
+        if cfg!(windows) && name.contains('?') {
+            continue;
+        }
         let dir = tempfile::tempdir().unwrap();
         Command::new(env!("CARGO_BIN_EXE_kalq"))
             .current_dir(dir.path())

@@ -38,6 +38,12 @@ USER = "kalqtest"
 
 
 # ---------------------------------------------------------------- helpers (portable)
+def windows_powershell_env(env):
+    """The environment without PSModulePath. The workflow runs under PowerShell 7, whose module
+    folders Windows PowerShell inherits and cannot load; without the entry it uses its own."""
+    return {k: v for k, v in env.items() if k.lower() != "psmodulepath"}
+
+
 def find_url(text):
     """(port, token) from the line Studio prints, or None."""
     m = URL_RE.search(text)
@@ -494,15 +500,16 @@ def normal_user(run, kit2, root):
         bat = Path(kit2).resolve() / "Start Kalq.bat"
         # The user's own environment is used, so the extra argument is set inside the command line.
         argument = f'/c "set "KALQ_EXTRA_ARGS=--no-open" && "{bat}" > "{log}" 2>&1"'
-        # What can make this call hang is not known (the first run timed out after 180 s with no
-        # output). Evidence is kept: the Secondary Logon service state first, then PowerShell's own
-        # output goes to FILES, not pipes, so that a program started for the user cannot hold a
-        # pipe open and keep this script waiting for the end of the output.
+        # Without its own module paths (see `windows_powershell_env`) this call had no password and
+        # waited for somebody to type one. Now the first error ends it. PowerShell's own output
+        # goes to FILES, not pipes, so that a program started for the user cannot hold a pipe open
+        # and keep this script waiting for the end of the output.
         svc = sh(["powershell", "-NoProfile", "-Command",
                   "Get-Service seclogon | Format-List Name,Status,StartType | Out-String"])
         run.say("Secondary Logon service: " + svc.stdout.strip().replace("\n", " | "))
         sh(["powershell", "-NoProfile", "-Command", "Start-Service seclogon -ErrorAction SilentlyContinue"])
         ps = (
+            "$ErrorActionPreference = 'Stop'; "
             "$pw = ConvertTo-SecureString $env:KALQ_TEST_PW -AsPlainText -Force; "
             f"$c = New-Object System.Management.Automation.PSCredential('{USER}', $pw); "
             f"$p = Start-Process -FilePath 'cmd.exe' -ArgumentList '{argument}' "
@@ -512,7 +519,7 @@ def normal_user(run, kit2, root):
         with open(out_file, "w") as fo, open(err_file, "w") as fe:
             proc = subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
                                     stdin=subprocess.DEVNULL, stdout=fo, stderr=fe,
-                                    env=dict(os.environ, KALQ_TEST_PW=password))
+                                    env=dict(windows_powershell_env(os.environ), KALQ_TEST_PW=password))
             try:
                 proc.wait(timeout=90)
                 waited = f"PowerShell ended with code {proc.returncode}"
