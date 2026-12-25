@@ -17,7 +17,7 @@ arrow-ipc = "60"
 # Enable IANA timezone formatting for DuckDB TIMESTAMPTZ Arrow arrays.
 arrow-array = { version = "60", features = ["chrono-tz"] }
 # SHA-256 verification of pinned DuckDB extension binaries (MIT OR Apache-2.0; already in Cargo.lock for kalq-io).
-sha2 = { version = "0.10", optional = true }
+sha2 = { version = "0.11", optional = true }
 
 [target.'cfg(unix)'.dependencies]
 # openat/mkdirat with O_NOFOLLOW for the project's .cache folders, and geteuid for the extension
