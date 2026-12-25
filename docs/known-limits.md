@@ -33,7 +33,11 @@ Automatic tests on a Windows computer pass. Nobody has tried it by hand yet.
 
 - **A fitted curve is the best one near your starting values, not always the best there is.** From a poor start, a fit can end at a curve that is better than the ones Kalq tries around it and still wrong, such as a peak in the wrong place, an S-curve with a sudden step or, rarely, a flat line. Look at R² and at the picture, and try other starting values.
 - **Dates are read day first.** `03/04/2026` becomes 3 April 2026, unless the column can only be month first.
-- **Excel dates can stay as text offline.** Local XLSX import and export worked offline. Without the Excel extension the built-in reader can leave dates as text even with `--date-order`. Save as CSV if date order matters.
+- **Dates typed as text in Excel can stay text offline.** Real Excel dates come in as dates. Without the Excel extension the built-in reader leaves a date that was typed as text (such as `'03/04/2026`) as text, even with `--date-order`. Save as CSV if date order matters. A time of day without a date also stays text, and hours counted beyond a day (`[h]:mm`) come in as Excel stores them, in days: 1.5 is 36 hours.
+- **From a workbook, Kalq reads the first sheet and takes its first filled row as the headings.** It says so when there are more sheets or empty headings. Formulas come in as the last results Excel saved.
+- **Amounts with a currency sign, a thousands separator or a decimal comma stay text.** `$1,200` and `1.234,56` are text to Kalq, and SUM skips text, as in Excel. Kalq names the column when a formula does that.
+- **A CSV file has to be saved as UTF-8.** Files from older Windows programs may not be; Kalq says so and does not import them.
+- **TRIM also removes the hard space** (U+00A0) that web pages and some programs put into cells. Excel's TRIM keeps it.
 - **Some web addresses are refused by mistake.** An address with no path, and a database-style name after the `?`, is treated as a database. Download the file and import it from your computer.
 - **Imports from a web address may need the internet**, to reach the file and to download a DuckDB extension.
 - **Mixed dates stay as text.** If one column mixes formats such as `2026-01-05` and `Feb 03, 2026`, Kalq does not guess.

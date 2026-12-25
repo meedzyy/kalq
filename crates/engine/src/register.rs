@@ -1154,7 +1154,8 @@ fn refuse_local_reader(e: &Engine, path: &str, what: &str) -> Result<()> {
 }
 
 pub(crate) fn load_xlsx_fallback(e: &Engine, target: &str, path: &str, t: &TableDef) -> Result<()> {
-    use calamine::{open_workbook_auto, Data, Reader};
+    use crate::excel_cells::{self, Kind};
+    use calamine::{open_workbook_auto, Reader};
     refuse_local_reader(e, path, "xlsx")?;
     let mut wb = open_workbook_auto(path)
         .map_err(|er| Error::Engine(format!("cannot open xlsx '{path}': {er}")))?;
@@ -1170,60 +1171,66 @@ pub(crate) fn load_xlsx_fallback(e: &Engine, target: &str, path: &str, t: &Table
         .worksheet_range(&sheet)
         .map_err(|er| Error::Engine(format!("sheet '{sheet}': {er}")))?;
     let mut rows = range.rows();
-    let header: Vec<String> = match rows.next() {
-        Some(h) => h
-            .iter()
-            .enumerate()
-            .map(|(i, c)| {
-                let s = c.to_string();
-                if s.is_empty() {
-                    format!("column{i}")
-                } else {
-                    s
-                }
-            })
-            .collect(),
-        None => return Err(Error::Engine("xlsx sheet is empty".into())),
+    let Some(first) = rows.next() else {
+        return Err(Error::Engine("xlsx sheet is empty".into()));
     };
-    let data: Vec<&[Data]> = rows.collect();
-    // type inference per column
-    #[derive(Clone, Copy, PartialEq)]
-    enum K {
-        Unknown,
-        Num,
-        Bool,
-        Text,
-    }
-    let mut kinds = vec![K::Unknown; header.len()];
+    let (header, renamed) = excel_cells::headings(first);
+    let data: Vec<Vec<Option<(Kind, String)>>> = rows
+        .map(|r| r.iter().map(excel_cells::read).collect())
+        .collect();
+    // One type per column: the one all its cells share, else text.
+    let mut kinds = vec![Kind::Unknown; header.len()];
+    let mut has_date = vec![false; header.len()];
     for r in &data {
         for (i, c) in r.iter().enumerate().take(header.len()) {
-            let k = match c {
-                Data::Empty => continue,
-                Data::Int(_) | Data::Float(_) => K::Num,
-                Data::Bool(_) => K::Bool,
-                _ => K::Text,
-            };
-            kinds[i] = match (kinds[i], k) {
-                (K::Unknown, k) => k,
-                (a, b) if a == b => a,
-                _ => K::Text,
-            };
+            if let Some((k, _)) = c {
+                kinds[i] = kinds[i].merge(*k);
+                has_date[i] |= matches!(k, Kind::Date | Kind::Stamp);
+            }
         }
     }
+
+    // What a person would otherwise find out only from a wrong answer.
+    let mut notes = vec![];
+    let sheets = wb.sheet_names();
+    if sheets.len() > 1 && !t.options.contains_key("sheet") {
+        notes.push(format!(
+            "table '{}': the workbook has {} sheets; Kalq read only '{sheet}'. Save another sheet as a file of its own to use it",
+            t.name,
+            sheets.len()
+        ));
+    }
+    let blank = first
+        .iter()
+        .filter(|c| excel_cells::read(c).is_none_or(|(_, s)| s.is_empty()))
+        .count();
+    if blank > 0 {
+        notes.push(format!(
+            "table '{}': Kalq takes the first filled row as the headings, and {blank} of its {} cells are empty. If your headings are further down, remove the rows above them and import again",
+            t.name,
+            header.len()
+        ));
+    }
+    for (old, new) in renamed {
+        notes.push(format!(
+            "table '{}': the heading '{old}' appears more than once; one of them is now '{new}'",
+            t.name
+        ));
+    }
+    for (i, h) in header.iter().enumerate() {
+        if has_date[i] && kinds[i] == Kind::Text {
+            notes.push(format!(
+                "table '{}': column '{h}' mixes dates with other values, so it stays text",
+                t.name
+            ));
+        }
+    }
+    e.state.lock().unwrap().warnings.extend(notes);
+
     let cols: Vec<String> = header
         .iter()
         .zip(&kinds)
-        .map(|(h, k)| {
-            format!(
-                "{} {}",
-                quote_ident(h),
-                match k {
-                    K::Num => "DOUBLE",
-                    K::Bool => "BOOLEAN",
-                    _ => "VARCHAR",
-                }
-            )
-        })
+        .map(|(h, k)| format!("{} {}", quote_ident(h), k.sql()))
         .collect();
     e.exec(&format!(
         "CREATE OR REPLACE TABLE {target} ({})",
@@ -1237,26 +1244,16 @@ pub(crate) fn load_xlsx_fallback(e: &Engine, target: &str, path: &str, t: &Table
         .or_else(|_| conn.appender(name))
         .map_err(emap)?;
     for r in data {
-        let vals: Vec<Value> = (0..header.len())
-            .map(|i| match r.get(i) {
-                None | Some(Data::Empty) => Value::Null,
-                Some(Data::Int(v)) => Value::from(*v as f64),
-                Some(Data::Float(v)) => Value::from(*v),
-                Some(Data::Bool(b)) => Value::Bool(*b),
-                Some(c) => Value::String(c.to_string()),
-            })
-            .collect();
-        let params: Vec<Box<dyn duckdb::ToSql>> = vals
+        let params: Vec<Box<dyn duckdb::ToSql>> = kinds
             .iter()
-            .zip(&kinds)
-            .map(|(v, k)| -> Box<dyn duckdb::ToSql> {
-                match (v, k) {
-                    (Value::Null, _) => Box::new(Option::<String>::None),
-                    (Value::Bool(b), _) => Box::new(*b),
-                    (Value::Number(n), K::Num) => Box::new(n.as_f64().unwrap_or(0.0)),
-                    (Value::Number(n), _) => Box::new(n.to_string()),
-                    (Value::String(s), _) => Box::new(s.clone()),
-                    (o, _) => Box::new(o.to_string()),
+            .enumerate()
+            .map(|(i, k)| -> Box<dyn duckdb::ToSql> {
+                match (r.get(i).and_then(Option::as_ref), k) {
+                    (None, _) => Box::new(Option::<String>::None),
+                    (Some((_, s)), Kind::Num) => Box::new(s.parse::<f64>().ok()),
+                    (Some((_, s)), Kind::Bool) => Box::new(s == "true"),
+                    // DuckDB reads the ISO text of a DATE or TIMESTAMP column itself.
+                    (Some((_, s)), _) => Box::new(s.clone()),
                 }
             })
             .collect();

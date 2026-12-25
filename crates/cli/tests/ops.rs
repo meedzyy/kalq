@@ -369,6 +369,84 @@ fn import_rejects_non_tabular_text() {
     assert!(imp(&mut ctx, "ok.txt").is_ok());
 }
 
+/// A file from an older Windows program is refused in plain words, before it is copied. The
+/// character that lies across two pieces of the reading buffer is not mistaken for such a file.
+#[test]
+fn import_says_when_a_csv_is_not_utf8() {
+    let (d, mut ctx) = sales_project();
+    let mut imp = |name: &str, bytes: &[u8]| {
+        std::fs::write(d.path().join(name), bytes).unwrap();
+        ops::import(
+            &mut ctx,
+            &ImportArgs {
+                path: d.path().join(name).display().to_string(),
+                ..Default::default()
+            },
+        )
+    };
+    let e = imp("old.csv", b"shop,price\nCaf\xe9,\xa33.50\n").unwrap_err();
+    assert!(e.message.contains("CSV UTF-8"), "{}", e.message);
+    assert!(!d.path().join("data/old.csv").exists());
+    assert!(imp("cut.csv", b"shop\nCaf\xc3").is_err());
+    let mut long = b"shop,n\n".to_vec();
+    while long.len() < (1 << 20) - 1 {
+        long.push(b'x');
+    }
+    long.extend("\u{e9},1\n".as_bytes());
+    assert!(imp("long.csv", &long).is_ok());
+}
+
+/// SUM over amounts that came in as text is 0, as in Excel. Kalq names the column.
+#[test]
+fn number_functions_name_the_text_columns_they_skip() {
+    let (d, mut ctx) = sales_project();
+    std::fs::write(
+        d.path().join("bank.csv"),
+        "who,amount,n\nAda,\"$1,200\",1\nBob,\"$50\",2\n",
+    )
+    .unwrap();
+    ops::import(
+        &mut ctx,
+        &ImportArgs {
+            path: d.path().join("bank.csv").display().to_string(),
+            name: Some("Bank".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let mut warnings = |formula: &str| {
+        ops::eval(
+            &mut ctx,
+            &EvalArgs {
+                formula: formula.into(),
+                table: None,
+                syntax: None,
+                show_sql: false,
+                save: None,
+                limit: None,
+            },
+        )
+        .unwrap()
+        .warnings
+    };
+    for f in [
+        "=SUM(Bank[amount])",
+        "=1+MAX(Bank[amount])",
+        "=SUM(Bank[amount])+COUNT(Bank[amount])",
+        "=SUMIFS(Bank[amount],Bank[who],\"Ada\")",
+    ] {
+        let w = warnings(f);
+        assert!(w.len() == 1 && w[0].contains("'amount'"), "{f}: {w:?}");
+    }
+    for f in [
+        "=SUM(Bank[n])",
+        "=COUNTA(Bank[amount])",
+        "=SUMIFS(Bank[n],Bank[who],\"Ada\")",
+    ] {
+        assert!(warnings(f).is_empty(), "{f}");
+    }
+}
+
 #[test]
 fn column_stats_work_for_saved_calculated_column() {
     let (_d, mut ctx) = project(false);

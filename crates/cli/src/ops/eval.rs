@@ -11,7 +11,8 @@ use super::Ctx;
 use crate::error::{OpError, Result};
 use kalq_core::{FormulaDef, Syntax as CoreSyntax};
 use kalq_engine::quote_ident;
-use kalq_formula::{CompileOptions, ErrorCode, Grain, Syntax};
+use kalq_formula::ir::AggFunc;
+use kalq_formula::{CompileOptions, ErrorCode, Expr, ExprKind, Grain, ScalarType, Syntax};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -320,6 +321,45 @@ pub(super) fn render_errors(result: &mut kalq_engine::QueryResult) {
     }
 }
 
+/// As in Excel, functions over a range of numbers skip text. A whole column of amounts that came
+/// in as text ("$1,200", "1.234,56") then adds up to 0, so name every such column.
+fn skipped_text(ir: &Expr) -> Vec<String> {
+    let mut columns: Vec<&str> = vec![];
+    ir.walk(&mut |e| {
+        let ExprKind::Aggregate(a) = &e.kind else {
+            return;
+        };
+        if matches!(
+            a.func,
+            AggFunc::CountA
+                | AggFunc::CountBlank
+                | AggFunc::CountRows
+                | AggFunc::CountUnique
+                | AggFunc::Mode
+                | AggFunc::And
+                | AggFunc::Or
+                | AggFunc::StringAgg
+        ) {
+            return;
+        }
+        for arg in [&a.arg, &a.arg2].into_iter().flatten() {
+            if let ExprKind::Col { column, .. } = &arg.kind {
+                if arg.ty.scalar == ScalarType::Text && !columns.contains(&column.as_str()) {
+                    columns.push(column);
+                }
+            }
+        }
+    });
+    columns
+        .into_iter()
+        .map(|c| {
+            format!(
+                "column '{c}' holds text, and number functions such as SUM skip text. Amounts with a currency sign, a thousands separator or a decimal comma come in as text"
+            )
+        })
+        .collect()
+}
+
 pub fn eval(ctx: &mut Ctx, a: &EvalArgs) -> Result<EvalOut> {
     eval_impl(ctx, a).map_err(|e| super::plugin_error(ctx, &a.formula, e))
 }
@@ -456,11 +496,12 @@ fn eval_impl(ctx: &mut Ctx, a: &EvalArgs) -> Result<EvalOut> {
         }
     }
     // The formula's own source, plus the view it was saved into.
-    let warnings = ctx.calc_error_warnings(&format!(
+    let mut warnings = ctx.calc_error_warnings(&format!(
         "{} {}",
         compiled.query_sql,
         view.as_deref().map(quote_ident).unwrap_or_default()
     ));
+    warnings.extend(skipped_text(&compiled.ir));
     Ok(EvalOut {
         warnings,
         grain: if is_row { "row" } else { "scalar" }.into(),

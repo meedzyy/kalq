@@ -309,7 +309,37 @@ fn check_tabular(path: &Path, format: Option<Format>) -> Result<()> {
             path.display()
         )));
     }
+    if !is_utf8(path)? {
+        return Err(OpError::invalid(format!(
+            "{} is not saved as UTF-8, so its accents and signs such as \u{20ac} or \u{a3} would be lost. \
+             Open it in your spreadsheet program, save it as \"CSV UTF-8\" and import that file.",
+            path.display()
+        )));
+    }
     Ok(())
+}
+
+/// Reads the file once in pieces; a character may lie across two of them.
+fn is_utf8(path: &Path) -> std::io::Result<bool> {
+    use std::io::Read;
+    let mut file = std::fs::File::open(path)?;
+    let mut buf = vec![0u8; 1 << 20];
+    let mut kept = 0;
+    loop {
+        let n = file.read(&mut buf[kept..])?;
+        if n == 0 {
+            return Ok(kept == 0);
+        }
+        let end = kept + n;
+        kept = match std::str::from_utf8(&buf[..end]) {
+            Ok(_) => 0,
+            Err(e) if e.error_len().is_some() => return Ok(false),
+            Err(e) => {
+                buf.copy_within(e.valid_up_to()..end, 0);
+                end - e.valid_up_to()
+            }
+        };
+    }
 }
 
 pub fn import(ctx: &mut Ctx, a: &ImportArgs) -> Result<ImportOut> {

@@ -5,6 +5,7 @@
 
 mod convert;
 mod dates;
+mod excel_cells;
 mod extensions;
 #[cfg(test)]
 mod network_tests;

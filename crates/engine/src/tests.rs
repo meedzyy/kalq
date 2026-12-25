@@ -233,6 +233,80 @@ fn xlsx_calamine_fallback() {
     );
 }
 
+/// Dates, times and repeated or missing headings, read by Kalq's own reader.
+#[test]
+fn xlsx_fallback_reads_dates_and_messy_headings() {
+    use rust_xlsxwriter::{ExcelDateTime, Format as Style, Workbook};
+    let d = tempfile::tempdir().unwrap();
+    let mut wb = Workbook::new();
+    let ws = wb.add_worksheet();
+    for (i, h) in ["day", "Amount", "Amount", "", "at", "mixed", "code"]
+        .iter()
+        .enumerate()
+    {
+        ws.write_string(0, i as u16, *h).unwrap();
+    }
+    let day = Style::new().set_num_format("dd/mm/yyyy");
+    let at = Style::new().set_num_format("dd/mm/yyyy hh:mm");
+    for (r, date, amount) in [(1, "2026-07-01", 10.0), (2, "2026-12-25", 20.0)] {
+        let t = ExcelDateTime::parse_from_str(date).unwrap();
+        ws.write_with_format(r, 0, &t, &day).unwrap();
+        ws.write_number(r, 1, amount).unwrap();
+        ws.write_number(r, 2, amount / 10.0).unwrap();
+        ws.write_string(r, 3, "note").unwrap();
+        let t = ExcelDateTime::parse_from_str(&format!("{date} 08:30")).unwrap();
+        ws.write_with_format(r, 4, &t, &at).unwrap();
+    }
+    let t = ExcelDateTime::parse_from_str("2026-07-01").unwrap();
+    ws.write_with_format(1, 5, &t, &day).unwrap();
+    ws.write_string(2, 5, "later").unwrap();
+    ws.write_number(1, 6, 100.0).unwrap();
+    ws.write_string(2, 6, "A12").unwrap();
+    wb.add_worksheet().set_name("More").unwrap();
+    let path = d.path().join("m.xlsx");
+    wb.save(&path).unwrap();
+
+    let e = Engine::open_memory().unwrap();
+    let t = td("X", "m.xlsx", Format::Xlsx, None);
+    register::load_xlsx_fallback(&e, "\"main\".\"X\"", &path.to_string_lossy(), &t).unwrap();
+    let cols: Vec<(String, String)> = e
+        .table_columns(None, "X")
+        .unwrap()
+        .into_iter()
+        .map(|c| (c.0, c.1))
+        .collect();
+    let want = [
+        ("day", "DATE"),
+        ("Amount", "DOUBLE"),
+        ("Amount_1", "DOUBLE"),
+        ("column3", "VARCHAR"),
+        ("at", "TIMESTAMP"),
+        ("mixed", "VARCHAR"),
+        ("code", "VARCHAR"),
+    ];
+    assert_eq!(cols, want.map(|(n, t)| (n.to_string(), t.to_string())));
+    assert_eq!(
+        scalar(&e, "SELECT COUNT(*) FROM X WHERE day > '2026-08-01'"),
+        json!(1)
+    );
+    assert_eq!(
+        text(
+            &e,
+            "SELECT concat_ws('|', CAST(max(day) AS VARCHAR), CAST(min(at) AS VARCHAR), min(mixed), min(code)) FROM X"
+        ),
+        "2026-12-25|2026-07-01 08:30:00|2026-07-01|100"
+    );
+    let notes = e.take_warnings().join("\n");
+    for part in [
+        "has 2 sheets",
+        "1 of its 7 cells are empty",
+        "'Amount' appears more than once",
+        "'mixed' mixes dates",
+    ] {
+        assert!(notes.contains(part), "{part}: {notes}");
+    }
+}
+
 /// What reading a file through the calamine fallback came to.
 #[derive(Debug, PartialEq)]
 enum Outcome {
