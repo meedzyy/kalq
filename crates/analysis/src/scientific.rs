@@ -87,16 +87,25 @@ struct Descent {
     iterations: usize,
     at_minimum: bool,
 }
+/// How far a descent may step. Which of them finds the way depends on the curve and the start.
+#[derive(Clone, Copy)]
+enum Steps {
+    /// Each parameter by its effect on the curve: large steps where it has hardly any.
+    Bold,
+    /// The same, but small steps where a parameter has hardly any effect.
+    Careful,
+    /// The same damping for all, in the units of the data.
+    Plain,
+}
 /// One descent from `initial`, using central-difference Jacobians and augmented QR solves
-/// (avoids normal equations). `careful` keeps the steps small where a parameter has hardly any
-/// effect; without it they are large there. Which of the two finds the way depends on the curve.
+/// (avoids normal equations).
 fn descend<F: Fn(f64, &[f64]) -> f64>(
     x: &[f64],
     y: &[f64],
     initial: &[f64],
     model: &F,
     options: &FitOptions,
-    careful: bool,
+    steps: Steps,
 ) -> Result<Descent> {
     let n = x.len();
     let k = initial.len();
@@ -164,11 +173,13 @@ fn descend<F: Fn(f64, &[f64]) -> f64>(
             gradient = gradient.max(along);
             at_minimum &= effect * (1. + p[j].abs()) > 1e-6
                 && ((along / effect).powi(2) <= 1e-12 * cost + rounding || cost <= 1e-16);
-            // Damp each parameter by its effect, or a parameter of size 1e9 could never move.
-            weight[j] = weight[j].max(effect).min(1.);
-            if careful {
-                weight[j] = weight[j].max(1. / (1. + p[j].abs()));
-            }
+            // Damping by effect: otherwise a parameter of size 1e9 could never move.
+            let by_effect = weight[j].max(effect).min(1.);
+            weight[j] = match steps {
+                Steps::Bold => by_effect,
+                Steps::Careful => by_effect.max(1. / (1. + p[j].abs())),
+                Steps::Plain => 1. / unit,
+            };
             let damping = lambda.sqrt() * if weight[j] > 0. { weight[j] } else { 1. };
             for i in 0..k {
                 jac[(n + i, j)] = if i == j { damping } else { 0. };
@@ -221,12 +232,20 @@ pub fn curve_fit<F: Fn(f64, &[f64]) -> f64>(
             && options.max_iterations > 0,
         "invalid fit options",
     )?;
-    let mut best = descend(x, y, initial, &model, &options, true)?;
-    if let Ok(other) = descend(x, y, initial, &model, &options, false) {
-        if other.cost < best.cost {
-            best = other;
+    // The lowest descent counts, even one that proves nothing: then there is no answer.
+    let lowest = |start: &[f64], ways: &[Steps]| {
+        let mut best: Result<Descent> = Err(Error::Numerical("no descent".into()));
+        for &steps in ways {
+            let next = descend(x, y, start, &model, &options, steps);
+            best = match (best, next) {
+                (Ok(best), Ok(next)) if next.cost < best.cost => Ok(next),
+                (Ok(best), _) => Ok(best),
+                (Err(_), next) => next,
+            };
         }
-    }
+        best
+    };
+    let mut best = lowest(initial, &[Steps::Careful, Steps::Bold, Steps::Plain])?;
     let mut iterations = best.iterations;
     'lower: while best.at_minimum && iterations < options.max_iterations {
         // Residuals of 1e-8 of the spread: the curve goes through the points, nothing to improve.
@@ -260,7 +279,7 @@ pub fn curve_fit<F: Fn(f64, &[f64]) -> f64>(
                 })
                 .collect();
             // A nudge to where the model has no value says nothing about the answer.
-            let Ok(other) = descend(x, y, &start, &model, &options, false) else {
+            let Ok(other) = lowest(&start, &[Steps::Bold, Steps::Plain]) else {
                 continue;
             };
             if other.cost < best.cost * (1. - 1e-6) {

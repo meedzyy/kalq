@@ -227,6 +227,24 @@ fn a_bad_start_is_not_called_an_answer() {
     let model = |x: f64, p: &[f64]| p[0] * (p[1] * x).exp();
     assert!(curve_fit(&x, &y, &[2., -1000.], model, FitOptions::default()).is_err());
 }
+/// Two starts that led to a flat stretch or to nothing, although the curve is an ordinary one.
+#[test]
+fn fits_leave_the_flat_stretch() {
+    let x = [
+        0.3, 0.775, 1.761, 2.297, 2.768, 3.193, 5.774, 6.992, 6.582, 3.453, 10.794, 4.686, 10.832,
+        13.309,
+    ];
+    let y = [
+        0.794, 4.333, 18.93, 25.86, 44.09, 51.4, 161.2, 243., 199.1, 71.13, 487.7, 110.2, 469.8,
+        611.2,
+    ];
+    let power = |x: f64, p: &[f64]| p[0] * x.powf(p[1]);
+    for start in [[19.8143, -71.5729], [10., 1.6]] {
+        if let Ok(r) = curve_fit(&x, &y, &start, power, FitOptions::default()) {
+            assert!(r.r2 > 0.99, "{start:?}: {:?} R² {}", r.params, r.r2);
+        }
+    }
+}
 /// A curve with a pole: from a start far off, large steps end on the wrong side of it (K below
 /// zero), small ones find the way.
 #[test]

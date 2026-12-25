@@ -31,7 +31,7 @@ Automatic tests on a Windows computer pass. Nobody has tried it by hand yet.
 
 ## Things that may surprise you
 
-- **A fitted curve is the best one near your starting values, not always the best there is.** From a poor start, a fit can end at a curve that is better than all its neighbours and still wrong, such as a peak in the wrong place or an S-curve with a sudden step. Look at R² and at the picture, and try other starting values.
+- **A fitted curve is the best one near your starting values, not always the best there is.** From a poor start, a fit can end at a curve that is better than the ones Kalq tries around it and still wrong, such as a peak in the wrong place, an S-curve with a sudden step or, rarely, a flat line. Look at R² and at the picture, and try other starting values.
 - **Dates are read day first.** `03/04/2026` becomes 3 April 2026, unless the column can only be month first.
 - **Excel dates can stay as text offline.** Local XLSX import and export worked offline. Without the Excel extension the built-in reader can leave dates as text even with `--date-order`. Save as CSV if date order matters.
 - **Some web addresses are refused by mistake.** An address with no path, and a database-style name after the `?`, is treated as a database. Download the file and import it from your computer.
