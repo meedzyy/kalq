@@ -25,7 +25,7 @@ pub use duckdb::InterruptHandle;
 // (checked by `only_kalq_engine_depends_on_duckdb`). The `Connection` type itself is not
 // re-exported: other crates get the constructor-free [`Conn`] handle.
 pub use duckdb::{vscalar, Appender, Error as DbError, Params, Result as DbResult, Row, Statement};
-pub use kalq_core::{Error, Result, DATABASE_UNAVAILABLE};
+pub use kalq_core::{paths, Error, Result, DATABASE_UNAVAILABLE, MAIN_STACK_BYTES};
 pub use register::is_url;
 pub use snapshot::project_subdir;
 pub use sqltype::checked_type;
@@ -331,7 +331,7 @@ fn project_spill_path(root: &Path, path: &Path) -> Result<PathBuf> {
         for ancestor in path.ancestors() {
             match ancestor.symlink_metadata() {
                 Ok(_) => {
-                    let resolved = ancestor.canonicalize()?;
+                    let resolved = paths::canonical(ancestor)?;
                     if resolved.starts_with(root) {
                         return Ok(resolved.join(path.strip_prefix(ancestor).unwrap()));
                     }
@@ -492,6 +492,12 @@ pub struct Engine {
     /// Set once a locked or inspection engine has finished opening: `ensure_ext` then never
     /// runs `INSTALL`.
     pub(crate) installs_closed: std::sync::atomic::AtomicBool,
+    /// Project tables that could not be loaded when the project was opened: name as written
+    /// and the reason. A query that then names such a table is told why it is missing.
+    pub(crate) unloaded: Mutex<Vec<(Option<String>, String, String)>>,
+    /// Whether links that lead out of the project are looked for (see `check_links` and
+    /// `register::check_way`). On for Windows only; tests can switch it on elsewhere.
+    pub(crate) link_checks: std::sync::atomic::AtomicBool,
 }
 
 /// A project table that did not register on a catalog, identified by namespace and name.
@@ -614,7 +620,7 @@ impl Engine {
         for table in &project.tables {
             crate::refuse_database(table)?;
         }
-        let root = project.dir.canonicalize()?;
+        let root = paths::canonical(&project.dir)?;
         let cache = project_spill_path(&root, &root.join(".cache"))?;
         let mut cfg = cfg.clone();
         let temp = cfg
@@ -662,6 +668,7 @@ impl Engine {
 
         let mut dirs = vec![cache];
         let data = root.join("data");
+        engine.check_links(&root, &data)?;
         let outside = || {
             engine.state.lock().unwrap().warnings.push(
                 "the project's data folder links outside the project; its files are unavailable"
@@ -673,7 +680,7 @@ impl Engine {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => dirs.push(data),
             Err(e) => return Err(e.into()),
             // A link (even a dangling one) must resolve inside the project.
-            Ok(_) => match data.canonicalize() {
+            Ok(_) => match paths::canonical(&data) {
                 Ok(d) if d.starts_with(&root) => dirs.push(d),
                 Ok(_) => outside(),
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => outside(),
@@ -685,7 +692,7 @@ impl Engine {
             let sqlite = t.format == Format::Sqlite
                 && t.options.get("database_type").and_then(|v| v.as_str()) != Some("duckdb");
             let mut add = |p: &str| {
-                if let Ok(f) = project.resolve(p).canonicalize() {
+                if let Ok(f) = paths::canonical(&project.resolve(p)) {
                     if f.starts_with(&root) && f.is_file() && !dirs.iter().any(|d| f.starts_with(d))
                     {
                         files.extend(sidecars(&f, sqlite));
@@ -806,7 +813,7 @@ impl Engine {
         let mut files = vec![];
         let mut allowed_files = vec![];
         for p in paths {
-            let f = p.canonicalize()?;
+            let f = paths::canonical(p)?;
             let s = f
                 .to_str()
                 .ok_or_else(|| Error::Invalid("source path must be UTF-8".into()))?
@@ -873,7 +880,7 @@ impl Engine {
             PathPolicy::Network => return false,
             PathPolicy::Files | PathPolicy::Rooted(_) => {}
         }
-        match path.canonicalize() {
+        match paths::canonical(path) {
             Ok(p) => {
                 self.allowed.iter().any(|d| p.starts_with(d)) || self.allowed_files.contains(&p)
             }
@@ -909,11 +916,12 @@ impl Engine {
                     .collect();
             }
         }
-        project
+        let failures: Vec<RegistrationFailure> = project
             .tables
             .iter()
             .filter_map(|table| {
-                self.register_table(project, table)
+                // The link check ran once for the whole pass (open_locked).
+                self.register_checked(project, table)
                     .err()
                     .map(|error| RegistrationFailure {
                         schema: table.schema.clone(),
@@ -921,7 +929,92 @@ impl Engine {
                         error,
                     })
             })
-            .collect()
+            .collect();
+        self.remember_unloaded(&failures);
+        failures
+    }
+
+    /// Test-only: look for links that lead out of the project on this system too (the checks
+    /// are on for Windows only). Lets Mac and Linux tests prove that registering a table runs
+    /// the check of the way to its file.
+    #[cfg(any(test, feature = "unlocked-engines"))]
+    pub fn set_link_checks(&self, on: bool) {
+        self.link_checks
+            .store(on, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    /// The table now loads or is gone: its earlier failure at opening must not be reported any
+    /// more. Called when a table registers successfully, and by whoever drops one.
+    pub fn forget_unloaded(&self, schema: Option<&str>, name: &str) {
+        let mut v = self.unloaded.lock().unwrap_or_else(|p| p.into_inner());
+        v.retain(|(s, n, _)| {
+            !(n.eq_ignore_ascii_case(name)
+                && s.as_deref().map(str::to_lowercase) == schema.map(str::to_lowercase))
+        });
+    }
+
+    /// Windows only, once per opening: one walk through the data folder. A link or junction that
+    /// leads outside the project or cannot be followed refuses the opening (see
+    /// `paths::outward_link` for why and for what it cannot see). A folder that could not be
+    /// looked into is named in a warning and is no reason to refuse: the way to each table's file
+    /// is checked on its own when the table is registered. On other systems DuckDB resolves
+    /// links itself and this does nothing.
+    fn check_links(&self, root: &Path, data: &Path) -> Result<()> {
+        if self.link_checks.load(std::sync::atomic::Ordering::SeqCst) {
+            let scan = paths::outward_link(root, data);
+            if let Some(sentence) = scan.problem {
+                return Err(Error::Plain(sentence));
+            }
+            for folder in scan.unreadable {
+                self.state.lock().unwrap().warnings.push(format!(
+                    "Kalq could not look inside the folder '{}', so it could not check it for links that lead outside the project; a table whose file lies there is still checked on its own.",
+                    folder.display()
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn remember_unloaded(&self, failures: &[RegistrationFailure]) {
+        *self.unloaded.lock().unwrap_or_else(|p| p.into_inner()) = failures
+            .iter()
+            .map(|f| (f.schema.clone(), f.name.clone(), f.error.to_string()))
+            .collect();
+    }
+
+    /// DuckDB says "Table with name X does not exist" for a table that is in the project but
+    /// could not be loaded (a moved file, a path that is refused). Say that instead.
+    fn explain_unloaded(&self, error: Error) -> Error {
+        let lower = match &error {
+            Error::Engine(message) => message.to_lowercase(),
+            _ => return error,
+        };
+        let unloaded = self.unloaded.lock().unwrap_or_else(|p| p.into_inner());
+        for (schema, name, reason) in unloaded.iter() {
+            let n = name.to_lowercase();
+            let needle = format!("table with name {n} does not exist");
+            if !lower.contains(&needle) {
+                continue;
+            }
+            // The namespace counts: a failed `s.t` explains `s.t` only, and a failed `t` in the
+            // default namespace does not explain a missing `other.t`.
+            let named_in_schema = |s: &str| {
+                let s = s.to_lowercase();
+                lower.contains(&format!("{s}.{n}")) || lower.contains(&format!("\"{s}\".\"{n}\""))
+            };
+            let qualified_elsewhere =
+                lower.contains(&format!(".{n}")) || lower.contains(&format!(".\"{n}\""));
+            let same_namespace = match schema {
+                Some(s) => named_in_schema(s),
+                None => !qualified_elsewhere,
+            };
+            if same_namespace {
+                return Error::Plain(format!(
+                    "table '{name}' could not be loaded when the project was opened, because: {reason}"
+                ));
+            }
+        }
+        error
     }
 
     /// Standalone in-memory engine with no project, behind the same test-only `cfg(test)` /
@@ -985,6 +1078,8 @@ impl Engine {
             ext_guard: Arc::new(guard),
             network: false,
             installs_closed: std::sync::atomic::AtomicBool::new(false),
+            unloaded: Mutex::new(vec![]),
+            link_checks: std::sync::atomic::AtomicBool::new(cfg!(windows)),
         })
     }
 
@@ -1060,6 +1155,7 @@ impl Engine {
     }
 
     pub(crate) fn set_registered(&self, t: &TableDef) {
+        self.forget_unloaded(t.schema.as_deref(), &t.name);
         let mut v = self.tables.lock().unwrap_or_else(|p| p.into_inner());
         v.retain(|r| {
             !(r.name.eq_ignore_ascii_case(&t.name)
@@ -1079,6 +1175,12 @@ impl Engine {
     /// On Unix, locked and inspection engines refuse database files with multiple hard
     /// links. Database files must be regular, readable and have the requested format header.
     pub fn register_table(&self, project: &Project, t: &TableDef) -> Result<()> {
+        // No walk through the data folder here (that happens once per opening): the way to this
+        // table's own file is checked in `register::register`.
+        self.register_checked(project, t)
+    }
+
+    fn register_checked(&self, project: &Project, t: &TableDef) -> Result<()> {
         register::register(self, project, t)?;
         self.set_registered(t);
         Ok(())
@@ -1110,7 +1212,7 @@ impl Engine {
 
     pub fn query(&self, sql: &str) -> Result<QueryResult> {
         let conn = self.conn();
-        query_on(conn, sql)
+        query_on(conn, sql).map_err(|e| self.explain_unloaded(e))
     }
 
     /// Like [`Engine::query`], but only for exactly one read statement as DuckDB parses it
@@ -1119,8 +1221,8 @@ impl Engine {
     /// runs checked (read-only, saved or untrusted) SQL uses this or [`Engine::check_single_read`].
     pub fn query_checked(&self, sql: &str) -> Result<QueryResult> {
         let conn = self.conn();
-        check_single_read_raw(&conn, sql)?;
-        query_on(conn, sql)
+        check_single_read_raw(&conn, sql).map_err(|e| self.explain_unloaded(e))?;
+        query_on(conn, sql).map_err(|e| self.explain_unloaded(e))
     }
 
     /// [`Engine::query_limit`] through [`Engine::query_checked`]: the wrapped string, which is

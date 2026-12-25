@@ -127,10 +127,9 @@ impl Zw {
 /// The canonical path of a table's local source, which must stay inside the project (as on
 /// the project catalog): no `..` or absolute path out, and no symlink that leaves it.
 fn contained_source(project: &Project, table: &str, source: &str) -> Result<PathBuf> {
-    let root = project.dir.canonicalize()?;
+    let root = kalq_core::paths::canonical(&project.dir)?;
     let path = project.resolve(source);
-    let canon = path
-        .canonicalize()
+    let canon = kalq_core::paths::canonical(&path)
         .map_err(|e| Error::NotFound(format!("table '{table}' source {}: {e}", path.display())))?;
     if !canon.starts_with(&root) {
         return Err(Error::Invalid(format!(

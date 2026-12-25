@@ -159,7 +159,9 @@ pub fn import_file_with_format(
 /// Copy or link one source file without registering a table or saving the project.
 pub fn stage_file(project: &Project, path: &Path, mode: ImportMode) -> Result<String> {
     Ok(match mode {
-        ImportMode::Link => path.canonicalize()?.to_string_lossy().into_owned(),
+        ImportMode::Link => kalq_core::paths::canonical(path)?
+            .to_string_lossy()
+            .into_owned(),
         ImportMode::Copy => {
             let data = project.dir.join("data");
             std::fs::create_dir_all(&data)?;

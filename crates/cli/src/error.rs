@@ -53,7 +53,7 @@ impl From<kalq_core::Error> for OpError {
             E::Yaml(_) => "yaml",
             E::Json(_) => "json",
             E::Engine(_) => "engine",
-            E::Invalid(_) | E::DatabaseUnavailable => "invalid",
+            E::Invalid(_) | E::Plain(_) | E::DatabaseUnavailable => "invalid",
             E::NotFound(_) => "not_found",
             // The engine's checked-execution guard refused the SQL: a read-only refusal.
             E::Unsupported(m) if m.starts_with(kalq_engine::CHECKED_REFUSAL) => "read_only",

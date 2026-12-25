@@ -259,7 +259,7 @@ impl ExtGuard {
         // Unix: resolve symlinks in TMPDIR. Windows: keep the path as given, because
         // `canonicalize` returns a `\\?\` verbatim path that DuckDB path joins do not handle.
         #[cfg(unix)]
-        let parent = std::env::temp_dir().canonicalize()?;
+        let parent = crate::paths::canonical(&std::env::temp_dir())?;
         #[cfg(not(unix))]
         let parent = std::env::temp_dir();
         Self::create_in(&parent)
@@ -563,7 +563,7 @@ impl PrivateCopy {
     fn create() -> io::Result<Self> {
         use std::hash::{BuildHasher, RandomState};
         use std::os::unix::fs::DirBuilderExt;
-        let parent = std::env::temp_dir().canonicalize()?;
+        let parent = crate::paths::canonical(&std::env::temp_dir())?;
         let random = RandomState::new();
         for attempt in 0..128 {
             let name = format!("kalq-sqlite-{:016x}", random.hash_one(attempt));
@@ -760,7 +760,7 @@ mod tests {
     fn private_copy_contains_only_the_bytes_that_were_hashed() {
         use std::os::unix::fs::{symlink, PermissionsExt};
         let root = tempfile::tempdir().unwrap();
-        let canonical_root = root.path().canonicalize().unwrap();
+        let canonical_root = crate::paths::canonical(root.path()).unwrap();
         let dir = canonical_root.join("v1/linux");
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join(FILENAME);

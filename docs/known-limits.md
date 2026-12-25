@@ -13,6 +13,15 @@ This is an early version. Try it with the samples or with copies of your files.
 - **There is no desktop app.** `kalq-studio` runs on your computer and tries to open your web browser.
 - **Keep your own backups.** Work on copies of any file that matters.
 
+## Folders, paths and links on Windows
+
+None of this has been tried on a Windows computer yet; it is what the programs are written to do.
+
+- **A path over 240 characters is refused.** If the full path of the project folder is longer than 240 characters (a deep OneDrive folder is a common case), Kalq says so and does not open the project. If only the path of one table's file is that long, only that table is not loaded and the project opens; a query on it says why. Either way, move the project (or the file) to a shorter folder, for example straight under `C:\` or in your user folder, and open it there.
+- **A link or junction in `data` that leads outside the project stops the whole project from opening on Windows.** The message names the folder. On Mac and Linux only that one file is refused. A link that cannot be followed (its target is gone) does the same. If the `data` folder itself is a link that leads outside, nothing in it is loaded. Remove the link, or copy the files into the project.
+- **A link made after the project is open is not noticed by this check.** Windows then relies on the database engine's own check, which cannot follow a link in a path longer than 259 characters. We have not tried that case. Close and reopen the project after you add links.
+- **One file per table, on every system.** A table reads one file. If that file is not there (moved, renamed, deleted), Kalq says "Kalq can't find the file '...'. Was it moved or renamed? One table is one file." and gives the file's name. If the missing name holds `*` or `?`, Kalq adds that several files cannot be one table: add them one by one (on Windows these two characters cannot be in a file name, so there it says only that). Square brackets mean nothing special: a file or folder called `a[1].csv`, or a project folder called `Reports [2026]`, is fine, and a moved `a[1].csv` is reported as not found.
+
 ## Not in this version
 
 - **Connecting to a live database** (PostgreSQL, MySQL and similar). The standard build refuses these addresses. Import a file instead.

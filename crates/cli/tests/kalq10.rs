@@ -27,7 +27,7 @@ fn fixture() -> (tempfile::TempDir, PathBuf, Ctx) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("proj");
     ops::init(&root, Some("t")).unwrap();
-    let root = root.canonicalize().unwrap();
+    let root = kalq_core::paths::canonical(&root).unwrap();
     std::fs::write(root.join("a.csv"), "x\n1\n2\n").unwrap();
     std::fs::write(root.join("root-secret.csv"), "s\nroot\n").unwrap();
     std::fs::create_dir_all(dir.path().join("outside")).unwrap();
@@ -285,7 +285,7 @@ fn sqlite_wal_sidecars_are_allowed_for_sqlite_sources() {
         .as_str()
         .unwrap()
         .to_string();
-    let canon = db.canonicalize().unwrap();
+    let canon = kalq_core::paths::canonical(&db).unwrap();
     for suffix in ["-wal", "-shm", "-journal"] {
         let side = format!("{}{suffix}", canon.display());
         assert!(allowed.contains(&side), "{side} not in {allowed}");

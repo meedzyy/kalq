@@ -17,12 +17,20 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
+  # The Linux job's linker died with signal 7 ("Bus error") four times. Not proven why: a full
+  # disk or too little memory for several linkers at once are the suspects. So the test programs
+  # carry only line tables (small, and panics still name file and line), the Linux job links with
+  # fewer parallel jobs, and the job prints free space and
+  # memory before and after.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  CARGO_PROFILE_TEST_DEBUG: line-tables-only
   RUST_BACKTRACE: "1"
 
 jobs:
   fmt:
     name: fmt
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
@@ -34,6 +42,7 @@ jobs:
   clippy:
     name: clippy
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
@@ -46,6 +55,7 @@ jobs:
   test:
     name: test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -73,11 +83,37 @@ jobs:
       - run: python -m unittest discover -s scripts -p test_sqlite_staging.py
       # Two tests read the dependency list offline, for every platform, so fetch it all first.
       - run: cargo fetch --locked
+      # THIRD-PARTY.md must list exactly the libraries in Cargo.lock (reads local files only).
+      - name: THIRD-PARTY.md is up to date
+        if: runner.os == 'Linux'
+        run: python scripts/third-party.py --check
+      - name: Fewer parallel jobs (Linux only; the suspected cause is not proven)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          echo "CARGO_BUILD_JOBS=2" >> "$GITHUB_ENV"
+      - name: Free space and memory before linking
+        shell: bash
+        run: |
+          df -h . /tmp "$HOME" 2>&1 || true
+          free -m 2>&1 || true
+          ulimit -a 2>&1 || true
+      - name: Build the test programs
+        shell: bash
+        run: |
+          status=0
+          cargo test --workspace --features kalq-engine/bundled --no-run || status=$?
+          echo "--- free space and memory after linking (build exit $status)"
+          df -h . /tmp "$HOME" 2>&1 || true
+          free -m 2>&1 || true
+          du -sh target 2>/dev/null || true
+          exit $status
       - run: cargo test --workspace --features kalq-engine/bundled --no-fail-fast
 
   deny:
     name: cargo-deny
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
@@ -88,6 +124,7 @@ jobs:
   web-check:
     name: studio js checks
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4

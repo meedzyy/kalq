@@ -7,7 +7,7 @@ fn locked_connection_reads_only_the_allowed_directory() {
     let d = tempfile::tempdir().unwrap();
     std::fs::write(d.path().join("a.csv"), "x\n1\n").unwrap();
     let e = Engine::open_memory().unwrap();
-    let dir = d.path().canonicalize().unwrap();
+    let dir = kalq_engine::paths::canonical(d.path()).unwrap();
     e.exec(&format!("SET allowed_directories=['{}']", dir.display()))
         .unwrap();
     e.exec("SET enable_external_access=false").unwrap();

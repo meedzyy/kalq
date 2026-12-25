@@ -3740,7 +3740,12 @@ async fn bundle_copy_offer_is_studio_worded_with_project_relative_paths() {
     p.add_table(kalq_core::TableDef {
         name: "Ext".into(),
         source: kalq_core::Source {
-            path: Some(outside.canonicalize().unwrap().display().to_string()),
+            path: Some(
+                kalq_core::paths::canonical(&outside)
+                    .unwrap()
+                    .display()
+                    .to_string(),
+            ),
             ..Default::default()
         },
         format: kalq_core::Format::Csv,

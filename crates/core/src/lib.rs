@@ -15,7 +15,7 @@ pub enum Error {
     #[error("{DATABASE_UNAVAILABLE}")]
     DatabaseUnavailable,
     #[error("io error: {0}")]
-    Io(#[from] std::io::Error),
+    Io(std::io::Error),
     #[error("yaml error: {0}")]
     Yaml(#[from] serde_yaml::Error),
     #[error("json error: {0}")]
@@ -30,9 +30,51 @@ pub enum Error {
     Unsupported(String),
     #[error("cancelled")]
     Cancelled,
+    /// A sentence Kalq wrote for a person (a path that is too long, a link that leads out of
+    /// the project, a table that could not be loaded). Shown as it is, with no prefix.
+    #[error("{0}")]
+    Plain(String),
 }
 
+impl From<std::io::Error> for Error {
+    /// A refusal made by [`paths`] is Kalq's own sentence and gets no "io error:" in front of
+    /// it; every other I/O failure keeps the prefix.
+    fn from(e: std::io::Error) -> Self {
+        if paths::is_refusal(&e) {
+            Error::Plain(e.to_string())
+        } else {
+            Error::Io(e)
+        }
+    }
+}
 pub type Result<T> = std::result::Result<T, Error>;
+
+/// The stack Kalq's programs give their work: 8 MiB, what Mac and Linux give a main thread.
+/// Windows gives 1 MiB, which the deepest commands (and every test build, which has no
+/// optimisation) overflow.
+pub const MAIN_STACK_BYTES: usize = 8 * 1024 * 1024;
+
+/// Run `work` (the whole of a program's `main`) in a thread with [`MAIN_STACK_BYTES`] and
+/// return its result. The thread is named `main`, so a panic message reads as before; a panic
+/// ends the process with exit code 101 as a panic in the real main thread does; `exit` calls
+/// inside `work` end the process as before; Ctrl+C is handled by whatever `work` installs.
+pub fn run_on_big_stack<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
+    let spawned = std::thread::Builder::new()
+        .name("main".into())
+        .stack_size(MAIN_STACK_BYTES)
+        .spawn(work);
+    match spawned {
+        Ok(handle) => match handle.join() {
+            Ok(value) => value,
+            // The panic message was printed by the panic hook in the thread.
+            Err(_) => std::process::exit(101),
+        },
+        Err(e) => {
+            eprintln!("error: could not start the main thread: {e}");
+            std::process::exit(1);
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
@@ -258,16 +300,103 @@ fn default_version() -> u32 {
     1
 }
 
-/// Write `bytes` to `path` atomically (temp file in the same dir + rename).
+/// How often and how long a save waits for a file that somebody else holds open (Windows
+/// only): 10 tries, 100 ms apart, about a second in all.
+const SAVE_TRIES: u32 = 10;
+const SAVE_WAIT: std::time::Duration = std::time::Duration::from_millis(100);
+
+/// Windows refuses to replace a file that another program has open: "Access is denied"
+/// (os error 5) or "being used by another process" (os error 32, a sharing violation). A
+/// virus scanner or a sync program such as OneDrive holds a file like that for a moment. Only
+/// these two errors, and only on Windows, count as "busy"; every other error is final at once.
+fn is_busy(e: &std::io::Error) -> bool {
+    cfg!(windows) && matches!(e.raw_os_error(), Some(5) | Some(32))
+}
+
+/// Run `op` until it succeeds, fails with an error that is not busy (returned at once), or
+/// `tries` have been used up (the last busy error is returned). `wait` sleeps between tries.
+fn retry_busy<T>(
+    tries: u32,
+    mut wait: impl FnMut(),
+    busy: impl Fn(&std::io::Error) -> bool,
+    mut op: impl FnMut() -> std::io::Result<T>,
+) -> std::io::Result<T> {
+    let mut attempt = 1;
+    loop {
+        match op() {
+            Err(e) if busy(&e) && attempt < tries => {
+                attempt += 1;
+                wait();
+            }
+            other => return other,
+        }
+    }
+}
+
+/// Is the file there and marked read-only (write-protected)? On Windows that mark makes the
+/// replacement fail with "Access is denied", and waiting does not help.
+fn write_protected(path: &Path) -> bool {
+    fs::metadata(path).is_ok_and(|m| m.permissions().readonly())
+}
+
+/// The three plain sentences of a failed save.
+fn protected_sentence(path: &Path) -> String {
+    format!(
+        "Kalq can't save '{}': the file is write-protected. Remove the write protection or save the project in another folder.",
+        path.display()
+    )
+}
+
+fn folder_sentence(dir: &Path) -> String {
+    format!("You may not write in the folder '{}'.", dir.display())
+}
+
+fn unsure_sentence(path: &Path) -> String {
+    format!(
+        "Kalq couldn't save '{}'. Another program may have it open (a virus scanner, OneDrive), or you may not change it. Your old file is unchanged.",
+        path.display()
+    )
+}
+
+/// Write `bytes` to `path` atomically (temp file in the same dir + rename). If Windows
+/// refuses the replacement with "access denied": a write-protected file is named as such at
+/// once (no waiting); otherwise the save retries for about a second and then says only what is
+/// certain. A folder in which the temp file cannot be made is named. The old file stays whole.
 pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
     let dir = path.parent().filter(|p| !p.as_os_str().is_empty());
     let dir = dir.unwrap_or_else(|| Path::new("."));
     fs::create_dir_all(dir)?;
-    let mut tmp = tempfile::NamedTempFile::new_in(dir)?;
+    let mut tmp = match tempfile::NamedTempFile::new_in(dir) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+            return Err(Error::Plain(folder_sentence(dir)))
+        }
+        Err(e) => return Err(e.into()),
+    };
     tmp.write_all(bytes)?;
     tmp.as_file().sync_all()?;
-    tmp.persist(path).map_err(|e| e.error)?;
-    Ok(())
+    let mut held = Some(tmp);
+    let result = retry_busy(
+        SAVE_TRIES,
+        || std::thread::sleep(SAVE_WAIT),
+        |e| is_busy(e) && !write_protected(path),
+        || match held.take().expect("temp file").persist(path) {
+            Ok(_) => Ok(()),
+            Err(e) => {
+                // Keep the temp file for the next try (or for its drop, which removes it).
+                held = Some(e.file);
+                Err(e.error)
+            }
+        },
+    );
+    match result {
+        Ok(()) => Ok(()),
+        Err(e) if is_busy(&e) && write_protected(path) => {
+            Err(Error::Plain(protected_sentence(path)))
+        }
+        Err(e) if is_busy(&e) => Err(Error::Plain(unsure_sentence(path))),
+        Err(e) => Err(e.into()),
+    }
 }
 
 impl Project {
@@ -299,8 +428,7 @@ impl Project {
                 dir.join(PROJECT_FILE).display()
             )));
         }
-        let name = dir
-            .canonicalize()
+        let name = paths::canonical(dir)
             .ok()
             .and_then(|p| p.file_name().map(|s| s.to_string_lossy().into_owned()))
             .unwrap_or_else(|| "project".into());
@@ -462,6 +590,173 @@ mod tests {
         assert_eq!(fs::read_to_string(victim).unwrap(), "safe");
     }
     #[test]
+    fn busy_retry_waits_only_for_busy_errors_and_stops_after_the_tries() {
+        use std::io::{Error as E, ErrorKind};
+        let busy = |e: &E| e.kind() == ErrorKind::PermissionDenied;
+        // Busy twice, then fine: 3 calls, 2 waits.
+        let (mut calls, mut waits) = (0, 0);
+        let r = retry_busy(
+            10,
+            || waits += 1,
+            busy,
+            || {
+                calls += 1;
+                if calls < 3 {
+                    Err(E::from(ErrorKind::PermissionDenied))
+                } else {
+                    Ok(calls)
+                }
+            },
+        );
+        assert_eq!((r.unwrap(), waits), (3, 2));
+        // Busy forever: exactly 10 tries, 9 waits, the busy error comes back.
+        let (mut calls, mut waits) = (0, 0);
+        let r: std::io::Result<()> = retry_busy(
+            10,
+            || waits += 1,
+            busy,
+            || {
+                calls += 1;
+                Err(E::from(ErrorKind::PermissionDenied))
+            },
+        );
+        assert!(r.is_err());
+        assert_eq!((calls, waits), (10, 9));
+        // Any other error is final at once.
+        let (mut calls, mut waits) = (0, 0);
+        let r: std::io::Result<()> = retry_busy(
+            10,
+            || waits += 1,
+            busy,
+            || {
+                calls += 1;
+                Err(E::from(ErrorKind::NotFound))
+            },
+        );
+        assert!(r.is_err());
+        assert_eq!((calls, waits), (1, 0));
+    }
+
+    #[test]
+    fn only_the_two_windows_codes_count_as_busy_and_only_on_windows() {
+        let denied = std::io::Error::from_raw_os_error(5);
+        let sharing = std::io::Error::from_raw_os_error(32);
+        let other = std::io::Error::from_raw_os_error(2);
+        assert_eq!(is_busy(&denied), cfg!(windows));
+        assert_eq!(is_busy(&sharing), cfg!(windows));
+        assert!(!is_busy(&other));
+    }
+
+    /// Windows only: a program that holds the file open without allowing replacement.
+    #[cfg(windows)]
+    #[test]
+    fn saving_over_an_open_file_waits_then_says_so_and_keeps_the_old_file() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join("project.yaml");
+        fs::write(&path, "old").unwrap();
+        let holder = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&path)
+            .unwrap();
+        let started = std::time::Instant::now();
+        let err = atomic_write(&path, b"new").unwrap_err();
+        assert!(started.elapsed() >= std::time::Duration::from_millis(800));
+        let text = err.to_string();
+        assert!(text.contains("Another program may have it open"), "{text}");
+        assert!(text.contains("Your old file is unchanged."), "{text}");
+        assert!(!text.contains("os error"), "{text}");
+        drop(holder);
+        assert_eq!(fs::read_to_string(&path).unwrap(), "old");
+        // No temp file is left behind.
+        assert_eq!(fs::read_dir(d.path()).unwrap().count(), 1);
+        // Once the other program lets go, the same save works.
+        atomic_write(&path, b"new").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "new");
+    }
+
+    #[test]
+    fn the_three_save_sentences_are_exact() {
+        let p = Path::new("C:/x/project.yaml");
+        assert_eq!(
+            protected_sentence(p),
+            "Kalq can't save 'C:/x/project.yaml': the file is write-protected. Remove the write protection or save the project in another folder."
+        );
+        assert_eq!(
+            folder_sentence(Path::new("C:/x")),
+            "You may not write in the folder 'C:/x'."
+        );
+        assert_eq!(
+            unsure_sentence(p),
+            "Kalq couldn't save 'C:/x/project.yaml'. Another program may have it open (a virus scanner, OneDrive), or you may not change it. Your old file is unchanged."
+        );
+    }
+
+    /// A folder that refuses a new file is named (on Unix, by its mode; skipped as root).
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_that_refuses_a_new_file_is_named() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = tempfile::tempdir().unwrap();
+        let dir = d.path().join("locked");
+        fs::create_dir(&dir).unwrap();
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o555)).unwrap();
+        let probe = fs::File::create(dir.join("probe"));
+        if probe.is_ok() {
+            fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+            return; // running as root: the folder cannot be made to refuse
+        }
+        let err = atomic_write(&dir.join("project.yaml"), b"x").unwrap_err();
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(err.to_string(), folder_sentence(&dir));
+    }
+
+    /// Windows only: a write-protected file is named at once, without the second of waiting.
+    #[cfg(windows)]
+    #[test]
+    fn saving_over_a_write_protected_file_says_so_at_once() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join("project.yaml");
+        fs::write(&path, "old").unwrap();
+        let mut perm = fs::metadata(&path).unwrap().permissions();
+        perm.set_readonly(true);
+        fs::set_permissions(&path, perm).unwrap();
+        let started = std::time::Instant::now();
+        let err = atomic_write(&path, b"new").unwrap_err();
+        let quick = started.elapsed() < std::time::Duration::from_millis(500);
+        let mut perm = fs::metadata(&path).unwrap().permissions();
+        perm.set_readonly(false);
+        fs::set_permissions(&path, perm).unwrap();
+        assert_eq!(err.to_string(), protected_sentence(&path));
+        assert!(quick);
+        assert_eq!(fs::read_to_string(&path).unwrap(), "old");
+        assert_eq!(fs::read_dir(d.path()).unwrap().count(), 1);
+    }
+
+    /// Windows only: the holder lets go during the retries, so the save succeeds.
+    #[cfg(windows)]
+    #[test]
+    fn saving_succeeds_when_the_other_program_lets_go_within_a_second() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join("project.yaml");
+        fs::write(&path, "old").unwrap();
+        let holder = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&path)
+            .unwrap();
+        let t = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            drop(holder);
+        });
+        atomic_write(&path, b"new").unwrap();
+        t.join().unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "new");
+    }
+
+    #[test]
     fn review_concurrent_writes() {
         let d = tempfile::tempdir().unwrap();
         let barrier = std::sync::Barrier::new(8);
@@ -599,6 +894,25 @@ mod tests {
     fn empty_name_rejected() {
         let mut p = Project::new("p", ".");
         assert!(p.add_table(tdef(" ", "a.csv")).is_err());
+    }
+
+    #[test]
+    fn main_work_runs_on_a_stack_bigger_than_windows_gives_a_main_thread() {
+        fn deep(n: usize) -> usize {
+            let buf = [0u8; 1024];
+            let seen = std::hint::black_box(&buf);
+            if n == 0 {
+                seen[0] as usize
+            } else {
+                deep(n - 1) + seen[1] as usize
+            }
+        }
+        // About 5 MiB of frames: more than the 1 MiB of a Windows main thread, less than 8 MiB.
+        assert_eq!(run_on_big_stack(|| deep(5000)), 0);
+        assert_eq!(
+            run_on_big_stack(|| std::thread::current().name().map(String::from)),
+            Some("main".to_string())
+        );
     }
 
     #[test]
@@ -743,6 +1057,7 @@ mod tests {
 
 mod dashboard;
 pub use dashboard::*;
+pub mod paths;
 
 /// Release-wide database-source refusal. Check before resolving any source location.
 pub const DATABASE_UNAVAILABLE: &str =

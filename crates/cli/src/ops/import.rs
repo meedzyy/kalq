@@ -9,7 +9,7 @@ use std::path::Path;
 
 pub(super) fn database(ctx: &mut Ctx, a: &ImportArgs, selected: Option<&str>) -> Result<ImportOut> {
     kalq_core::refuse_database_connections()?;
-    let path = Path::new(&a.path).canonicalize()?;
+    let path = kalq_core::paths::canonical(Path::new(&a.path))?;
     let mut header = [0; 12];
     std::fs::File::open(&path)?.read_exact(&mut header)?;
     let native = &header[8..12] == b"DUCK";
@@ -119,6 +119,7 @@ pub(super) fn database(ctx: &mut Ctx, a: &ImportArgs, selected: Option<&str>) ->
                 quote_ident(&namespace),
                 quote_ident(&def.name)
             ));
+            ctx.engine.forget_unloaded(Some(&namespace), &def.name);
         }
         return Err(error);
     }

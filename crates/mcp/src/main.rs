@@ -9,6 +9,11 @@ fn usage() -> ! {
 }
 
 fn main() {
+    // Windows gives the main thread 1 MiB; the work runs on 8 MiB as on Mac and Linux.
+    kalq_core::run_on_big_stack(real_main);
+}
+
+fn real_main() {
     let mut project: Option<PathBuf> = std::env::var_os("KALQ_PROJECT").map(PathBuf::from);
     let mut read_only = false;
     let mut cfg = EngineConfig::default();

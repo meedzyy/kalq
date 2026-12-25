@@ -110,7 +110,8 @@ fn xerr(e: rust_xlsxwriter::XlsxError) -> Error {
 
 fn export_xlsx(engine: &Engine, sql: &str, out: &Path) -> Result<u64> {
     let mut wb = Workbook::new();
-    let ws = wb.add_worksheet_with_constant_memory();
+    // Since rust_xlsxwriter 0.100 this returns a Result: it can fail when no temporary file can be made.
+    let ws = wb.add_worksheet_with_constant_memory().map_err(xerr)?;
     ws.set_name("Sheet1").map_err(xerr)?;
     let head = Format::new()
         .set_bold()

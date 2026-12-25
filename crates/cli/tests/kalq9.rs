@@ -22,7 +22,7 @@ fn fixture() -> (Fixture, Ctx) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("proj");
     ops::init(&root, Some("t")).unwrap();
-    let root = root.canonicalize().unwrap();
+    let root = kalq_core::paths::canonical(&root).unwrap();
     std::fs::write(root.join("a.csv"), "x\n1\n2\n").unwrap();
     std::fs::write(root.join("root-secret.csv"), "s\nroot\n").unwrap();
     let outside = dir.path().join("outside");

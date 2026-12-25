@@ -10,7 +10,11 @@ examples, "Start Kalq.bat" through cmd (as a double click does), the page answer
 a start as a normal (non-administrator) user.
 
 Every step is written to OUT/smoke.log and OUT/results.json; the script keeps going after a
-failed step and exits 1 if any step failed. Pictures are written to OUT/pictures.
+failed step and exits 1 if any step failed. A step that needs an earlier step that failed is
+recorded as "not run", with the reason. OUT/SUMMARY.txt starts with one line that says whether
+the block of outgoing connections was proven; if it was not, nothing in the run may be read as
+"worked offline". Every path handed to another program is absolute (Edge, cmd and Windows
+Firewall all start somewhere else). Pictures are written to OUT/pictures.
 Only the helpers at the top run on other systems (tested in test_smoke_helpers.py).
 """
 import argparse
@@ -66,9 +70,14 @@ def garden_totals(text):
 
 
 # ---------------------------------------------------------------- the run
+class NotRun(Exception):
+    """A step needs something an earlier step was meant to make."""
+
+
 class Run:
     def __init__(self, out):
-        self.out = Path(out)
+        self.out = Path(out).resolve()
+        self.offline = "NOT PROVEN: the block was not tried"
         self.out.mkdir(parents=True, exist_ok=True)
         (self.out / "pictures").mkdir(exist_ok=True)
         self.log = open(self.out / "smoke.log", "w", encoding="utf-8", buffering=1)
@@ -84,6 +93,9 @@ class Run:
             detail = fn()
             self.results.append({"step": name, "ok": True, "detail": str(detail or "")})
             self.say(f"PASS {name} {detail or ''}")
+        except NotRun as why:
+            self.results.append({"step": name, "ok": None, "detail": f"not run: {why}"})
+            self.say(f"NOT RUN {name}: {why}")
         except Exception as exc:  # keep going: every result is wanted
             self.results.append({"step": name, "ok": False, "detail": f"{type(exc).__name__}: {exc}"})
             self.say(f"FAIL {name}: {type(exc).__name__}: {exc}")
@@ -93,14 +105,29 @@ class Run:
         self.say(f"INFO {name}: {text}")
         self.results.append({"step": name, "ok": None, "detail": text})
 
+    def need(self, state, key, step):
+        """The value an earlier step stored, or NotRun naming that step."""
+        if key not in state:
+            raise NotRun(f"'{step}' did not succeed")
+        return state[key]
+
     def finish(self):
         (self.out / "results.json").write_text(json.dumps(self.results, indent=1), encoding="utf-8")
         failed = [r for r in self.results if r["ok"] is False]
-        self.say(f"\n{len([r for r in self.results if r['ok']])} passed, {len(failed)} failed")
+        not_run = [r for r in self.results if str(r["detail"]).startswith("not run:")]
+        head = "BLOCK OF OUTGOING CONNECTIONS: " + self.offline
+        (self.out / "SUMMARY.txt").write_text(
+            head + "\n" + f"{len([r for r in self.results if r['ok']])} passed, {len(failed)} failed, "
+            f"{len(not_run)} not run\n" + "\n".join("FAILED: " + r["step"] for r in failed) + "\n",
+            encoding="utf-8")
+        self.say("\n" + head)
+        self.say(f"{len([r for r in self.results if r['ok']])} passed, {len(failed)} failed, {len(not_run)} not run")
         for r in failed:
             self.say("  FAILED: " + r["step"])
+        for r in not_run:
+            self.say("  NOT RUN: " + r["step"])
         self.log.close()
-        return 1 if failed else 0
+        return 1 if failed or not self.offline.startswith("PROVEN") else 0
 
 
 def sh(args, **kw):
@@ -126,18 +153,30 @@ def get(url, timeout=10):
         return r.status, r.read()
 
 
-def wait_for(path, pattern_fn, seconds=60):
+def wait_for(path, pattern_fn, seconds=60, proc=None):
+    """Wait until `pattern_fn(text of the log)` is true. On a timeout say what is known: whether
+    the log file exists at all (a redirect to a folder that is not there makes cmd print an error
+    and not run the program), how big it is, and whether the process has ended."""
+    path = Path(path)
     end = time.time() + seconds
+    text, error = "", None
     while time.time() < end:
         try:
-            text = Path(path).read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            text = ""
+            text = path.read_text(encoding="utf-8", errors="replace")
+            error = None
+        except OSError as exc:
+            text, error = "", exc
         found = pattern_fn(text)
         if found:
             return found
+        if proc is not None and proc.poll() is not None and not text:
+            break
         time.sleep(0.5)
-    raise TimeoutError(f"nothing useful in {path} after {seconds}s: {text[-400:]!r}")
+    known = "the log file does not exist" if error else f"the log file exists, {len(text)} characters"
+    if proc is not None:
+        code = proc.poll()
+        known += "; the process is still running" if code is None else f"; the process ended with code {code}"
+    raise TimeoutError(f"nothing useful in {path} after {seconds}s ({known}): {text[-400:]!r}")
 
 
 def extract(zip_path, dest):
@@ -161,10 +200,12 @@ def studio_pids():
 def start_bat(kit, log, extra="--no-open", env_user=None):
     """Start `Start Kalq.bat` through cmd as a double click does; returns the cmd process."""
     env = dict(os.environ, KALQ_EXTRA_ARGS=extra)
-    bat = kit / "Start Kalq.bat"
+    bat = Path(kit).resolve() / "Start Kalq.bat"
+    log = Path(log).resolve()  # cmd runs in the kit folder: a relative log path would be made there
+    log.parent.mkdir(parents=True, exist_ok=True)
     # cmd /c ""path with space\x.bat"" > log 2>&1  (stdin is empty, so the final pause ends)
     cmdline = f'cmd.exe /c ""{bat}" > "{log}" 2>&1"'
-    return subprocess.Popen(cmdline, cwd=str(kit), env=env, stdin=subprocess.DEVNULL,
+    return subprocess.Popen(cmdline, cwd=str(Path(kit).resolve()), env=env, stdin=subprocess.DEVNULL,
                             creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
 
 
@@ -181,7 +222,9 @@ def stop_and_confirm(proc, port):
 
 
 def screenshot(url, target, width=1280, height=900):
-    profile = Path(os.environ.get("RUNNER_TEMP", ".")) / ("edge-profile-" + secrets.token_hex(4))
+    target = Path(target).resolve()  # Edge's own folder is another one: a relative target is lost
+    target.parent.mkdir(parents=True, exist_ok=True)
+    profile = Path(os.environ.get("RUNNER_TEMP", ".")).resolve() / ("edge-profile-" + secrets.token_hex(4))
     args = [str(edge_path()), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
             "--no-default-browser-check", f"--user-data-dir={profile}", f"--window-size={width},{height}",
             "--virtual-time-budget=15000", f"--screenshot={target}", url]
@@ -238,8 +281,33 @@ def main():
                 "--dump-dom", "https://example.com/"], timeout=90)
         if "Example Domain" not in d.stdout:
             raise AssertionError("Edge could not reach example.com before the block")
+        state["control"] = True
         return "curl copy and Edge reach the internet before the block"
     run.step("control: the internet is reachable before any block", control)
+
+    def fw_text():
+        ps = ("Get-Service MpsSvc | Format-List Name,Status,StartType | Out-String -Width 200; "
+              "Get-NetFirewallProfile | Format-Table Name,Enabled,DefaultInboundAction,DefaultOutboundAction "
+              "-AutoSize | Out-String -Width 200")
+        r = sh(["powershell", "-NoProfile", "-Command", ps])
+        return (r.stdout + r.stderr).strip()
+
+    def firewall_on():
+        before = fw_text()
+        run.say("firewall before:\n" + before)
+        (run.out / "firewall-state.txt").write_text("BEFORE\n" + before + "\n", encoding="utf-8")
+        sh(["powershell", "-NoProfile", "-Command", "Start-Service MpsSvc -ErrorAction SilentlyContinue"])
+        r = sh(["powershell", "-NoProfile", "-Command",
+                "Set-NetFirewallProfile -Profile Domain,Private,Public -Enabled True"])
+        after = fw_text()
+        run.say("firewall after:\n" + after)
+        with open(run.out / "firewall-state.txt", "a", encoding="utf-8") as f:
+            f.write("\nAFTER (Set-NetFirewallProfile rc=%s %s)\n%s\n" % (r.returncode, r.stderr.strip(), after))
+        if r.returncode != 0 or re.search(r"\b(False|Disabled)\b", after.split("Name")[-1]):
+            raise AssertionError("the Windows Firewall could not be switched on for all profiles: " + after[-300:])
+        state["firewall_on"] = True
+        return "Domain, Private and Public profiles are on"
+    run.step("firewall: print its state, switch all profiles on (throwaway machine)", firewall_on)
 
     def block():
         targets = list(exes) + [probe, edge_path()]
@@ -250,22 +318,30 @@ def main():
                     "dir=out", "action=block", f"program={t}", "enable=yes", "profile=any"])
             if r.returncode != 0:
                 raise AssertionError(f"could not add rule for {t}: {r.stdout} {r.stderr}")
-        listing = sh(["netsh", "advfirewall", "firewall", "show", "rule", "name=all", "dir=out"]).stdout
+        listing = sh(["netsh", "advfirewall", "firewall", "show", "rule", "name=all", "dir=out", "verbose"]).stdout
         (run.out / "firewall-rules.txt").write_text(
             "\n".join(b for b in listing.split("\n\n") if "kalq-test-block" in b), encoding="utf-8")
+        state["rules"] = True
         return f"{len(targets)} outgoing block rules added (loopback is not filtered by Windows Firewall)"
     run.step("block outgoing connections for the Kalq programs and Edge", block)
 
     def prove_block():
+        run.need(state, "rules", "block outgoing connections for the Kalq programs and Edge")
+        run.need(state, "control", "control: the internet is reachable before any block")
         r = sh([str(probe), "-sS", "--max-time", "15", "-o", "NUL", "-w", "%{http_code}", "https://example.com/"])
         if r.returncode == 0 and r.stdout.strip() == "200":
+            run.offline = ("NOT PROVEN: the blocked copy of curl still reached example.com "
+                           f"(firewall switched on by this run: {bool(state.get('firewall_on'))})")
             raise AssertionError("the blocked curl copy still reached example.com: the block does not work")
         d = sh([str(edge_path()), "--headless=new", "--disable-gpu", "--no-first-run",
                 f"--user-data-dir={work / 'edge-blocked'}", "--virtual-time-budget=8000",
                 "--dump-dom", "https://example.com/"], timeout=90)
         if "Example Domain" in d.stdout:
+            run.offline = "NOT PROVEN: blocked Edge still reached example.com"
             raise AssertionError("blocked Edge still reached example.com")
-        return f"blocked curl copy: exit {r.returncode}; blocked Edge: no page"
+        run.offline = (f"PROVEN: before the block curl and Edge reached example.com; after it curl failed "
+                       f"(exit {r.returncode}) and Edge showed no page")
+        return f"blocked curl copy: exit {r.returncode} {r.stderr.strip()[:120]!r}; blocked Edge: no page"
     run.step("proof: a request that must fail does fail", prove_block)
 
     # -- command line
@@ -291,7 +367,7 @@ def main():
         log = run.out / "start-1.log"
         proc = start_bat(kit, log)
         state["proc"] = proc
-        port, token = wait_for(log, find_url)
+        port, token = wait_for(log, find_url, proc=proc)
         state["port"], state["token"] = port, token
         status, body = get(f"http://127.0.0.1:{port}/")
         if status != 200 or not body:
@@ -304,6 +380,7 @@ def main():
     run.step("Start Kalq.bat through cmd: the page answers 200 and the window says what to do", first_start)
 
     def loopback():
+        run.need(state, "port", "Start Kalq.bat through cmd: the page answers 200 and the window says what to do")
         pids = studio_pids()
         if not pids:
             raise AssertionError("no kalq-studio.exe running")
@@ -314,16 +391,22 @@ def main():
         return f"listening only on {addrs}"
     run.step("the port is open on 127.0.0.1 only", loopback)
 
-    run.step("picture: Studio first page at 1280 px", lambda: screenshot(
-        f"http://127.0.0.1:{state['port']}/?token={state['token']}", pics / "01-studio-first-page.png"))
+    def studio_picture():
+        run.need(state, "port", "Start Kalq.bat through cmd: the page answers 200 and the window says what to do")
+        return screenshot(f"http://127.0.0.1:{state['port']}/?token={state['token']}",
+                          pics / "01-studio-first-page.png")
+    run.step("picture: Studio first page at 1280 px", studio_picture)
     run.step("picture: the Start here page at 1280 px", lambda: screenshot(
         (kit / "Start here.html").as_uri(), pics / "02-start-here-page.png"))
-    run.step("stop it", lambda: stop_and_confirm(state["proc"], state["port"]))
+    def stop_first():
+        run.need(state, "port", "Start Kalq.bat through cmd: the page answers 200 and the window says what to do")
+        return stop_and_confirm(state["proc"], state["port"])
+    run.step("stop it", stop_first)
 
     def restart():
         log = run.out / "start-2.log"
         proc = start_bat(kit, log)
-        port, _ = wait_for(log, find_url)
+        port, _ = wait_for(log, find_url, proc=proc)
         status, _ = get(f"http://127.0.0.1:{port}/")
         if status != 200:
             raise AssertionError(f"second start gave {status}")
@@ -342,7 +425,7 @@ def main():
                 raise AssertionError(f"direct start: rc={direct.returncode} stderr={direct.stderr!r}")
             log = run.out / "start-taken.log"
             proc = start_bat(kit, log, extra=f"--no-open --port {port}")
-            text = wait_for(log, lambda t: t if "Press any key" in t else None, seconds=30)
+            text = wait_for(log, lambda t: t if "Press any key" in t else None, seconds=30, proc=proc)
             proc.wait(timeout=30)
         finally:
             holder.close()
@@ -366,16 +449,20 @@ def main():
         return screenshot(html.as_uri(), pics / "03-garden-chart.png")
     run.step("picture: the garden chart at 1280 px", chart)
 
-    # -- My tables (information only: the page does not promise it)
+    # -- My tables: the import of an own CSV was the first fault found on Windows (a path with
+    # \\?\ whose ? DuckDB read as a wildcard); it is a real step now, so a still broken import is red.
     def my_tables():
         mine = kit / "My tables"
         csv = mine / "own.csv"
         csv.write_text("Item,Amount\nA,1\nB,2\n", encoding="utf-8")
         r = sh([str(prog / "kalq.exe"), "--project", str(mine), "import", str(csv)])
+        if r.returncode != 0:
+            raise AssertionError(f"import of an own CSV failed rc={r.returncode} {r.stdout.strip()[:300]!r} {r.stderr.strip()[:400]!r}")
         q = sh([str(prog / "kalq.exe"), "--project", str(mine), "eval", "=SUM(own[Amount])"])
-        run.info("My tables", f"import rc={r.returncode} {r.stdout.strip()[:200]!r} {r.stderr.strip()[:200]!r}; "
-                              f"eval rc={q.returncode} {q.stdout.strip()[:100]!r} {q.stderr.strip()[:200]!r}")
-    my_tables()
+        if q.returncode != 0 or not re.search(r"\b3\b", q.stdout):
+            raise AssertionError(f"SUM of the imported table gave rc={q.returncode} {q.stdout.strip()[:100]!r} {q.stderr.strip()[:400]!r}, expected 3")
+        return "own.csv imported into My tables and summed to 3"
+    run.step("My tables: import an own CSV and sum it", my_tables)
 
     # -- normal user
     if state.get("kit2"):
@@ -403,20 +490,41 @@ def normal_user(run, kit2, root):
     run.step("create a normal (non-administrator) user", make_user)
 
     def start_as_user():
-        log = root / "start-user.log"
-        bat = kit2 / "Start Kalq.bat"
+        log = Path(root).resolve() / "start-user.log"
+        bat = Path(kit2).resolve() / "Start Kalq.bat"
         # The user's own environment is used, so the extra argument is set inside the command line.
         argument = f'/c "set "KALQ_EXTRA_ARGS=--no-open" && "{bat}" > "{log}" 2>&1"'
+        # What can make this call hang is not known (the first run timed out after 180 s with no
+        # output). Evidence is kept: the Secondary Logon service state first, then PowerShell's own
+        # output goes to FILES, not pipes, so that a program started for the user cannot hold a
+        # pipe open and keep this script waiting for the end of the output.
+        svc = sh(["powershell", "-NoProfile", "-Command",
+                  "Get-Service seclogon | Format-List Name,Status,StartType | Out-String"])
+        run.say("Secondary Logon service: " + svc.stdout.strip().replace("\n", " | "))
+        sh(["powershell", "-NoProfile", "-Command", "Start-Service seclogon -ErrorAction SilentlyContinue"])
         ps = (
             "$pw = ConvertTo-SecureString $env:KALQ_TEST_PW -AsPlainText -Force; "
             f"$c = New-Object System.Management.Automation.PSCredential('{USER}', $pw); "
             f"$p = Start-Process -FilePath 'cmd.exe' -ArgumentList '{argument}' "
             f"-Credential $c -LoadUserProfile -WorkingDirectory '{root}' -WindowStyle Hidden -PassThru; "
             "Write-Output ('PID=' + $p.Id)")
-        r = sh(["powershell", "-NoProfile", "-Command", ps], env=dict(os.environ, KALQ_TEST_PW=password))
-        m = re.search(r"PID=(\d+)", r.stdout)
+        out_file, err_file = Path(root).resolve() / "ps-out.txt", Path(root).resolve() / "ps-err.txt"
+        with open(out_file, "w") as fo, open(err_file, "w") as fe:
+            proc = subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+                                    stdin=subprocess.DEVNULL, stdout=fo, stderr=fe,
+                                    env=dict(os.environ, KALQ_TEST_PW=password))
+            try:
+                proc.wait(timeout=90)
+                waited = f"PowerShell ended with code {proc.returncode}"
+            except subprocess.TimeoutExpired:
+                waited = "PowerShell did not end within 90 s and was stopped"
+                kill_tree(proc.pid)
+        said = out_file.read_text(encoding="utf-8", errors="replace") + err_file.read_text(
+            encoding="utf-8", errors="replace")
+        run.say(f"{waited}; its output: {said.strip()[:600]!r}")
+        m = re.search(r"PID=(\d+)", said)
         if not m:
-            raise AssertionError(f"could not start as the user: {r.stdout!r} {r.stderr!r}")
+            raise AssertionError(f"could not start as the user ({waited}): {said.strip()[:600]!r}")
         state["pid"] = int(m.group(1))
         port, _ = wait_for(log, find_url, seconds=90)
         state["port"] = port
@@ -430,8 +538,7 @@ def normal_user(run, kit2, root):
     run.step("start as the normal user: the page answers 200", start_as_user)
 
     def stop_user():
-        if "pid" not in state:
-            raise AssertionError("it never started")
+        run.need(state, "port", "start as the normal user: the page answers 200")
         try:
             return stop_and_confirm(type("P", (), {"pid": state["pid"]})(), state["port"])
         finally:

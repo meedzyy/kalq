@@ -185,6 +185,101 @@ fn export_xlsx_typed_cells() {
     ));
 }
 
+/// Every cell of the export of the three sample orders, with the expected values written out by
+/// hand (they are what the earlier, lower-versioned libraries gave for the same query: the same
+/// expectations as `export_xlsx_typed_cells`, now for every body cell). This checks this build
+/// against those hand-written values. It does not read a file written by the older version; that
+/// comparison is `export_xlsx_old_file_reads_like_new_file`.
+#[test]
+fn export_xlsx_every_cell_has_the_expected_value() {
+    use calamine::Data;
+    let d = tempfile::tempdir().unwrap();
+    let e = engine(d.path());
+    let out = d.path().join("g.xlsx");
+    let sql = r#"SELECT "Region", "Amount", "Day", ("Amount" > 15) AS big, 7::INTEGER AS n FROM Orders ORDER BY "Region", "Amount""#;
+    export(&e, sql, ExportFormat::Xlsx, &out).unwrap();
+    let r = read_xlsx(&out);
+    assert_eq!((r.height(), r.width()), (4, 5));
+    let text = |row: usize, col: usize| match r.get((row, col)) {
+        Some(Data::String(s)) => s.clone(),
+        o => panic!("row {row} column {col}: expected text, got {o:?}"),
+    };
+    let number = |row: usize, col: usize| match r.get((row, col)) {
+        Some(Data::Float(x)) => *x,
+        Some(Data::Int(x)) => *x as f64,
+        o => panic!("row {row} column {col}: expected a number, got {o:?}"),
+    };
+    let date = |row: usize, col: usize| match r.get((row, col)) {
+        Some(Data::DateTime(x)) => x.as_f64(),
+        o => panic!("row {row} column {col}: expected a date, got {o:?}"),
+    };
+    let empty = |row: usize, col: usize| {
+        assert!(
+            matches!(r.get((row, col)), None | Some(Data::Empty)),
+            "row {row} column {col}: expected an empty cell, got {:?}",
+            r.get((row, col))
+        );
+    };
+    // Header row.
+    for (c, h) in ["Region", "Amount", "Day", "big", "n"].iter().enumerate() {
+        assert_eq!(text(0, c), *h);
+    }
+    // EU, 10.5, 2024-01-02, false, 7
+    assert_eq!(text(1, 0), "EU");
+    assert_eq!(number(1, 1), 10.5);
+    assert_eq!(date(1, 2), 45293.0);
+    assert_eq!(r.get((1, 3)), Some(&Data::Bool(false)));
+    assert_eq!(number(1, 4), 7.0);
+    // EU, no amount (sorts last), 2024-01-04, no comparison result, 7
+    assert_eq!(text(2, 0), "EU");
+    empty(2, 1);
+    assert_eq!(date(2, 2), 45295.0);
+    empty(2, 3);
+    assert_eq!(number(2, 4), 7.0);
+    // US, 20, 2024-01-03, true, 7
+    assert_eq!(text(3, 0), "US");
+    assert_eq!(number(3, 1), 20.0);
+    assert_eq!(date(3, 2), 45294.0);
+    assert_eq!(r.get((3, 3)), Some(&Data::Bool(true)));
+    assert_eq!(number(3, 4), 7.0);
+}
+
+/// The invented table that the manual workflow `old-export` (kept outside this repository)
+/// writes with the older version. Keep it identical to the file that workflow creates.
+const OLD_EXPORT_CSV: &str = "\
+Name,Day,Price,Note,Ok\n\
+Zoë Müller,2024-01-31,12.50,short,true\n\
+Åsa Öberg,2024-02-29,-0.05,,false\n\
+long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text,2023-12-31,1234567.891,\"semi;colon, comma\",true\n\
+Straße,2025-01-01,0,,false\n\
+";
+
+/// Compares a file written by the older version (rust_xlsxwriter 0.82: built from the older
+/// commit by the manual workflow, which exports `OLD_EXPORT_CSV` with `kalq export Cases`) with
+/// what this build writes for the same table. Ignored, so that it shows as ignored and not as
+/// passed, until the file exists at `crates/io/tests/fixtures/export-old.xlsx`.
+#[test]
+#[ignore = "needs crates/io/tests/fixtures/export-old.xlsx, an Excel file written by the older version"]
+fn export_xlsx_old_file_reads_like_new_file() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/export-old.xlsx");
+    assert!(fixture.exists(), "{} is missing", fixture.display());
+    let d = tempfile::tempdir().unwrap();
+    fs::write(d.path().join("cases.csv"), OLD_EXPORT_CSV).unwrap();
+    let mut p = Project::new("cases", d.path());
+    p.tables = vec![td("Cases", "cases.csv", Format::Csv, None)];
+    let e = Engine::open(&p).unwrap();
+    let out = d.path().join("new.xlsx");
+    export(&e, "SELECT * FROM Cases", ExportFormat::Xlsx, &out).unwrap();
+    let (old, new) = (read_xlsx(&fixture), read_xlsx(&out));
+    assert_eq!((old.height(), old.width()), (new.height(), new.width()));
+    assert_eq!((old.height(), old.width()), (5, 5));
+    for (r, (a, b)) in old.rows().zip(new.rows()).enumerate() {
+        for (c, (x, y)) in a.iter().zip(b.iter()).enumerate() {
+            assert_eq!(x, y, "cell row {r} column {c}");
+        }
+    }
+}
+
 #[test]
 fn export_xlsx_date_value_correct() {
     let d = tempfile::tempdir().unwrap();
@@ -887,4 +982,33 @@ fn bundle_treats_scheme_case_insensitively_and_checks_database_strings() {
 #[test]
 fn bundle_table_sql_refuses_a_table_without_columns() {
     assert!(bundle::bundle_table_sql(&[]).is_err());
+}
+
+/// Windows: a table linked (import with Link) to an absolute path outside the project is saved
+/// in `project.yaml` with the ordinary path of the file, never the `\\?\` form (DuckDB reads the
+/// `?` as a pattern, so the project could not be opened again). The text of the saved file is
+/// read back and the reloaded project must hold the same path. Before the fix the saved text
+/// held `\\?\C:\...`.
+#[cfg(windows)]
+#[test]
+fn linked_import_saves_an_ordinary_windows_path() {
+    let d = tempfile::tempdir().unwrap();
+    let outside = d.path().join("Kalq k\u{fc}che").join("peer.csv");
+    fs::create_dir_all(outside.parent().unwrap()).unwrap();
+    fs::write(&outside, "x\n1\n").unwrap();
+    let mut project = Project::init(d.path().join("proj")).unwrap();
+    let t = import_file_with(&mut project, &outside, "Peer", ImportMode::Link).unwrap();
+    let saved_path = t.source.path.clone().unwrap();
+    assert!(!saved_path.contains('?'), "{saved_path}");
+    assert!(Path::new(&saved_path).is_absolute(), "{saved_path}");
+    project.save().unwrap();
+    let text = fs::read_to_string(project.dir.join("project.yaml")).unwrap();
+    assert!(!text.contains("\\?\\") && !text.contains('?'), "{text}");
+    assert!(text.contains("peer.csv"), "{text}");
+    // The saved project loads again with the same path.
+    let again = Project::load(&project.dir).unwrap();
+    assert_eq!(
+        again.tables[0].source.path.as_deref(),
+        Some(saved_path.as_str())
+    );
 }

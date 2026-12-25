@@ -14,7 +14,7 @@ fn read_only_project() -> (tempfile::TempDir, PathBuf, Ctx) {
     let d = tempfile::tempdir().unwrap();
     let root = d.path().join("proj");
     ops::init(&root, Some("t")).unwrap();
-    let root = root.canonicalize().unwrap();
+    let root = kalq_core::paths::canonical(&root).unwrap();
     std::fs::write(
         root.join("sales.csv"),
         "Region,Product,Amount\nEast,Widget,10\nWest,Widget,20\n",

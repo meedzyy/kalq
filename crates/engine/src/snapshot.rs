@@ -168,7 +168,7 @@ fn source_files(e: &Engine, loc: &str) -> Result<Vec<(String, u64, u128, u64)>> 
             let ino = std::os::unix::fs::MetadataExt::ino(&m);
             #[cfg(not(unix))]
             let ino = 0u64;
-            let canonical = std::fs::canonicalize(&p)
+            let canonical = crate::paths::canonical(Path::new(&p))
                 .map(|c| c.to_string_lossy().into_owned())
                 .unwrap_or(p);
             Ok((canonical, m.len(), mtime, ino))
@@ -299,7 +299,10 @@ fn project_subdir_checked(root: &Path, parts: &[&str]) -> std::io::Result<PathBu
     // for a link (or renamed away) since the walk.
     let opened = std::fs::File::from(fd).metadata()?;
     let named = std::fs::metadata(&dir)?;
-    if dir.canonicalize()? != dir || opened.dev() != named.dev() || opened.ino() != named.ino() {
+    if crate::paths::canonical(&dir)? != dir
+        || opened.dev() != named.dev()
+        || opened.ino() != named.ino()
+    {
         return Err(not_plain(&dir));
     }
     Ok(dir)
@@ -331,7 +334,7 @@ fn project_subdir_checked(root: &Path, parts: &[&str]) -> std::io::Result<PathBu
         }
     }
     // Re-verify the whole path after creation (a component swapped for a link meanwhile).
-    if dir.canonicalize()? != dir {
+    if crate::paths::canonical(&dir)? != dir {
         return Err(not_plain(&dir));
     }
     Ok(dir)

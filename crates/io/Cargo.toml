@@ -12,7 +12,7 @@ serde.workspace = true
 serde_json.workspace = true
 serde_yaml.workspace = true
 thiserror.workspace = true
-rust_xlsxwriter = { version = "0.82", features = ["constant_memory"] }
+rust_xlsxwriter = { version = "0.107", features = ["constant_memory"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 sha2 = "0.10"
 arrow-ipc = "60"
@@ -21,7 +21,7 @@ tempfile = "3"
 [dev-dependencies]
 # Tests build unlocked engines (trusted SQL); production builds have no such constructor.
 kalq-engine = { workspace = true, default-features = false, features = ["unlocked-engines"] }
-calamine = "0.38"
+calamine = "0.41"
 
 [features]
 db-connect = ["kalq-engine/db-connect", "kalq-core/db-connect"]

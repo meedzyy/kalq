@@ -195,7 +195,7 @@ pub fn init(dir: &Path, name: Option<&str>) -> Result<InitOut> {
         p.name = n.to_string();
         p.save()?;
     }
-    let abs = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+    let abs = kalq_core::paths::canonical(dir).unwrap_or_else(|_| dir.to_path_buf());
     Ok(InitOut {
         dir: abs.display().to_string(),
         name: p.name,
@@ -2003,7 +2003,7 @@ pub fn validate_read_only_sql(engine: &Engine, sql: &str) -> Result<()> {
 /// level's directory handle, `O_NOFOLLOW`), so nothing is ever created through a link, and a
 /// link at any level, even one pointing inside the project, is refused.
 pub fn project_subdir(project_dir: &Path, parts: &[&str]) -> Result<PathBuf> {
-    let root = project_dir.canonicalize()?;
+    let root = kalq_core::paths::canonical(project_dir)?;
     kalq_engine::project_subdir(&root, parts).map_err(|e| {
         // Name the first offending level relative to the (canonical) project folder.
         let mut dir = root.clone();
@@ -2039,7 +2039,7 @@ pub fn project_subdir(project_dir: &Path, parts: &[&str]) -> Result<PathBuf> {
 /// directory, following symlinks of the deepest existing ancestor and of the target itself.
 pub fn contain_path(project_dir: &Path, p: &Path) -> Result<PathBuf> {
     use std::path::Component;
-    let root = project_dir.canonicalize()?;
+    let root = kalq_core::paths::canonical(project_dir)?;
     let joined = if p.is_absolute() {
         p.to_path_buf()
     } else {
@@ -2065,7 +2065,7 @@ pub fn contain_path(project_dir: &Path, p: &Path) -> Result<PathBuf> {
         }
         existing.pop();
     }
-    let mut resolved = existing.canonicalize()?;
+    let mut resolved = kalq_core::paths::canonical(&existing)?;
     for t in tail.into_iter().rev() {
         resolved.push(t);
     }
@@ -2191,7 +2191,7 @@ fn bundle_local_source(t: &TableDef) -> Option<&str> {
 
 /// Tables whose local source resolves outside the project (see [`OutsideSource`]).
 pub fn outside_sources(ctx: &Ctx) -> Vec<OutsideSource> {
-    let Ok(root) = ctx.project.dir.canonicalize() else {
+    let Ok(root) = kalq_core::paths::canonical(&ctx.project.dir) else {
         return vec![];
     };
     ctx.project
@@ -2200,7 +2200,7 @@ pub fn outside_sources(ctx: &Ctx) -> Vec<OutsideSource> {
         .filter_map(|t| {
             let src = bundle_local_source(t)?;
             // A missing file is reported by the bundle itself.
-            let canon = ctx.project.resolve(src).canonicalize().ok()?;
+            let canon = kalq_core::paths::canonical(&ctx.project.resolve(src)).ok()?;
             (!canon.starts_with(&root)).then(|| OutsideSource {
                 table: t.name.clone(),
                 namespace: t.schema.clone(),
@@ -2229,7 +2229,7 @@ pub fn copy_outside_sources(ctx: &mut Ctx) -> Result<Vec<CopiedSource>> {
     let mut changed = vec![];
     let res = (|| -> Result<()> {
         for o in &outside {
-            let from = ctx.project.resolve(&o.source).canonicalize()?;
+            let from = kalq_core::paths::canonical(&ctx.project.resolve(&o.source))?;
             if !from.is_file() {
                 return Err(OpError::invalid(format!(
                     "table '{}': {} is not a file",
@@ -2334,7 +2334,7 @@ pub const OUTSIDE_SOURCES_CLI_HINT: &str = " Copy them into the project's data f
 fn display_source(project_dir: &Path, src: &str) -> String {
     use std::path::Component;
     let p = Path::new(src);
-    let Ok(root) = project_dir.canonicalize() else {
+    let Ok(root) = kalq_core::paths::canonical(project_dir) else {
         return src.to_owned();
     };
     if !p.is_absolute() {

@@ -228,7 +228,7 @@ fn sqlite_wal_sidecars_pass_offline_without_skip() {
         .as_str()
         .unwrap()
         .to_string();
-    let canon = db.canonicalize().unwrap();
+    let canon = kalq_core::paths::canonical(&db).unwrap();
     for suffix in ["-wal", "-shm", "-journal"] {
         let side = format!("{}{suffix}", canon.display());
         assert!(allowed.contains(&side), "{side} not in {allowed}");

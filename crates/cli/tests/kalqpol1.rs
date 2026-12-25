@@ -130,7 +130,7 @@ fn consent_text_shows_where_a_linked_file_points() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("proj");
     ops::init(&root, Some("t")).unwrap();
-    let root = root.canonicalize().unwrap();
+    let root = kalq_core::paths::canonical(&root).unwrap();
     std::fs::create_dir_all(dir.path().join("outside")).unwrap();
     let target = dir.path().join("outside/secret.csv");
     std::fs::write(&target, "s\noutside-secret\n").unwrap();
@@ -156,7 +156,7 @@ fn consent_text_shows_where_a_linked_file_points() {
     let evil = outside.iter().find(|o| o.table == "Evil").unwrap();
     assert_eq!(
         std::path::Path::new(&evil.resolved),
-        target.canonicalize().unwrap()
+        kalq_core::paths::canonical(&target).unwrap()
     );
     let err = ops::bundle(&ctx, &dir.path().join("b.zip")).unwrap_err();
     assert_eq!(err.code, "outside_sources", "{err}");

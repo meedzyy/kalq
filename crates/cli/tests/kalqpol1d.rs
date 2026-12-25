@@ -13,7 +13,7 @@ fn project(read_only: bool) -> (tempfile::TempDir, std::path::PathBuf, Ctx) {
     let d = tempfile::tempdir().unwrap();
     let root = d.path().join("proj");
     ops::init(&root, Some("t")).unwrap();
-    let root = root.canonicalize().unwrap();
+    let root = kalq_core::paths::canonical(&root).unwrap();
     std::fs::write(root.join("sales.csv"), "Region,Amount\nEast,10\nWest,20\n").unwrap();
     let mut ctx = Ctx::open(&root, &EngineConfig::default(), false).unwrap();
     ops::import(

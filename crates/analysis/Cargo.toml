@@ -7,7 +7,6 @@ license.workspace = true
 
 [dependencies]
 serde.workspace = true
-serde_json.workspace = true
 thiserror.workspace = true
 statrs = { version = "0.19", default-features = false }
 faer = { version = "0.24", default-features = false, features = ["std", "linalg"] }
@@ -21,3 +20,6 @@ rustfft = "6.4"
 augurs-core = "0.10.3"
 augurs-ets = { version = "0.10.3", features = ["mstl"] }
 augurs-mstl = "0.10.3"
+
+[dev-dependencies]
+serde_json.workspace = true

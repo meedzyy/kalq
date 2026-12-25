@@ -16,6 +16,7 @@ jobs:
           - os: ubuntu-22.04
             bundles: deb,appimage
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     env:
       CARGO_BUILD_JOBS: 4
       # No signing secrets: these bundles are unsigned. Add them here only when signing is set up.

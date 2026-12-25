@@ -83,9 +83,7 @@ fn validate_perm_path(rel: &str) -> Result<()> {
 
 fn safe_preopen_dir(base: &Path, rel: &str) -> Result<std::path::PathBuf> {
     validate_perm_path(rel)?;
-    let resolved = base
-        .join(rel)
-        .canonicalize()
+    let resolved = kalq_engine::paths::canonical(&base.join(rel))
         .with_context(|| format!("missing permitted directory '{rel}'"))?;
     ensure!(
         resolved.starts_with(base),
@@ -169,7 +167,7 @@ impl PluginRegistry {
     }
     /// Load plugin.toml and plugin.wasm from one directory. Duplicate names fail.
     pub fn load_dir(&mut self, path: impl AsRef<Path>) -> Result<()> {
-        let base = path.as_ref().canonicalize()?;
+        let base = kalq_engine::paths::canonical(path.as_ref())?;
         let manifest = Manifest::parse(&std::fs::read_to_string(base.join("plugin.toml"))?)?;
         ensure!(
             !self.plugins.contains_key(&manifest.name),

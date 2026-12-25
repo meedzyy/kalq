@@ -552,7 +552,7 @@ fn every_engine_constructor_disables_autoload_and_autoinstall() {
     ];
     // Same rule as the engine: canonical on Unix, as given elsewhere (no `\\?\` paths).
     #[cfg(unix)]
-    let tmp = std::env::temp_dir().canonicalize().unwrap();
+    let tmp = kalq_engine::paths::canonical(&std::env::temp_dir()).unwrap();
     #[cfg(not(unix))]
     let tmp = std::env::temp_dir();
     let mut dirs = std::collections::BTreeSet::new();

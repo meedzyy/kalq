@@ -52,9 +52,10 @@ Charts, maps and the DuckDB engine are covered in NOTICE.
 | bytemuck 1.25.2 | Zlib OR Apache-2.0 OR MIT | https://github.com/Lokathor/bytemuck |
 | byteorder 1.5.0 | Unlicense OR MIT | https://github.com/BurntSushi/byteorder |
 | bytes 1.12.2 | MIT | https://github.com/tokio-rs/bytes |
-| calamine 0.38.0 | MIT | https://github.com/tafia/calamine |
+| calamine 0.41.0 | MIT | https://github.com/tafia/calamine |
 | cast 0.3.0 | MIT OR Apache-2.0 | https://github.com/japaric/cast.rs |
 | cc 1.11.3 | MIT OR Apache-2.0 | https://github.com/rust-lang/cc-rs |
+| cfb 0.17.0 | MIT | https://github.com/mdsteele/rust-cfb |
 | cfg-if 1.0.5 | MIT OR Apache-2.0 | https://github.com/rust-lang/cfg-if |
 | cfg_aliases 0.2.2 | MIT | https://github.com/katharostech/cfg_aliases |
 | chacha20 0.10.2 | MIT OR Apache-2.0 | https://github.com/RustCrypto/stream-ciphers |
@@ -76,19 +77,19 @@ Charts, maps and the DuckDB engine are covered in NOTICE.
 | core_detect 1.0.0 | MIT/Apache-2.0 | https://github.com/thomcc/core_detect |
 | cpufeatures 0.2.17 | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils |
 | cpufeatures 0.3.1 | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils |
-| cranelift-assembler-x64 0.138.0 | Apache-2.0 WITH LLVM-exception |  |
-| cranelift-assembler-x64-meta 0.138.0 | Apache-2.0 WITH LLVM-exception |  |
-| cranelift-bforest 0.138.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| cranelift-bitset 0.138.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| cranelift-codegen 0.138.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| cranelift-codegen-meta 0.138.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| cranelift-codegen-shared 0.138.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| cranelift-control 0.138.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| cranelift-entity 0.138.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| cranelift-frontend 0.138.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| cranelift-isle 0.138.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime/tree/main/cranelift/isle |
-| cranelift-native 0.138.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| cranelift-srcgen 0.138.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| cranelift-assembler-x64 0.138.2 | Apache-2.0 WITH LLVM-exception |  |
+| cranelift-assembler-x64-meta 0.138.2 | Apache-2.0 WITH LLVM-exception |  |
+| cranelift-bforest 0.138.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| cranelift-bitset 0.138.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| cranelift-codegen 0.138.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| cranelift-codegen-meta 0.138.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| cranelift-codegen-shared 0.138.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| cranelift-control 0.138.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| cranelift-entity 0.138.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| cranelift-frontend 0.138.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| cranelift-isle 0.138.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime/tree/main/cranelift/isle |
+| cranelift-native 0.138.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| cranelift-srcgen 0.138.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
 | crc32fast 1.5.5 | MIT OR Apache-2.0 | https://github.com/srijs/rust-crc32fast |
 | crossbeam-deque 0.8.8 | MIT OR Apache-2.0 | https://github.com/crossbeam-rs/crossbeam |
 | crossbeam-epoch 0.9.21 | MIT OR Apache-2.0 | https://github.com/crossbeam-rs/crossbeam |
@@ -98,7 +99,6 @@ Charts, maps and the DuckDB engine are covered in NOTICE.
 | crypto-common 0.2.2 | MIT OR Apache-2.0 | https://github.com/RustCrypto/traits |
 | debug_unsafe 0.1.4 | MIT OR Apache-2.0 | https://github.com/RoDmitry/debug_unsafe |
 | defer 0.2.1 | MIT/Apache-2.0 | https://github.com/andrewhickman/defer/ |
-| derive_arbitrary 1.5.0 | MIT OR Apache-2.0 | https://github.com/rust-fuzz/arbitrary |
 | digest 0.10.7 | MIT OR Apache-2.0 | https://github.com/RustCrypto/traits |
 | digest 0.11.3 | MIT OR Apache-2.0 | https://github.com/RustCrypto/traits |
 | displaydoc 0.2.7 | MIT OR Apache-2.0 | https://github.com/yaahc/displaydoc |
@@ -238,7 +238,7 @@ Charts, maps and the DuckDB engine are covered in NOTICE.
 | percent-encoding 2.3.2 | MIT OR Apache-2.0 | https://github.com/servo/rust-url/ |
 | phf 0.12.1 | MIT | https://github.com/rust-phf/rust-phf |
 | phf_shared 0.12.1 | MIT | https://github.com/rust-phf/rust-phf |
-| pin-project-lite 0.2.18 | Apache-2.0 OR MIT | https://github.com/taiki-e/pin-project-lite |
+| pin-project-lite 0.2.19 | Apache-2.0 OR MIT | https://github.com/taiki-e/pin-project-lite |
 | pkg-config 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/pkg-config-rs |
 | postcard 1.1.3 | MIT OR Apache-2.0 | https://github.com/jamesmunns/postcard |
 | potential_utf 0.1.6 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
@@ -246,8 +246,8 @@ Charts, maps and the DuckDB engine are covered in NOTICE.
 | primal-check 0.3.4 | MIT OR Apache-2.0 | https://github.com/huonw/primal |
 | private-gemm-x86 0.1.22 | MIT | https://github.com/sarah-quinones/gemm-x64-v2/ |
 | proc-macro2 1.0.107 | MIT OR Apache-2.0 | https://github.com/dtolnay/proc-macro2 |
-| pulley-interpreter 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime/tree/main/pulley |
-| pulley-macros 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime/tree/main/pulley/macros |
+| pulley-interpreter 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime/tree/main/pulley |
+| pulley-macros 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime/tree/main/pulley/macros |
 | pulp 0.22.3 | MIT | https://github.com/sarah-quinones/pulp/ |
 | pulp-wasm-simd-flag 0.1.1 | MIT | https://github.com/sarah-quinones/pulp/ |
 | qd 0.8.0 | MIT | https://github.com/sarah-quinones/qd/ |
@@ -281,7 +281,7 @@ Charts, maps and the DuckDB engine are covered in NOTICE.
 | rust-embed 8.14.0 | MIT | https://pyrossh.dev/repos/rust-embed |
 | rust-embed-impl 8.14.0 | MIT | https://pyrossh.dev/repos/rust-embed |
 | rust-embed-utils 8.14.0 | MIT | https://pyrossh.dev/repos/rust-embed |
-| rust_xlsxwriter 0.82.0 | MIT OR Apache-2.0 | https://github.com/jmcnamara/rust_xlsxwriter |
+| rust_xlsxwriter 0.107.0 | MIT OR Apache-2.0 | https://github.com/jmcnamara/rust_xlsxwriter |
 | rustc-hash 2.1.3 | Apache-2.0 OR MIT | https://github.com/rust-lang/rustc-hash |
 | rustc_version 0.4.1 | MIT OR Apache-2.0 | https://github.com/djc/rustc-version-rs |
 | rustfft 6.4.1 | MIT OR Apache-2.0 | https://github.com/ejmahler/RustFFT |
@@ -297,10 +297,10 @@ Charts, maps and the DuckDB engine are covered in NOTICE.
 | scopeguard 1.2.0 | MIT OR Apache-2.0 | https://github.com/bluss/scopeguard |
 | semver 1.0.28 | MIT OR Apache-2.0 | https://github.com/dtolnay/semver |
 | seq-macro 0.3.6 | MIT OR Apache-2.0 | https://github.com/dtolnay/seq-macro |
-| serde 1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
-| serde_core 1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
-| serde_derive 1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
-| serde_json 1.0.154 | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
+| serde 1.0.230 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
+| serde_core 1.0.230 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
+| serde_derive 1.0.230 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
+| serde_json 1.0.157 | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
 | serde_path_to_error 0.1.20 | MIT OR Apache-2.0 | https://github.com/dtolnay/path-to-error |
 | serde_spanned 1.1.3 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
 | serde_urlencoded 0.7.1 | MIT/Apache-2.0 | https://github.com/nox/serde_urlencoded |
@@ -369,6 +369,7 @@ Charts, maps and the DuckDB engine are covered in NOTICE.
 | utf8_iter 1.1.0 | Apache-2.0 OR MIT | https://github.com/hsivonen/utf8_iter |
 | utf8parse 0.2.2 | Apache-2.0 OR MIT | https://github.com/alacritty/vte |
 | utf_types 1.0.0 | Apache-2.0 OR MIT | https://github.com/hsivonen/utf_types |
+| uuid 1.30.0 | Apache-2.0 OR MIT | https://github.com/uuid-rs/uuid |
 | vcpkg 0.2.15 | MIT/Apache-2.0 | https://github.com/mcgoo/vcpkg-rs |
 | version_check 0.9.5 | MIT/Apache-2.0 | https://github.com/SergioBenitez/version_check |
 | walkdir 2.5.1 | Unlicense/MIT | https://github.com/BurntSushi/walkdir |
@@ -382,28 +383,28 @@ Charts, maps and the DuckDB engine are covered in NOTICE.
 | wasm-metadata 0.263.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasm-metadata |
 | wasmparser 0.263.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmparser |
 | wasmprinter 0.263.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmprinter |
-| wasmtime 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-environ 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-internal-component-macro 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-internal-component-util 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-internal-core 51.0.0 | Apache-2.0 WITH LLVM-exception |  |
-| wasmtime-internal-cranelift 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-internal-fiber 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-internal-jit-icache-coherence 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-internal-unwinder 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-internal-versioned-export-macros 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-internal-wit-bindgen 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-wasi 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-wasi-io 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| wasmtime 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-environ 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-internal-component-macro 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-internal-component-util 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-internal-core 51.0.2 | Apache-2.0 WITH LLVM-exception |  |
+| wasmtime-internal-cranelift 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-internal-fiber 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-internal-jit-icache-coherence 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-internal-unwinder 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-internal-versioned-export-macros 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-internal-wit-bindgen 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-wasi 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-wasi-io 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
 | wast 263.0.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wast |
 | wast 35.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wast |
 | wat 1.263.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wat |
 | web-time 1.1.0 | MIT OR Apache-2.0 | https://github.com/daxpedda/web-time |
 | webpki-roots 1.0.12 | CDLA-Permissive-2.0 | https://github.com/rustls/webpki-roots |
 | wide 1.7.1 | Zlib OR Apache-2.0 OR MIT | https://github.com/Lokathor/wide |
-| wiggle 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| wiggle-generate 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
-| wiggle-macro 51.0.0 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| wiggle 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| wiggle-generate 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
+| wiggle-macro 51.0.2 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/wasmtime |
 | winapi-util 0.1.11 | Unlicense OR MIT | https://github.com/BurntSushi/winapi-util |
 | windows-core 0.62.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-implement 0.60.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
@@ -441,13 +442,12 @@ Charts, maps and the DuckDB engine are covered in NOTICE.
 | zerotrie 0.2.5 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | zerovec 0.11.9 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | zerovec-derive 0.11.7 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
-| zip 2.6.1 | MIT | https://github.com/zip-rs/zip2.git |
 | zip 9.8.1 | MIT | https://github.com/zip-rs/zip2 |
 | zlib-rs 0.6.8 | Zlib | https://github.com/trifectatechfoundation/zlib-rs |
 | zmij 1.0.23 | MIT | https://github.com/dtolnay/zmij |
 | zopfli 0.8.4 | Apache-2.0 | https://github.com/zopfli-rs/zopfli |
 
-These packages ship no licence file of their own, so only the licence they declare is listed: argmin 0.11.0, argmin-math 0.5.1, cranelift-assembler-x64 0.138.0, cranelift-assembler-x64-meta 0.138.0, cranelift-bitset 0.138.0, cranelift-isle 0.138.0, cranelift-srcgen 0.138.0, duckdb 1.20001.0, equator 0.2.2, equator-macro 0.2.1, faer-traits 0.24.0, flatbuffers 25.12.19, nano-gemm 0.2.2, nano-gemm-c32 0.2.1, nano-gemm-c64 0.2.1, nano-gemm-codegen 0.2.1, nano-gemm-core 0.2.1, nano-gemm-f32 0.2.1, nano-gemm-f64 0.2.1, pulley-interpreter 51.0.0, pulley-macros 51.0.0, pulp-wasm-simd-flag 0.1.1, r-efi 5.3.0, r-efi 6.0.0, wasmtime-internal-component-macro 51.0.0, wasmtime-internal-component-util 51.0.0, wasmtime-internal-core 51.0.0, wasmtime-internal-jit-icache-coherence 51.0.0, wasmtime-internal-versioned-export-macros 51.0.0, wasmtime-internal-wit-bindgen 51.0.0, wasmtime-wasi-io 51.0.0, wast 35.0.2.
+These packages ship no licence file of their own, so only the licence they declare is listed: argmin 0.11.0, argmin-math 0.5.1, cranelift-assembler-x64 0.138.2, cranelift-assembler-x64-meta 0.138.2, cranelift-bitset 0.138.2, cranelift-isle 0.138.2, cranelift-srcgen 0.138.2, duckdb 1.20001.0, equator 0.2.2, equator-macro 0.2.1, faer-traits 0.24.0, flatbuffers 25.12.19, nano-gemm 0.2.2, nano-gemm-c32 0.2.1, nano-gemm-c64 0.2.1, nano-gemm-codegen 0.2.1, nano-gemm-core 0.2.1, nano-gemm-f32 0.2.1, nano-gemm-f64 0.2.1, pulley-interpreter 51.0.2, pulley-macros 51.0.2, pulp-wasm-simd-flag 0.1.1, r-efi 5.3.0, r-efi 6.0.0, wasmtime-internal-component-macro 51.0.2, wasmtime-internal-component-util 51.0.2, wasmtime-internal-core 51.0.2, wasmtime-internal-jit-icache-coherence 51.0.2, wasmtime-internal-versioned-export-macros 51.0.2, wasmtime-internal-wit-bindgen 51.0.2, wasmtime-wasi-io 51.0.2, wast 35.0.2.
 
 ## adler2 2.0.1
 
@@ -672,7 +672,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## adler2 2.0.1, allocator-api2 0.2.21, anyhow 1.0.104, async-trait 0.1.92, atomic-waker 1.1.2, displaydoc 0.2.7, fast-float2 0.2.4, fastrand 2.5.0, hermit-abi 0.5.3, itoa 1.0.19, leb128fmt 0.1.0, lexical-core 1.0.6, lexical-parse-float 1.0.6, lexical-parse-integer 1.0.6, lexical-util 1.0.7, lexical-write-float 1.0.6, lexical-write-integer 1.0.6, linux-raw-sys 0.12.1, once_cell 1.21.4, paste 1.0.15, pin-project-lite 0.2.18, proc-macro2 1.0.107, quote 1.0.47, rustc-hash 2.1.3, rustix 1.1.6, rustix-linux-procfs 0.1.1, rustversion 1.0.23, semver 1.0.28, seq-macro 0.3.6, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.154, serde_path_to_error 0.1.20, serde_yaml 0.9.34+deprecated, syn 1.0.109, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.13.0, unicode-ident 1.0.27, unsafe-libyaml 0.2.11, utf8-zero 0.8.1, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-encoder 0.263.0, wasm-metadata 0.263.0, wasmparser 0.263.0, wasmprinter 0.263.0, wast 263.0.0, wat 1.263.0, wit-bindgen 0.57.1, wit-component 0.263.0, wit-parser 0.263.0, zmij 1.0.23
+## adler2 2.0.1, allocator-api2 0.2.21, anyhow 1.0.104, async-trait 0.1.92, atomic-waker 1.1.2, displaydoc 0.2.7, fast-float2 0.2.4, fastrand 2.5.0, hermit-abi 0.5.3, itoa 1.0.19, leb128fmt 0.1.0, lexical-core 1.0.6, lexical-parse-float 1.0.6, lexical-parse-integer 1.0.6, lexical-util 1.0.7, lexical-write-float 1.0.6, lexical-write-integer 1.0.6, linux-raw-sys 0.12.1, once_cell 1.21.4, paste 1.0.15, pin-project-lite 0.2.19, proc-macro2 1.0.107, quote 1.0.47, rustc-hash 2.1.3, rustix 1.1.6, rustix-linux-procfs 0.1.1, rustversion 1.0.23, semver 1.0.28, seq-macro 0.3.6, serde 1.0.230, serde_core 1.0.230, serde_derive 1.0.230, serde_json 1.0.157, serde_path_to_error 0.1.20, serde_yaml 0.9.34+deprecated, syn 1.0.109, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.13.0, unicode-ident 1.0.27, unsafe-libyaml 0.2.11, utf8-zero 0.8.1, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-encoder 0.263.0, wasm-metadata 0.263.0, wasmparser 0.263.0, wasmprinter 0.263.0, wast 263.0.0, wat 1.263.0, wit-bindgen 0.57.1, wit-component 0.263.0, wit-parser 0.263.0, zmij 1.0.23
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -730,7 +730,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## ahash 0.8.12, arbitrary 1.5.0, atomic-waker 1.1.2, augurs-core 0.10.3, augurs-ets 0.10.3, augurs-mstl 0.10.3, autocfg 1.5.1, base64 0.23.1, bitflags 2.13.2, bumpalo 3.20.4, cast 0.3.0, cc 1.11.3, cfg-if 1.0.5, const-random 0.1.18, const-random-macro 0.1.16, core-foundation-sys 0.8.7, core_detect 1.0.0, crossbeam-deque 0.8.8, crossbeam-epoch 0.9.21, crossbeam-utils 0.8.23, derive_arbitrary 1.5.0, displaydoc 0.2.7, either 1.19.0, equivalent 1.0.3, errno 0.3.15, fastrand 2.5.0, filetime 0.2.30, find-msvc-tools 0.1.15, flate2 1.1.11, fnv 1.0.7, form_urlencoded 1.2.3, gimli 0.33.0, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1, heck 0.5.0, hermit-abi 0.5.3, httparse 1.10.1, id-arena 2.3.0, idna 1.1.0, idna_adapter 1.2.2, indexmap 2.14.2, itertools 0.14.0, itertools 0.15.0, jobserver 0.1.35, js-sys 0.3.107, leb128 0.2.7, leb128fmt 0.1.0, linux-raw-sys 0.12.1, log 0.4.35, matrixmultiply 0.3.11, mime 0.3.18, num 0.4.3, num-bigint 0.4.8, num-bigint 0.5.1, num-complex 0.4.6, num-integer 0.1.47, num-iter 0.1.46, num-rational 0.4.2, num-traits 0.2.19, num_cpus 1.17.0, object 0.40.0, once_cell 1.21.4, percent-encoding 2.3.2, pkg-config 0.3.34, postcard 1.1.3, primal-check 0.3.4, rawpointer 0.2.1, rayon 1.12.0, rayon-core 1.13.0, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, rustc_version 0.4.1, rustix 1.1.6, rustix-linux-procfs 0.1.1, rustls 0.23.46, scopeguard 1.2.0, signal-hook-registry 1.4.8, smallvec 1.16.6, socket2 0.6.5, stable_deref_trait 1.2.1, syn 1.0.109, tar 0.4.46, tempfile 3.27.0, unicase 2.10.0, unicode-segmentation 1.13.3, unicode-width 0.2.3, url 2.5.9, vcpkg 0.2.15, version_check 0.9.5, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-bindgen 0.2.130, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130, wasm-bindgen-shared 0.2.130, wasm-encoder 0.263.0, wasm-metadata 0.263.0, wasmparser 0.263.0, wasmprinter 0.263.0, wast 263.0.0, wat 1.263.0, wit-bindgen 0.57.1, wit-component 0.263.0, wit-parser 0.263.0, xattr 1.7.0
+## ahash 0.8.12, arbitrary 1.5.0, atomic-waker 1.1.2, augurs-core 0.10.3, augurs-ets 0.10.3, augurs-mstl 0.10.3, autocfg 1.5.1, base64 0.23.1, bitflags 2.13.2, bumpalo 3.20.4, cast 0.3.0, cc 1.11.3, cfg-if 1.0.5, const-random 0.1.18, const-random-macro 0.1.16, core-foundation-sys 0.8.7, core_detect 1.0.0, crossbeam-deque 0.8.8, crossbeam-epoch 0.9.21, crossbeam-utils 0.8.23, displaydoc 0.2.7, either 1.19.0, equivalent 1.0.3, errno 0.3.15, fastrand 2.5.0, filetime 0.2.30, find-msvc-tools 0.1.15, flate2 1.1.11, fnv 1.0.7, form_urlencoded 1.2.3, gimli 0.33.0, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1, heck 0.5.0, hermit-abi 0.5.3, httparse 1.10.1, id-arena 2.3.0, idna 1.1.0, idna_adapter 1.2.2, indexmap 2.14.2, itertools 0.14.0, itertools 0.15.0, jobserver 0.1.35, js-sys 0.3.107, leb128 0.2.7, leb128fmt 0.1.0, linux-raw-sys 0.12.1, log 0.4.35, matrixmultiply 0.3.11, mime 0.3.18, num 0.4.3, num-bigint 0.4.8, num-bigint 0.5.1, num-complex 0.4.6, num-integer 0.1.47, num-iter 0.1.46, num-rational 0.4.2, num-traits 0.2.19, num_cpus 1.17.0, object 0.40.0, once_cell 1.21.4, percent-encoding 2.3.2, pkg-config 0.3.34, postcard 1.1.3, primal-check 0.3.4, rawpointer 0.2.1, rayon 1.12.0, rayon-core 1.13.0, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, rustc_version 0.4.1, rustix 1.1.6, rustix-linux-procfs 0.1.1, rustls 0.23.46, scopeguard 1.2.0, signal-hook-registry 1.4.8, smallvec 1.16.6, socket2 0.6.5, stable_deref_trait 1.2.1, syn 1.0.109, tar 0.4.46, tempfile 3.27.0, unicase 2.10.0, unicode-segmentation 1.13.3, unicode-width 0.2.3, url 2.5.9, uuid 1.30.0, vcpkg 0.2.15, version_check 0.9.5, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-bindgen 0.2.130, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130, wasm-bindgen-shared 0.2.130, wasm-encoder 0.263.0, wasm-metadata 0.263.0, wasmparser 0.263.0, wasmprinter 0.263.0, wast 263.0.0, wat 1.263.0, wit-bindgen 0.57.1, wit-component 0.263.0, wit-parser 0.263.0, xattr 1.7.0
 
 ```text
 Apache License
@@ -999,7 +999,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## allocator-api2 0.2.21, anyhow 1.0.104, async-trait 0.1.92, constant_time_eq 0.6.1, itoa 1.0.19, libc 0.2.191, mach2 0.6.0, paste 1.0.15, proc-macro2 1.0.107, quote 1.0.47, rand_xoshiro 0.7.0, rand_xoshiro 0.8.2, rustc-hash 2.1.3, rustversion 1.0.23, ryu 1.0.23, semver 1.0.28, seq-macro 0.3.6, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.154, serde_path_to_error 0.1.20, serde_urlencoded 0.7.1, serde_yaml 0.9.34+deprecated, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.13.0, unicode-ident 1.0.27, utf8-zero 0.8.1, utf8parse 0.2.2
+## allocator-api2 0.2.21, anyhow 1.0.104, async-trait 0.1.92, constant_time_eq 0.6.1, itoa 1.0.19, libc 0.2.191, mach2 0.6.0, paste 1.0.15, proc-macro2 1.0.107, quote 1.0.47, rand_xoshiro 0.7.0, rand_xoshiro 0.8.2, rustc-hash 2.1.3, rustversion 1.0.23, ryu 1.0.23, semver 1.0.28, seq-macro 0.3.6, serde 1.0.230, serde_core 1.0.230, serde_derive 1.0.230, serde_json 1.0.157, serde_path_to_error 0.1.20, serde_urlencoded 0.7.1, serde_yaml 0.9.34+deprecated, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.13.0, unicode-ident 1.0.27, utf8-zero 0.8.1, utf8parse 0.2.2
 
 ```text
 Apache License
@@ -1659,7 +1659,7 @@ Apache License
    limitations under the License.
 ```
 
-## arbitrary 1.5.0, derive_arbitrary 1.5.0
+## arbitrary 1.5.0
 
 ```text
 MIT License
@@ -2854,7 +2854,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## calamine 0.38.0, quick-xml 0.42.0
+## calamine 0.41.0, quick-xml 0.42.0
 
 ```text
 The MIT License (MIT)
@@ -2940,6 +2940,32 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+```
+
+## cfb 0.17.0
+
+```text
+MIT License
+
+Copyright (c) 2017 Matthew D. Steele
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ## cfg_aliases 0.2.2
@@ -4089,7 +4115,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## cranelift-bforest 0.138.0, cranelift-codegen 0.138.0, cranelift-codegen-meta 0.138.0, cranelift-codegen-shared 0.138.0, cranelift-control 0.138.0, cranelift-entity 0.138.0, cranelift-frontend 0.138.0, cranelift-native 0.138.0, linux-raw-sys 0.12.1, regalloc2 0.15.3, rustix 1.1.6, rustix-linux-procfs 0.1.1, target-lexicon 0.13.6, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-encoder 0.263.0, wasm-metadata 0.263.0, wasmparser 0.263.0, wasmprinter 0.263.0, wasmtime 51.0.0, wasmtime-environ 51.0.0, wasmtime-internal-cranelift 51.0.0, wasmtime-internal-fiber 51.0.0, wasmtime-internal-unwinder 51.0.0, wasmtime-wasi 51.0.0, wast 263.0.0, wat 1.263.0, wiggle 51.0.0, wiggle-generate 51.0.0, wiggle-macro 51.0.0, wit-bindgen 0.57.1, wit-component 0.263.0, wit-parser 0.263.0
+## cranelift-bforest 0.138.2, cranelift-codegen 0.138.2, cranelift-codegen-meta 0.138.2, cranelift-codegen-shared 0.138.2, cranelift-control 0.138.2, cranelift-entity 0.138.2, cranelift-frontend 0.138.2, cranelift-native 0.138.2, linux-raw-sys 0.12.1, regalloc2 0.15.3, rustix 1.1.6, rustix-linux-procfs 0.1.1, target-lexicon 0.13.6, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-encoder 0.263.0, wasm-metadata 0.263.0, wasmparser 0.263.0, wasmprinter 0.263.0, wasmtime 51.0.2, wasmtime-environ 51.0.2, wasmtime-internal-cranelift 51.0.2, wasmtime-internal-fiber 51.0.2, wasmtime-internal-unwinder 51.0.2, wasmtime-wasi 51.0.2, wast 263.0.0, wat 1.263.0, wiggle 51.0.2, wiggle-generate 51.0.2, wiggle-macro 51.0.2, wit-bindgen 0.57.1, wit-component 0.263.0, wit-parser 0.263.0
 
 ```text
 Apache License
@@ -6799,7 +6825,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## half 2.7.1, miniz_oxide 0.9.1, pin-project-lite 0.2.18, simdutf8 0.1.5, sync_wrapper 1.0.2
+## half 2.7.1, miniz_oxide 0.9.1, pin-project-lite 0.2.19, simdutf8 0.1.5, sync_wrapper 1.0.2
 
 ```text
 Apache License
@@ -10668,7 +10694,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## rust_xlsxwriter 0.82.0
+## rust_xlsxwriter 0.107.0
 
 ```text
 Apache License
@@ -10859,7 +10885,7 @@ Apache License
       same "printed page" as the copyright notice for easier
       identification within third-party archives.
 
-   Copyright 2022-2025 John McNamara <jmcnamara@cpan.org>
+   Copyright 2022-2026 John McNamara <jmcnamara@cpan.org>
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -10874,12 +10900,12 @@ Apache License
    limitations under the License.
 ```
 
-## rust_xlsxwriter 0.82.0
+## rust_xlsxwriter 0.107.0
 
 ```text
 MIT License
 
-Copyright 2022-2025 John McNamara <jmcnamara@cpan.org>
+Copyright 2022-2026 John McNamara <jmcnamara@cpan.org>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -12804,6 +12830,37 @@ Test code is dedicated to the Public Domain when so designated (see
 the individual files for PD/CC0-dedicated sections).
 ```
 
+## uuid 1.30.0
+
+```text
+Copyright (c) 2014 The Rust Project Developers
+Copyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
 ## vcpkg 0.2.15
 
 ```text
@@ -13976,35 +14033,6 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
-```
-
-## zip 2.6.1
-
-```text
-The MIT License (MIT)
-
-Copyright (c) 2014 Mathijs van de Nes
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-Some files in the "tests/data" subdirectory of this repository are under other
-licences; see files named LICENSE.*.txt for details.
 ```
 
 ## zlib-rs 0.6.8

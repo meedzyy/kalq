@@ -2,12 +2,14 @@
 """Write THIRD-PARTY.md: every Rust library in the three programs, with its licence texts.
 
 Run from the repository root after `cargo fetch --locked`. Reads local files only.
+With `--check` it writes nothing and exits 1 when THIRD-PARTY.md differs from what it would write.
 """
 import collections
 import json
 import pathlib
 import re
 import subprocess
+import sys
 
 PROGRAMS = ["-p", "kalq-cli", "-p", "kalq-mcp", "-p", "kalq-server"]
 NAMES = re.compile(r"^(licen[cs]e|copying|notice|unlicense|copyright)", re.I)
@@ -51,5 +53,13 @@ if missing:
 for text, who in sorted(texts.items(), key=lambda t: sorted(t[1])):
     fence = "`" * max(3, 1 + max((len(m) for m in re.findall(r"`+", text)), default=0))
     out += ["", "## " + ", ".join(sorted(set(who))), "", fence + "text", text, fence]
-pathlib.Path("THIRD-PARTY.md").write_text("\n".join(out) + "\n")
-print(len(rows), "libraries,", len(texts), "texts,", len(missing), "without a file")
+text_out = "\n".join(out) + "\n"
+target = pathlib.Path("THIRD-PARTY.md")
+if "--check" in sys.argv[1:]:
+    if not target.exists() or target.read_text() != text_out:
+        print("THIRD-PARTY.md is out of date: run scripts/third-party.py")
+        sys.exit(1)
+    print("THIRD-PARTY.md is up to date:", len(rows), "libraries")
+else:
+    target.write_text(text_out)
+    print(len(rows), "libraries,", len(texts), "texts,", len(missing), "without a file")

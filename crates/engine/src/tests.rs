@@ -233,6 +233,274 @@ fn xlsx_calamine_fallback() {
     );
 }
 
+/// What reading a file through the calamine fallback came to.
+#[derive(Debug, PartialEq)]
+enum Outcome {
+    Rows(i64),
+    Refused(String),
+}
+
+const CHILD_FILE_VAR: &str = "KALQ_TEST_READ_FILE";
+
+/// Runs inside the child process that `read_damaged` starts (this test binary again, with this one
+/// test selected by name). It reads the file named in the environment variable and prints one
+/// line: `RESULT ROWS n` or `RESULT REFUSED message`. Without the variable it does nothing, so in
+/// a normal test run it passes at once and checks nothing.
+#[test]
+fn damaged_file_child() {
+    let Some(path) = std::env::var_os(CHILD_FILE_VAR) else {
+        return;
+    };
+    let path = PathBuf::from(path);
+    let name = path.file_name().unwrap().to_string_lossy().to_string();
+    let e = Engine::open_memory().unwrap();
+    let t = td("X", &name, Format::Xlsx, None);
+    match register::load_xlsx_fallback(&e, "\"main\".\"X\"", &path.to_string_lossy(), &t) {
+        Ok(()) => println!(
+            "RESULT ROWS {}",
+            scalar(&e, "SELECT COUNT(*) FROM X").as_i64().unwrap_or(-1)
+        ),
+        Err(er) => println!("RESULT REFUSED {}", er.to_string().replace('\n', " ")),
+    }
+}
+
+/// Reads `bytes` as a file called `name` through the calamine fallback, in a child process.
+/// A hang (no answer in 120 s: the child is killed) and a crash (the child ends without an
+/// answer: a panic, an abort, a failed allocation) are different panics of this function.
+/// On Linux the child may use at most 8 GiB of address space (`ulimit -v`), so a file that makes
+/// the reader ask for far more memory fails as a crash instead of taking the runner down; on
+/// other systems there is no memory limit.
+fn read_damaged(name: &str, bytes: &[u8]) -> Outcome {
+    use std::io::Read;
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+    let d = tempfile::tempdir().unwrap();
+    let path = d.path().join(name);
+    fs::write(&path, bytes).unwrap();
+    let exe = std::env::current_exe().unwrap();
+    let test_name = format!(
+        "{}::damaged_file_child",
+        module_path!().split_once("::").unwrap().1
+    );
+    let args = [
+        "--exact",
+        test_name.as_str(),
+        "--nocapture",
+        "--test-threads=1",
+    ];
+    #[cfg(target_os = "linux")]
+    let mut cmd = {
+        let mut c = Command::new("sh");
+        c.args(["-c", "ulimit -v 8388608 && exec \"$0\" \"$@\""])
+            .arg(&exe)
+            .args(args);
+        c
+    };
+    #[cfg(not(target_os = "linux"))]
+    let mut cmd = {
+        let mut c = Command::new(&exe);
+        c.args(args);
+        c
+    };
+    let mut child = cmd
+        .env(CHILD_FILE_VAR, &path)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let start = Instant::now();
+    let status = loop {
+        if let Some(s) = child.try_wait().unwrap() {
+            break s;
+        }
+        if start.elapsed() > Duration::from_secs(120) {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("{name}: HANG: no answer in 120 s, the child was killed");
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    let (mut out, mut err) = (String::new(), String::new());
+    child
+        .stdout
+        .take()
+        .unwrap()
+        .read_to_string(&mut out)
+        .unwrap();
+    child
+        .stderr
+        .take()
+        .unwrap()
+        .read_to_string(&mut err)
+        .unwrap();
+    let answer = out.lines().find_map(|l| l.strip_prefix("RESULT "));
+    match (status.success(), answer) {
+        (true, Some(a)) => {
+            if let Some(n) = a.strip_prefix("ROWS ") {
+                Outcome::Rows(n.trim().parse().unwrap())
+            } else if let Some(m) = a.strip_prefix("REFUSED ") {
+                Outcome::Refused(m.to_string())
+            } else {
+                panic!("{name}: unreadable answer {a:?}")
+            }
+        }
+        _ => panic!(
+            "{name}: CRASH: the reader ended with {status} and no answer; last of stderr: {}",
+            err.lines().rev().take(5).collect::<Vec<_>>().join(" | ")
+        ),
+    }
+}
+
+/// The file must be refused, with a short message that is not empty.
+fn assert_refused(name: &str, bytes: &[u8]) {
+    match read_damaged(name, bytes) {
+        Outcome::Rows(rows) => panic!("{name}: a damaged file was read as {rows} rows"),
+        Outcome::Refused(msg) => {
+            assert!(!msg.trim().is_empty(), "{name}: empty message");
+            assert!(msg.len() < 2000, "{name}: message is not plain: {msg}");
+            eprintln!("{name}: refused with: {msg}");
+        }
+    }
+}
+
+/// Weaker than `assert_refused`: refused with a message, or read as the rows that are really
+/// there. What it proves is only that the reader ends in time (no hang) and does not crash, and
+/// on Linux that it stays inside 8 GiB of address space. It cannot fail on the answer itself.
+fn assert_no_crash_no_hang(name: &str, bytes: &[u8]) {
+    match read_damaged(name, bytes) {
+        Outcome::Rows(rows) => eprintln!("{name}: read {rows} rows"),
+        Outcome::Refused(msg) => {
+            assert!(!msg.trim().is_empty(), "{name}: empty message");
+            eprintln!("{name}: refused with: {msg}");
+        }
+    }
+}
+
+/// Files cut off after a quarter, half and all but the last byte.
+fn assert_cuts_are_safe(name: &str, bytes: &[u8]) {
+    for cut in [bytes.len() / 4, bytes.len() / 2, bytes.len() - 1] {
+        assert_no_crash_no_hang(&format!("cut{cut}-{name}"), &bytes[..cut]);
+    }
+}
+
+/// `zip` with the compressed and uncompressed size of the entry `entry` set to `claimed`, in the
+/// central directory (what readers use) and in the entry's own header.
+fn zip_with_sizes(zip: &[u8], entry: &str, claimed: u32) -> Vec<u8> {
+    let mut b = zip.to_vec();
+    let (mut central, mut local) = (0, 0);
+    for i in 0..b.len().saturating_sub(46) {
+        let (sig, name_len_at, name_at, sizes_at) = match b[i..i + 4] {
+            [0x50, 0x4B, 0x01, 0x02] => ("central", 28, 46, 20),
+            [0x50, 0x4B, 0x03, 0x04] => ("local", 26, 30, 18),
+            _ => continue,
+        };
+        let n = u16::from_le_bytes([b[i + name_len_at], b[i + name_len_at + 1]]) as usize;
+        if b.get(i + name_at..i + name_at + n) == Some(entry.as_bytes()) {
+            b[i + sizes_at..i + sizes_at + 4].copy_from_slice(&claimed.to_le_bytes());
+            b[i + sizes_at + 4..i + sizes_at + 8].copy_from_slice(&claimed.to_le_bytes());
+            if sig == "central" {
+                central += 1;
+            } else {
+                local += 1;
+            }
+        }
+    }
+    assert_eq!(
+        (central, local),
+        (1, 1),
+        "entry {entry} not found once in each place"
+    );
+    b
+}
+
+const SMALL_XLS: &[u8] = include_bytes!("../tests/fixtures/small.xls");
+const SMALL_ODS: &[u8] = include_bytes!("../tests/fixtures/small.ods");
+
+#[test]
+fn undamaged_xls_and_ods_still_read() {
+    // The same three rows in both: guards that the damaged-file tests start from good files.
+    assert_eq!(read_damaged("small.xls", SMALL_XLS), Outcome::Rows(3));
+    assert_eq!(read_damaged("small.ods", SMALL_ODS), Outcome::Rows(3));
+}
+
+#[test]
+fn damaged_xls_is_a_plain_message() {
+    assert_refused("empty.xls", b"");
+    assert_refused("text.xls", b"this is not a spreadsheet at all");
+    // Only the 8-byte signature of a compound file, then only its 512-byte header.
+    assert_refused("signature.xls", &SMALL_XLS[..8]);
+    assert_refused("header.xls", &SMALL_XLS[..512]);
+    assert_cuts_are_safe("small.xls", SMALL_XLS);
+    // Oversized fields of the compound file header (offsets from the file format): number of FAT
+    // sectors 0x2C, first directory sector 0x30, number of mini-FAT sectors 0x40, number of DIFAT
+    // sectors 0x48. Each is set to 0x7FFFFFF0.
+    for (offset, what) in [
+        (0x2C, "fat-sector-count"),
+        (0x30, "first-directory-sector"),
+        (0x40, "minifat-sector-count"),
+        (0x48, "difat-sector-count"),
+    ] {
+        let mut b = SMALL_XLS.to_vec();
+        b[offset..offset + 4].copy_from_slice(&0x7FFF_FFF0u32.to_le_bytes());
+        assert_no_crash_no_hang(&format!("{what}.xls"), &b);
+    }
+    // The length of the first record in the workbook stream (BOF) set to 65535.
+    let mut b = SMALL_XLS.to_vec();
+    let bof = b
+        .windows(4)
+        .position(|w| w == [0x09, 0x08, 0x10, 0x00])
+        .expect("BOF record in the invented xls");
+    b[bof + 2..bof + 4].copy_from_slice(&0xFFFFu16.to_le_bytes());
+    assert_no_crash_no_hang("record-length.xls", &b);
+}
+
+#[test]
+fn damaged_xlsb_is_a_plain_message() {
+    // There is no undamaged small.xlsb as a control: LibreOffice cannot write the format, and a
+    // hand-made one could not be checked here. If the fallback refused every .xlsb, these tests
+    // would still pass; the xlsb checks show only that damaged input ends in a message.
+    assert_refused("empty.xlsb", b"");
+    assert_refused("text.xlsb", b"this is not a spreadsheet at all");
+    // An .xlsx saved under the name .xlsb has no workbook.bin part.
+    let d = tempfile::tempdir().unwrap();
+    make_xlsx(&d.path().join("a.xlsx"));
+    let xlsx = fs::read(d.path().join("a.xlsx")).unwrap();
+    assert_refused("renamed.xlsb", &xlsx);
+    assert_cuts_are_safe("renamed.xlsb", &xlsx);
+    // A zip with the parts of an xlsb whose record stream is invented bytes. The refusal may
+    // come from the zip layer or from the record reader; the test does not tell which.
+    assert_refused(
+        "damaged.xlsb",
+        include_bytes!("../tests/fixtures/damaged.xlsb"),
+    );
+    // The same parts, with a record that claims about 268 million bytes and has three.
+    assert_refused(
+        "oversized-record.xlsb",
+        include_bytes!("../tests/fixtures/oversized-record.xlsb"),
+    );
+}
+
+#[test]
+fn damaged_ods_is_a_plain_message() {
+    assert_refused("empty.ods", b"");
+    assert_refused("text.ods", b"this is not a spreadsheet at all");
+    assert_cuts_are_safe("small.ods", SMALL_ODS);
+    // A text cell with a space count of four billion, and a cell repeated four billion times.
+    assert_no_crash_no_hang(
+        "space-count.ods",
+        include_bytes!("../tests/fixtures/oversized-space-count.ods"),
+    );
+    assert_no_crash_no_hang(
+        "repeat.ods",
+        include_bytes!("../tests/fixtures/oversized-repeat.ods"),
+    );
+    // content.xml, the part the reader opens, claims 0x7FFFFFF0 bytes in the zip headers.
+    assert_no_crash_no_hang(
+        "zip-sizes.ods",
+        &zip_with_sizes(SMALL_ODS, "content.xml", 0x7FFF_FFF0),
+    );
+}
+
 #[test]
 fn arrow_ipc_register() {
     use crate::arrow::array::{Int64Array, StringArray};
@@ -1265,7 +1533,7 @@ fn project_subdir_never_creates_through_a_swapped_link() {
     let d = tempfile::tempdir().unwrap();
     let root = d.path().join("p");
     fs::create_dir(&root).unwrap();
-    let root = root.canonicalize().unwrap();
+    let root = crate::paths::canonical(&root).unwrap();
     let outside = d.path().join("outside");
     fs::create_dir(&outside).unwrap();
     fs::create_dir(root.join(".cache")).unwrap();
@@ -1306,7 +1574,7 @@ fn project_subdir_refuses_parent_and_separator_parts() {
     let d = tempfile::tempdir().unwrap();
     let root = d.path().join("p");
     fs::create_dir(&root).unwrap();
-    let root = root.canonicalize().unwrap();
+    let root = crate::paths::canonical(&root).unwrap();
     for parts in [
         &["..", "escape"][..],
         &[".cache/../../escape"][..],

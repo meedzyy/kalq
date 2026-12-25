@@ -250,7 +250,7 @@ fn network_engine_fixes_its_extension_settings() {
     assert_eq!(dir, e.ext_guard.path());
     // Windows keeps the non-canonical temp path on purpose (see ExtGuard::create).
     #[cfg(unix)]
-    assert!(dir.starts_with(std::env::temp_dir().canonicalize().unwrap()));
+    assert!(dir.starts_with(crate::paths::canonical(&std::env::temp_dir()).unwrap()));
     #[cfg(not(unix))]
     assert!(dir.starts_with(std::env::temp_dir()));
     assert!(dir.is_dir());

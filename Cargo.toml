@@ -19,7 +19,7 @@ kalq-viz = { path = "crates/viz" }
 kalq-kernels = { path = "crates/kernels", default-features = false }
 kalq-plugins = { path = "crates/plugins", default-features = false }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = "1.0.157"
 serde_yaml = "0.9"
 thiserror = "2"
 anyhow = "1"

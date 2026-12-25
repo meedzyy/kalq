@@ -29,8 +29,20 @@ struct Cli {
     read_only: bool,
 }
 
-#[tokio::main]
-async fn main() {
+fn main() {
+    // Windows gives the main thread 1 MiB; the work runs on 8 MiB as on Mac and Linux, and so
+    // do the runtime's own worker threads.
+    kalq_core::run_on_big_stack(|| {
+        tokio::runtime::Builder::new_multi_thread()
+            .thread_stack_size(kalq_core::MAIN_STACK_BYTES)
+            .enable_all()
+            .build()
+            .expect("tokio runtime")
+            .block_on(real_main());
+    });
+}
+
+async fn real_main() {
     let cli = Cli::parse();
 
     let ctx = match Ctx::open(&cli.project, &EngineConfig::default(), cli.read_only) {

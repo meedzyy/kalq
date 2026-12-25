@@ -94,35 +94,53 @@ fn link_file(project: &Path, file: &Path) -> Result<(), Box<dyn std::error::Erro
 
 fn worker() -> Server {
     let (tx, rx) = mpsc::channel::<(PathBuf, Reply)>();
-    std::thread::spawn(move || {
-        let runtime = tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(2)
-            .enable_all()
-            .build()
-            .expect("server runtime");
-        let mut active: Option<tokio::task::JoinHandle<()>> = None;
-        for (path, reply) in rx {
-            let result = runtime
-                .block_on(kalq_server::start(&path, 0))
-                .map(|(addr, token, task)| {
-                    if let Some(old) = active.replace(task) {
-                        old.abort();
-                    }
-                    let url = format!("http://{addr}/?token={token}");
-                    println!("{url}");
-                    url
-                })
-                .map_err(|e| e.to_string());
-            let _ = reply.send(result);
-        }
-        if let Some(task) = active {
-            task.abort();
-        }
-    });
+    // The same 8 MiB as the command-line programs (Windows gives a thread 1 MiB by default).
+    let spawned = std::thread::Builder::new().stack_size(kalq_engine::MAIN_STACK_BYTES);
+    spawned
+        .spawn(move || {
+            let runtime = tokio::runtime::Builder::new_multi_thread()
+                .worker_threads(2)
+                .thread_stack_size(kalq_engine::MAIN_STACK_BYTES)
+                .enable_all()
+                .build()
+                .expect("server runtime");
+            let mut active: Option<tokio::task::JoinHandle<()>> = None;
+            for (path, reply) in rx {
+                let result = runtime
+                    .block_on(kalq_server::start(&path, 0))
+                    .map(|(addr, token, task)| {
+                        if let Some(old) = active.replace(task) {
+                            old.abort();
+                        }
+                        let url = format!("http://{addr}/?token={token}");
+                        println!("{url}");
+                        url
+                    })
+                    .map_err(|e| e.to_string());
+                let _ = reply.send(result);
+            }
+            if let Some(task) = active {
+                task.abort();
+            }
+        })
+        .expect("server thread");
     Server(tx)
 }
 
+/// Make the sample project if it is not there. The work (a first import) runs on a thread of
+/// its own with 8 MiB, not on the window's thread, which Windows gives only 1 MiB.
 fn sample(dir: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    std::thread::scope(|scope| {
+        std::thread::Builder::new()
+            .stack_size(kalq_engine::MAIN_STACK_BYTES)
+            .spawn_scoped(scope, || make_sample(dir).map_err(|e| e.to_string()))?
+            .join()
+            .map_err(|_| "the sample project could not be made".to_string())?
+            .map_err(Into::into)
+    })
+}
+
+fn make_sample(dir: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
     let path = dir.join("Getting Started");
     if !path.join("project.yaml").exists() {
         std::fs::create_dir_all(&path)?;
@@ -212,7 +230,7 @@ fn menu(app: &tauri::AppHandle) -> tauri::Result<()> {
 }
 
 fn open(app: &tauri::AppHandle, path: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
-    let path = path.canonicalize()?;
+    let path = kalq_engine::paths::canonical(&path)?;
     // Preserve the typed project error before the worker serialises errors for its channel.
     kalq_server::SourceProject::load(&path)?;
     let (tx, rx) = mpsc::channel();
@@ -370,27 +388,32 @@ fn main() {
                         .pick_file(move |selected| {
                             let Some(selected) = selected else { return };
                             // Import off the main thread: a first snapshot of a huge file takes a while.
-                            std::thread::spawn(move || {
-                                let result = (|| -> Result<PathBuf, Box<dyn std::error::Error>> {
-                                    let file =
-                                        selected.into_path().map_err(std::io::Error::other)?;
-                                    let project = current_project(&app)
-                                        .ok_or("Open a project before linking a data file.")?;
-                                    link_file(&project, &file)?;
-                                    Ok(project)
-                                })()
-                                .map_err(|e| e.to_string());
-                                let handle = app.clone();
-                                let _ = app.run_on_main_thread(move || match result {
-                                    // Reopen so the running server picks up the new table.
-                                    Ok(project) => {
-                                        if let Err(e) = open(&handle, project) {
-                                            report(&handle, e);
+                            let _ = std::thread::Builder::new()
+                                .stack_size(kalq_engine::MAIN_STACK_BYTES)
+                                .spawn(move || {
+                                    let result =
+                                        (|| -> Result<PathBuf, Box<dyn std::error::Error>> {
+                                            let file = selected
+                                                .into_path()
+                                                .map_err(std::io::Error::other)?;
+                                            let project = current_project(&app).ok_or(
+                                                "Open a project before linking a data file.",
+                                            )?;
+                                            link_file(&project, &file)?;
+                                            Ok(project)
+                                        })()
+                                        .map_err(|e| e.to_string());
+                                    let handle = app.clone();
+                                    let _ = app.run_on_main_thread(move || match result {
+                                        // Reopen so the running server picks up the new table.
+                                        Ok(project) => {
+                                            if let Err(e) = open(&handle, project) {
+                                                report(&handle, e);
+                                            }
                                         }
-                                    }
-                                    Err(e) => report(&handle, e),
+                                        Err(e) => report(&handle, e),
+                                    });
                                 });
-                            });
                         });
                 }
                 "open" | "new" => {
@@ -486,7 +509,7 @@ mod tests {
             .expect("linked table registered");
         assert_eq!(
             std::path::Path::new(table.source.path.as_deref().unwrap()),
-            big.canonicalize().unwrap()
+            kalq_engine::paths::canonical(&big).unwrap()
         );
         assert!(
             !project.join("data/events.csv").exists(),

@@ -10,8 +10,8 @@ anyhow.workspace = true
 serde.workspace = true
 kalq-engine = { workspace = true, default-features = false }
 toml = "0.9"
-wasmtime = { version = "51", default-features = false, features = ["cranelift", "runtime", "std", "anyhow"] }
-wasmtime-wasi = { version = "51", default-features = false, features = ["p1"] }
+wasmtime = { version = "51.0.2", default-features = false, features = ["cranelift", "runtime", "std", "anyhow"] }
+wasmtime-wasi = { version = "51.0.2", default-features = false, features = ["p1"] }
 
 [dev-dependencies]
 wat = "1"

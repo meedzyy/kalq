@@ -23,6 +23,13 @@ CARGO_BUILD_JOBS=4 npx --yes @tauri-apps/cli@2 build --bundles app
 
 Tauri's build configuration enables `bundled`, forwarding to kalq-server/bundled for static DuckDB and self-contained bundles. This builds DuckDB C++ and can take 10–20 minutes. Use `--bundles dmg`, `msi,nsis`, or `deb,appimage` on the matching OS. The `Desktop bundles` workflow (`.github/workflows/desktop.yml`) builds unsigned bundles only when someone starts it by hand; no tag starts it, and no release includes the desktop app yet. It fetches the Tauri command-line tool from npm at run time without a pinned version. Signing and notarization need credentials that this repository does not have.
 
+**Not released, and its libraries are older.** The desktop app is not part of any release. Its own library list (`src-tauri/Cargo.lock`) has not been raised yet: it still holds the older calamine, rust_xlsxwriter, wasmtime and serde_json that the main programs have left behind because of known security reports. Raise it (`cargo update -p ... --precise`, with network) before any desktop bundle is built for others.
+
+How to update it, on GitHub and not by hand: in a checkout with network access run, inside `app/desktop/src-tauri`,
+`cargo update -p calamine -p rust_xlsxwriter -p wasmtime -p wasmtime-wasi -p serde_json` (add `--precise <version>` to
+one library at a time to pin it), read the changed lines of `Cargo.lock`, and commit them in a pull request so that the
+checks run. The file is never edited by hand, and `cargo build --locked` in that folder fails until it has been updated.
+
 **Licences.** `THIRD-PARTY.md` lists the libraries of the three command-line programs only. The desktop app has its own dependencies (`src-tauri/Cargo.lock`, among them Tauri and, on Linux, some libraries under MPL or LGPL terms) that are not listed there. They must be listed before any desktop bundle is released.
 
 The native dialog plugin is used from Rust only: no remote IPC capabilities are granted. Navigation is restricted to the active server's exact loopback origin, popups are denied, and server responses enforce a same-origin CSP. Inline scripts/styles are allowed for the existing Studio UI. No remote scripts, frames or connections are permitted.

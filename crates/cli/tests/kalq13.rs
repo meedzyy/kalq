@@ -14,7 +14,7 @@ fn project() -> (tempfile::TempDir, PathBuf, Ctx) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("proj");
     ops::init(&root, Some("t")).unwrap();
-    let root = root.canonicalize().unwrap();
+    let root = kalq_core::paths::canonical(&root).unwrap();
     std::fs::write(dir.path().join("d.csv"), CSV).unwrap();
     let ctx = Ctx::open(&root, &EngineConfig::default(), false).unwrap();
     (dir, root, ctx)

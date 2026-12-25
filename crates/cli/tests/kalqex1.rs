@@ -92,7 +92,7 @@ fn leaves_through_links(root: &Path, full: &Path) -> Option<PathBuf> {
         .take_while(|a| a.starts_with(root) && *a != root)
     {
         if a.exists() {
-            let real = a.canonicalize().ok()?;
+            let real = kalq_core::paths::canonical(a).ok()?;
             return (!real.starts_with(root)).then_some(real);
         }
         // `a` does not exist: a dangling link must not point outside either.
@@ -123,7 +123,7 @@ fn violations(manifest: &Path) -> Vec<String> {
         .unwrap_or_else(|e| panic!("{} is not YAML: {e}", manifest.display()));
     let mut paths = vec![];
     collect(&value, None, &mut paths);
-    let root = dir.canonicalize().unwrap();
+    let root = kalq_core::paths::canonical(dir).unwrap();
     let mut bad = vec![];
     // Only web sources are exempt; `file://` and any other scheme are checked as paths.
     let web = |p: &str| {

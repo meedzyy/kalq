@@ -70,6 +70,34 @@ fn version_and_help() {
     assert!(String::from_utf8_lossy(&h.stdout).contains("import"));
 }
 
+/// Windows gives a main thread 1 MiB and the test build (no optimisation) overflowed it even
+/// for `kalq version`; the work now runs on 8 MiB (`kalq_core::run_on_big_stack`). The deepest
+/// argument parsing is a command four levels down; its help and a real run, and `version`, must
+/// end normally, not with a stack overflow (Windows exit code -1073741571).
+#[test]
+fn the_deepest_commands_and_version_do_not_overflow_the_stack() {
+    let d = tempfile::tempdir().unwrap();
+    for args in [
+        &["version"][..],
+        &["--version"][..],
+        &["analyze", "stats", "regress", "--help"][..],
+        &["analyze", "stats", "--help"][..],
+        &["chart", "--help"][..],
+    ] {
+        let out = kalq(d.path()).args(args).output().unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(!err.contains("overflowed its stack"), "{args:?}: {err}");
+        assert!(
+            out.status.code().is_some_and(|c| c >= 0),
+            "{args:?}: {:?}",
+            out.status
+        );
+    }
+    let (_d, p) = project();
+    let v = data(&p, &["describe", "Sales"]);
+    assert!(v.is_object() || v.is_array(), "{v}");
+}
+
 #[test]
 fn init_creates_project() {
     let d = tempfile::tempdir().unwrap();

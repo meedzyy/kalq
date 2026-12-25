@@ -53,11 +53,46 @@ jobs:
         with:
           key: windows-crt-static
 
-      - name: Offline tests of the kit and the checks
+      - name: Tests of the kit and the checks (no network needed)
         shell: bash
         run: |
           python -m unittest discover -s packaging/windows -p "test_*.py"
           python -m unittest discover -s scripts -p test_windows_dlls.py
+
+      # The Windows part of the path fix (\\?\D:\ becomes D:\, and what cannot be turned back is
+      # refused) and the break-out tests. A failure here is shown red, but the steps after it still run.
+      - name: Windows path tests (ordinary paths, break-out tries)
+        id: pathtests
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p results
+          # No `set -e` here: GitHub runs bash with -e and pipefail, and the summary below must
+          # appear when the tests fail too. The exit code of the tests is kept and used last.
+          set +e
+          {
+            cargo test --locked -p kalq-core --lib paths &&
+            cargo test --locked -p kalq-io --lib linked_import_saves_an_ordinary_windows_path &&
+            cargo test --locked --features kalq-engine/bundled -p kalq-engine --test windows_paths -- --nocapture --test-threads=1
+          } 2>&1 | tee results/path-tests.log
+          code="${PIPESTATUS[0]}"
+          ran=$(grep -c 'LINK TEST RAN:' results/path-tests.log)
+          # Cases this machine could not set up print "NOT RUN: <case>: <reason>"; show them.
+          {
+            echo "### Windows path tests (exit code $code)"
+            echo "Link tests that really ran: $ran"
+            if grep -q 'NOT RUN:' results/path-tests.log; then
+              echo "Cases NOT RUN (not passed, not failed):"
+              grep 'NOT RUN:' results/path-tests.log | sed 's/^/- /'
+            else
+              echo "Every case ran."
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$ran" -lt 1 ]; then
+            echo "no link test really ran (junctions could not be made): this is red, not green"
+            exit 1
+          fi
+          exit "$code"
 
       - name: Build kalq, kalq-mcp, and kalq-studio
         shell: bash
@@ -84,7 +119,7 @@ jobs:
           cat kit-out/Kalq-for-Windows.zip.sha256
           ls -lR kit-out/Kalq | head -80
 
-      - name: Try it (offline block, examples, start/stop, port taken, pictures, normal user)
+      - name: Try it (firewall block and its proof, examples, start/stop, port taken, pictures, normal user)
         shell: pwsh
         run: |
           python packaging/windows/smoke.py --zip kit-out/Kalq-for-Windows.zip --out smoke-out
@@ -95,6 +130,13 @@ jobs:
         run: |
           mkdir -p smoke-out
           cp -r results smoke-out/ 2>/dev/null || true
+
+      - name: Path tests failed earlier (the later steps ran anyway)
+        if: always() && steps.pathtests.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "the Windows path tests failed: see results/path-tests.log"
+          exit 1
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
@@ -122,6 +164,8 @@ jobs:
             smoke-out/smoke.log
             smoke-out/results.json
             smoke-out/firewall-rules.txt
+            smoke-out/firewall-state.txt
+            smoke-out/SUMMARY.txt
             smoke-out/start-*.log
             smoke-out/garden-chart.html
             smoke-out/results/*

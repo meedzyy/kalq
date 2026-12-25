@@ -218,7 +218,9 @@ fn chart_without_out_writes_into_project_cache_not_cwd() {
         "cwd stays clean"
     );
     let written = std::path::PathBuf::from(v["data"]["out"].as_str().unwrap());
-    let cache = d.path().canonicalize().unwrap().join(".cache/charts");
+    let cache = kalq_core::paths::canonical(d.path())
+        .unwrap()
+        .join(".cache/charts");
     assert_eq!(written, cache.join("chart.html"), "{v}");
     assert!(written.exists());
     // An explicit --out is still relative to the working directory.

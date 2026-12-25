@@ -26,7 +26,7 @@ fn fixture() -> (tempfile::TempDir, PathBuf, Ctx) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("proj");
     ops::init(&root, Some("t")).unwrap();
-    let root = root.canonicalize().unwrap();
+    let root = kalq_core::paths::canonical(&root).unwrap();
     std::fs::write(root.join("a.csv"), "x\n1\n2\n").unwrap();
     std::fs::create_dir_all(dir.path().join("outside")).unwrap();
     std::fs::write(dir.path().join("outside/secret.csv"), "s\noutside-secret\n").unwrap();

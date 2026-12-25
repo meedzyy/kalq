@@ -156,7 +156,7 @@ fn checked_database_file(e: &Engine, path: &Path) -> Result<DatabaseFile> {
     if e.network {
         return Err(refuse());
     }
-    let resolved = path.canonicalize().map_err(|_| refuse())?;
+    let resolved = crate::paths::canonical(path).map_err(|_| refuse())?;
     if !e.allows_path(&resolved) {
         return Err(refuse());
     }
@@ -168,7 +168,7 @@ fn checked_database_file(e: &Engine, path: &Path) -> Result<DatabaseFile> {
     ) {
         for ancestor in path.ancestors() {
             if std::fs::symlink_metadata(ancestor).is_ok_and(|m| m.file_type().is_symlink()) {
-                let target = ancestor.canonicalize().map_err(|_| refuse())?;
+                let target = crate::paths::canonical(ancestor).map_err(|_| refuse())?;
                 let under = e
                     .project_root()
                     .map(|p| p.as_path())
@@ -523,7 +523,15 @@ impl Engine {
             });
         };
         if !is_url(source) {
-            let path = Path::new(source).canonicalize()?;
+            let path = match crate::paths::canonical(Path::new(source)) {
+                Ok(path) => path,
+                Err(e) => {
+                    if let Some(sentence) = missing_file(source, root, &e) {
+                        return Err(Error::Plain(sentence));
+                    }
+                    return Err(e.into());
+                }
+            };
             if path.starts_with(root) && path.is_file() {
                 return path
                     .into_os_string()
@@ -537,6 +545,113 @@ impl Engine {
     }
 }
 
+/// Windows only: the folders from the project down to this table's file, and the file, must hold
+/// no link or junction that leads outside the project or cannot be followed (`paths::outward_link_on_way`;
+/// a few lookups, made before `windows_real_loc` resolves the links away). Elsewhere nothing.
+fn check_way(e: &Engine, project: &Project, t: &TableDef) -> Result<()> {
+    if !e.link_checks.load(std::sync::atomic::Ordering::SeqCst) {
+        return Ok(());
+    }
+    let (Some(root), Some(p)) = (e.project_root(), t.source.path.as_deref()) else {
+        return Ok(());
+    };
+    if is_url(p) {
+        return Ok(());
+    }
+    match crate::paths::outward_link_on_way(root, &project.resolve(p)) {
+        Some(sentence) => Err(Error::Plain(sentence)),
+        None => Ok(()),
+    }
+}
+
+/// What to tell a person when the file a project table names cannot be found. A project table
+/// is one file, so the sentence says what is certain: the file is not there (moved, renamed,
+/// deleted). `*` and `?` cannot be in a Windows file name, so on Windows they mean "several files
+/// were meant" and the sentence says that; on Mac and Linux a file name may hold them, so the
+/// sentence says both. A `[` alone proves nothing (`a[1].csv` is an ordinary name), so it is
+/// never called a pattern. Only the part of the path that does not exist is looked at, and a
+/// refusal made by `paths` (a path too long, a link) is not touched. `None` for any other
+/// failure, which keeps its own text.
+fn missing_file(source: &str, root: &Path, error: &std::io::Error) -> Option<String> {
+    if crate::paths::is_refusal(error) {
+        return None;
+    }
+    let path = Path::new(source);
+    let tail = path
+        .ancestors()
+        .find(|a| a.exists())
+        .and_then(|a| path.strip_prefix(a).ok())
+        .and_then(Path::to_str)
+        .unwrap_or("");
+    let several = tail.contains(['*', '?']);
+    if !several && error.kind() != std::io::ErrorKind::NotFound {
+        return None;
+    }
+    let shown = path
+        .strip_prefix(root)
+        .unwrap_or(path)
+        .display()
+        .to_string();
+    Some(match (several, cfg!(windows)) {
+        (true, true) => format!(
+            "Kalq opens one file per table; '{shown}' stands for several. Add them one by one."
+        ),
+        (true, false) => format!(
+            "Kalq can't find the file '{shown}'. Was it moved or renamed? One table is one file; if several files were meant, add them one by one."
+        ),
+        (false, _) => format!(
+            "Kalq can't find the file '{shown}'. Was it moved or renamed? One table is one file."
+        ),
+    })
+}
+
+/// Windows: DuckDB compares a path with the allowed folders as text, so the spelling must be the
+/// real one (capital letters, no short `PROGRA~1` names, no `..`). The file goes through
+/// `paths::canonical`; a path that cannot be given an ordinary form is refused there. A path whose
+/// folder does not exist is left as it is when it holds no `.` or `..` part (the reader then fails
+/// with its own message). A location with a wildcard that is not an existing file is passed on
+/// as it is: a project table is one file, and `project_source` refuses it with a plain sentence.
+#[cfg(windows)]
+fn windows_real_loc(raw: String) -> Result<String> {
+    use crate::paths::has_dot_parts;
+    use std::io::ErrorKind::NotFound;
+    let text = |p: std::path::PathBuf| {
+        p.into_os_string()
+            .into_string()
+            .map_err(|_| Error::Invalid("project table path must be UTF-8".into()))
+    };
+    let unresolved = |raw: String| {
+        if has_dot_parts(&raw) {
+            Err(Error::Plain(format!(
+                "the path '{raw}' holds '.' or '..' and does not lead to an existing folder, so Kalq cannot tell where it goes"
+            )))
+        } else {
+            Ok(raw)
+        }
+    };
+    let path = Path::new(&raw);
+    if raw.contains(['*', '?', '[']) && !path.exists() {
+        return Ok(raw);
+    }
+    match crate::paths::canonical(path) {
+        Ok(c) => text(c),
+        Err(e) if e.kind() == NotFound => match (path.parent(), path.file_name()) {
+            (Some(dir), Some(name)) => match crate::paths::canonical(dir) {
+                Ok(c) => {
+                    let joined = text(c.join(name))?;
+                    // A name made up later: the same rules as for a name that exists.
+                    crate::paths::plain_windows(&joined).map_err(Error::Plain)?;
+                    Ok(joined)
+                }
+                Err(e) if e.kind() == NotFound => unresolved(raw),
+                Err(e) => Err(e.into()),
+            },
+            _ => unresolved(raw),
+        },
+        Err(e) => Err(e.into()),
+    }
+}
+
 fn resolve_loc(project: &Project, t: &TableDef) -> Result<String> {
     if let Some(u) = &t.source.url {
         return Ok(u.clone());
@@ -545,7 +660,10 @@ fn resolve_loc(project: &Project, t: &TableDef) -> Result<String> {
         if is_url(p) {
             return Ok(p.clone());
         }
-        return Ok(project.resolve(p).to_string_lossy().into_owned());
+        let raw = project.resolve(p).to_string_lossy().into_owned();
+        #[cfg(windows)]
+        let raw = windows_real_loc(raw)?;
+        return Ok(raw);
     }
     Err(Error::Invalid(format!(
         "table '{}' has no path/url",
@@ -574,7 +692,10 @@ pub(crate) fn register(e: &Engine, project: &Project, t: &TableDef) -> Result<()
         let _ = e.exec(&format!("DROP TABLE IF EXISTS {target}"));
     }
 
-    let loc = |t: &TableDef| -> Result<String> { e.project_source(&resolve_loc(project, t)?) };
+    let loc = |t: &TableDef| -> Result<String> {
+        check_way(e, project, t)?;
+        e.project_source(&resolve_loc(project, t)?)
+    };
 
     let view = |body: String| -> Result<()> {
         e.exec(&format!("CREATE OR REPLACE VIEW {target} AS {body}"))

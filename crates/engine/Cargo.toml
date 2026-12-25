@@ -12,7 +12,7 @@ serde_json.workspace = true
 thiserror.workspace = true
 duckdb.workspace = true
 # fallback XLSX reader when the DuckDB `excel` extension cannot be installed (MIT)
-calamine = "0.38"
+calamine = "0.41"
 # Arrow IPC reader; version tracks the arrow crate that duckdb re-exports (Apache-2.0)
 arrow-ipc = "60"
 # Enable IANA timezone formatting for DuckDB TIMESTAMPTZ Arrow arrays.
@@ -29,7 +29,7 @@ rustix = { version = "1", features = ["fs", "process"] }
 # Real Rust lexer for the route-table guard in tests/kalqrel1.rs (test-only; already in Cargo.lock).
 proc-macro2 = "1"
 tempfile = "3"
-rust_xlsxwriter = "0.82"
+rust_xlsxwriter = "0.107"
 # Integration tests and doctests run with the test-only unlocked constructors. This is the only
 # edge that enables the feature besides other crates' dev-dependencies
 # (`unlocked_constructors_exist_only_for_tests`).

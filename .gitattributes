@@ -6,3 +6,34 @@
 *.command text eol=lf
 *.py text eol=lf
 *.bat text eol=crlf
+
+# Files that a test reads and compares as text or bytes: they must be the same bytes on every
+# system, so a Windows checkout must not turn "\n" into "\r\n".
+#  - *.rs: the engine's source-reading test (crates/engine/tests) searches source text for strings that contain "\n"
+#    (open_inspection_extensions_are_a_closed_local_list and the other source-reading checks).
+#  - Cargo.toml, Cargo.lock: the same test file parses them line by line; the dependency check
+#    reads them as text.
+#  - plugin.toml, plugin.wat: embedded with include_str! and compared with what is installed.
+#  - *.yaml, *.yml, *.json, *.csv, *.sql: example projects, fixtures and golden files that tests
+#    load, hash into bundles, or compare with generated output.
+#  - *.html, *.js, *.mjs, *.css, *.md: pages and scripts that scripts/guide-html.py --check and
+#    the bundle/export tests compare with generated text.
+*.rs text eol=lf
+*.toml text eol=lf
+Cargo.lock text eol=lf
+*.wat text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+*.csv text eol=lf
+*.sql text eol=lf
+*.html text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.R text eol=lf
+
+# Invented spreadsheet files used by the damaged-file tests: keep the bytes exactly.
+crates/engine/tests/fixtures/* binary
+crates/io/tests/fixtures/* binary

@@ -161,7 +161,7 @@ pub fn resolve_executable(spec: &KernelSpec) -> PathBuf {
             for rel in [".venv/bin/python", ".venv/Scripts/python.exe"] {
                 let p = Path::new(rel);
                 if p.is_file() {
-                    return std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+                    return kalq_engine::paths::canonical(p).unwrap_or_else(|_| p.to_path_buf());
                 }
             }
             PathBuf::from("python3")
