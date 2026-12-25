@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Kalq is pre-alpha. Start with a copy of your data. Commands and project formats may change.
 
-This release is planned as five archives: Windows, two for Mac and two for Linux. It has not been published yet. We tested the Sales example in Chrome on an Apple chip Mac. We have not tried Intel Mac, macOS 12 or either Linux archive. The Windows archive is new: nobody has tried it on a Windows computer. A workflow for it is written, but we have not seen it pass yet.
+This release is planned as five archives: Windows, two for Mac and two for Linux. It has not been published yet. We tested the Sales example in Chrome on an Apple chip Mac. We have not tried Intel Mac, macOS 12 or either Linux archive. The Windows archive is new and has not been tried. GitHub builds all three Windows programs and runs the command line and Studio offline in the separate Windows kit, and that passes, but nobody has tried Kalq by hand on Windows yet.
 
 - Choose the archive for your computer. It holds the Kalq CLI, the Studio browser interface and the MCP server. There is no installer.
 - Open the included README and try the six-row sales project. Ten research examples include offline results. Five require you to bring your own data.

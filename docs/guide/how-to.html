@@ -57,7 +57,7 @@ table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{text-align:le
 <p>Use a checkout of the release tag, current stable Rust with Cargo and a native linker. The first build needs cached dependencies or network access, plus a C++ compiler for bundled DuckDB. From the repository root run the following in Bash or zsh.</p>
 <pre><code>cargo build --locked -p kalq-cli -p kalq-mcp -p kalq-server --features kalq-engine/bundled
 export PATH=&quot;$PWD/target/debug:$PATH&quot;</code></pre>
-<p>Windows source builds are untested; workflows for the Windows download are written (<code>.github/workflows/windows.yml</code> and <code>release.yml</code>) but we have not seen them pass yet, and nobody has tried it on Windows.</p>
+<p>Building it yourself on Windows is untested. GitHub builds all three Windows programs and runs the command line and Studio offline in the separate Windows kit (<code>.github/workflows/windows.yml</code>), and that passes. The workflow for the release archives (<code>release.yml</code>) has not been run yet, and nobody has tried Kalq by hand on Windows.</p>
 <h3>Check the installation</h3>
 <pre><code>kalq --version
 kalq --help

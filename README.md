@@ -6,7 +6,7 @@ Kalq is a free, open-source app that turns spreadsheet data into answers, charts
 
 ## Download and try it
 
-Kalq v0.1.0-alpha.1 is planned as five portable archives, listed below. The first release has not been published yet, so there is nothing to download until it is. We tested the Sales example in Chrome on a Mac with an Apple chip. We have not tested downloading and opening the public archive or responding to macOS warnings. **Windows is new:** nobody has tried Kalq on a Windows computer. A workflow for it (`.github/workflows/windows.yml`) is written, but we have not seen it pass yet.
+Kalq v0.1.0-alpha.1 is planned as five portable archives, listed below. The first release has not been published yet, so the release page has no files until it is. We tested the Sales example in Chrome on a Mac with an Apple chip. We have not tested downloading and opening the public archive or responding to macOS warnings. **Windows is new:** a workflow at GitHub (`.github/workflows/windows.yml`) builds Kalq, starts it on a Windows computer with the internet blocked for it, and passes. Nobody has tried it by hand on a Windows computer yet.
 
 macOS may show a warning the first time, because Apple cannot verify the developer. Try Kalq on your own computer, not one that work or school manages.
 

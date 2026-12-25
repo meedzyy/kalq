@@ -44,7 +44,7 @@ Automatic tests on a Windows computer pass. Nobody has tried it by hand yet.
 
 Open an issue with your operating system, what you did, and what you saw. Please don't attach private data. For security problems, follow [SECURITY.md](../SECURITY.md).
 
-Build targets are Ubuntu 22.04 (glibc 2.35), macOS 12 or later and 64-bit Windows. **Windows is new.** Nobody has tried Kalq on a Windows computer. A workflow is written to start the programs on a Windows machine at GitHub with the internet blocked for them, but we have not seen it pass yet. We have not seen the Windows warnings and don't know the oldest Windows version that works. The Windows programs can't open SQLite files, and Windows keeps no extra protection for the project's cache folders that Mac and Linux have (details in the source, `crates/engine/src/snapshot.rs`).
+Build targets are Ubuntu 22.04 (glibc 2.35), macOS 12 or later and 64-bit Windows. **Windows is new.** GitHub builds all three Windows programs and runs the command line and Studio offline in the separate Windows kit, and that passes. Nobody has tried Kalq by hand on a Windows computer. We have not seen the Windows warnings and don't know the oldest Windows version that works. The Windows programs can't open SQLite files, and Windows keeps no extra protection for the project's cache folders that Mac and Linux have (details in the source, `crates/engine/src/snapshot.rs`).
 
 ## Formula errors
 

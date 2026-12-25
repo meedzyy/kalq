@@ -55,4 +55,4 @@ python3 packaging/usb/test_usb.py target/debug
 
 The smoke test includes a synthetic Windows layout alongside the four others. Native Windows
 and macOS launcher checks still require those systems. The Windows launcher here (Start Kalq Studio.bat)
-has not been run; a workflow for the separate Windows kit (`.github/workflows/windows.yml`) is written but we have not seen it pass yet.
+has not been run; the workflow that passes (`.github/workflows/windows.yml`) tries the separate Windows kit, not this one.

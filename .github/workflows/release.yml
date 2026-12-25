@@ -1,6 +1,10 @@
 name: release
 
+# A version tag builds the five archives and makes a draft release. Started by hand (Actions,
+# release, Run workflow) it only builds and tries the archives: no release, no tag. The archives
+# then stay with that run as downloads.
 on:
+  workflow_dispatch:
   push:
     tags:
       - "v*"
@@ -92,7 +96,8 @@ jobs:
           TARGET: ${{ matrix.target }}
           ARCHIVE: ${{ matrix.archive }}
           EXT: ${{ matrix.ext }}
-          VERSION: ${{ github.ref_name }}
+          # "trial" when started by hand: a branch name may hold a slash
+          VERSION: ${{ github.event_name == 'push' && github.ref_name || 'trial' }}
         run: |
           set -euo pipefail
           ext="$EXT"
@@ -133,6 +138,7 @@ jobs:
 
   release:
     name: publish release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30

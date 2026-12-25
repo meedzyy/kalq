@@ -27,7 +27,7 @@ cargo build --locked -p kalq-cli -p kalq-mcp -p kalq-server --features kalq-engi
 export PATH="$PWD/target/debug:$PATH"
 ```
 
-Windows source builds are untested; workflows for the Windows download are written (`.github/workflows/windows.yml` and `release.yml`) but we have not seen them pass yet, and nobody has tried it on Windows.
+Building it yourself on Windows is untested. GitHub builds all three Windows programs and runs the command line and Studio offline in the separate Windows kit (`.github/workflows/windows.yml`), and that passes. The workflow for the release archives (`release.yml`) has not been run yet, and nobody has tried Kalq by hand on Windows.
 
 ### Check the installation
 
