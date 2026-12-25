@@ -17,6 +17,6 @@ rand_distr = "0.6"
 rand_xoshiro = "0.8"
 rayon = "1.12"
 rustfft = "6.4"
-augurs-core = "0.10.3"
+augurs-core = "0.11.1"
 augurs-ets = { version = "0.10.3", features = ["mstl"] }
 augurs-mstl = "0.10.3"
