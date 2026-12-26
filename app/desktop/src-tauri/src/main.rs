@@ -22,7 +22,13 @@ fn current_window(app: &tauri::AppHandle) -> Option<tauri::WebviewWindow> {
 }
 
 type Reply = mpsc::Sender<Result<String, String>>;
-struct Server(mpsc::Sender<(PathBuf, Reply)>);
+/// What the server thread is asked to do. A new project's server runs beside the old one until
+/// its window is there (`Settle(true)`) or could not be made (`Settle(false)`).
+enum Ask {
+    Open(PathBuf, Reply),
+    Settle(bool),
+}
+struct Server(mpsc::Sender<Ask>);
 struct Projects {
     recent: Vec<PathBuf>,
     config: PathBuf,
@@ -93,7 +99,7 @@ fn link_file(project: &Path, file: &Path) -> Result<(), Box<dyn std::error::Erro
 }
 
 fn worker() -> Server {
-    let (tx, rx) = mpsc::channel::<(PathBuf, Reply)>();
+    let (tx, rx) = mpsc::channel::<Ask>();
     // The same 8 MiB as the command-line programs (Windows gives a thread 1 MiB by default).
     let spawned = std::thread::Builder::new().stack_size(kalq_engine::MAIN_STACK_BYTES);
     spawned
@@ -105,11 +111,26 @@ fn worker() -> Server {
                 .build()
                 .expect("server runtime");
             let mut active: Option<tokio::task::JoinHandle<()>> = None;
-            for (path, reply) in rx {
+            let mut waiting: Option<tokio::task::JoinHandle<()>> = None;
+            for ask in rx {
+                let (path, reply) = match ask {
+                    Ask::Open(path, reply) => (path, reply),
+                    Ask::Settle(keep) => {
+                        let done = if keep && waiting.is_some() {
+                            std::mem::replace(&mut active, waiting.take())
+                        } else {
+                            waiting.take()
+                        };
+                        if let Some(done) = done {
+                            done.abort();
+                        }
+                        continue;
+                    }
+                };
                 let result = runtime
                     .block_on(kalq_server::start(&path, 0))
                     .map(|(addr, token, task)| {
-                        if let Some(old) = active.replace(task) {
+                        if let Some(old) = waiting.replace(task) {
                             old.abort();
                         }
                         let url = format!("http://{addr}/?token={token}");
@@ -119,7 +140,7 @@ fn worker() -> Server {
                     .map_err(|e| e.to_string());
                 let _ = reply.send(result);
             }
-            if let Some(task) = active {
+            for task in [active, waiting].into_iter().flatten() {
                 task.abort();
             }
         })
@@ -127,23 +148,45 @@ fn worker() -> Server {
     Server(tx)
 }
 
-/// Make the sample project if it is not there. The work (a first import) runs on a thread of
-/// its own with 8 MiB, not on the window's thread, which Windows gives only 1 MiB.
+/// The example project in `dir`; made if there is none that can be opened. The work (a first
+/// import) runs on a thread of its own with 8 MiB: Windows gives the window's thread only 1 MiB.
 fn sample(dir: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    sample_beside(dir, None)
+}
+
+/// Like [`sample`], but never the project `avoid` (one that has just failed to open).
+fn sample_beside(dir: &Path, avoid: Option<&Path>) -> Result<PathBuf, Box<dyn std::error::Error>> {
     std::thread::scope(|scope| {
         std::thread::Builder::new()
             .stack_size(kalq_engine::MAIN_STACK_BYTES)
-            .spawn_scoped(scope, || make_sample(dir).map_err(|e| e.to_string()))?
+            .spawn_scoped(scope, || make_sample(dir, avoid).map_err(|e| e.to_string()))?
             .join()
             .map_err(|_| "the sample project could not be made".to_string())?
             .map_err(Into::into)
     })
 }
 
-fn make_sample(dir: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
-    let path = dir.join("Getting Started");
-    if !path.join("project.yaml").exists() {
-        std::fs::create_dir_all(&path)?;
+fn make_sample(dir: &Path, avoid: Option<&Path>) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    std::fs::create_dir_all(dir)?;
+    for n in 1..1000 {
+        let path = dir.join(match n {
+            1 => "Getting Started".to_string(),
+            n => format!("Getting Started {n}"),
+        });
+        // Only into a folder that is new: whatever is there already belongs to the person.
+        match std::fs::create_dir(&path) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                let avoided = avoid.is_some_and(|a| {
+                    a == path || kalq_engine::paths::canonical(&path).is_ok_and(|p| p == a)
+                });
+                if !avoided && kalq_server::SourceProject::load(&path).is_ok() {
+                    return Ok(path);
+                }
+                continue;
+            }
+            Err(e) => return Err(e.into()),
+        }
         kalq_cli::ops::init(&path, Some("Getting Started"))?;
         let csv = path.join("sales.csv");
         std::fs::write(&csv, include_bytes!("../../assets/sales.csv"))?;
@@ -157,8 +200,9 @@ fn make_sample(dir: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
                 ..Default::default()
             },
         )?;
+        return Ok(path);
     }
-    Ok(path)
+    Err("there is no room for another example project".into())
 }
 
 fn menu(app: &tauri::AppHandle) -> tauri::Result<()> {
@@ -234,7 +278,7 @@ fn open(app: &tauri::AppHandle, path: PathBuf) -> Result<(), Box<dyn std::error:
     // Preserve the typed project error before the worker serialises errors for its channel.
     kalq_server::SourceProject::load(&path)?;
     let (tx, rx) = mpsc::channel();
-    app.state::<Server>().0.send((path.clone(), tx))?;
+    app.state::<Server>().0.send(Ask::Open(path.clone(), tx))?;
     let url: tauri::Url = rx.recv()?.map_err(std::io::Error::other)?.parse()?;
     // Each replacement gets a new immutable allowed origin, revoking the old server.
     // Window destruction is asynchronous, so a reused label can still be registered when
@@ -260,7 +304,9 @@ fn open(app: &tauri::AppHandle, path: PathBuf) -> Result<(), Box<dyn std::error:
             .position(pos.x, pos.y),
         None => builder.inner_size(1280., 820.),
     };
-    builder.build()?;
+    let built = builder.build();
+    app.state::<Server>().0.send(Ask::Settle(built.is_ok()))?;
+    built?;
     for w in old {
         w.destroy()?;
     }
@@ -281,7 +327,8 @@ fn report(app: &tauri::AppHandle, error: impl std::fmt::Display) {
         .show(|_| {});
 }
 
-// Keep automated debug smoke launches isolated from the user's projects.
+/// Projects live in the person's own folder (`Kalq`), never in the app's data folder: the Windows
+/// uninstaller offers to delete that one. Debug smoke launches stay in a folder of their own.
 fn storage_dir(app: &tauri::AppHandle, config: bool) -> tauri::Result<PathBuf> {
     #[cfg(debug_assertions)]
     if let Some(root) = std::env::var_os("KALQ_DESKTOP_TEST_DIR") {
@@ -290,7 +337,7 @@ fn storage_dir(app: &tauri::AppHandle, config: bool) -> tauri::Result<PathBuf> {
     if config {
         app.path().app_config_dir()
     } else {
-        app.path().app_data_dir()
+        Ok(app.path().home_dir()?.join("Kalq"))
     }
 }
 
@@ -304,7 +351,7 @@ fn main() {
         let (tx, rx) = mpsc::channel();
         server
             .0
-            .send((sample(&root).expect("sample project"), tx))
+            .send(Ask::Open(sample(&root).expect("sample project"), tx))
             .expect("server worker");
         rx.recv().expect("server reply").expect("server startup");
         loop {
@@ -318,12 +365,20 @@ fn main() {
             .set_title("Kalq")
             .set_level(rfd::MessageLevel::Warning)
             .set_description(
-                "Kalq needs a part of Windows called Microsoft Edge WebView2 Runtime, and this computer doesn't have it. Windows 11 normally does.\n\nKalq doesn't download it for you. It is free on Microsoft's own site: search for \"WebView2 Runtime\" at microsoft.com. Then start Kalq again.",
+                "Kalq needs a part of Windows called Microsoft Edge WebView2 Runtime, but couldn't find it. Windows 11 normally has it.\n\nKalq doesn't download it for you. It is free on Microsoft's own site: search for \"WebView2 Runtime\" at microsoft.com. Then start Kalq again.",
             )
             .show();
         std::process::exit(1);
     }
     tauri::Builder::default()
+        // Two copies would each keep the project in memory and undo each other's changes, so a
+        // second start only brings the first window forward.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(w) = current_window(app) {
+                let _ = w.unminimize();
+                let _ = w.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let config_dir = storage_dir(app.handle(), true)?;
@@ -337,13 +392,22 @@ fn main() {
                 .iter()
                 .find(|p| p.join("project.yaml").is_file())
                 .cloned();
+            let missing = recent
+                .first()
+                .filter(|first| last.as_ref() != Some(first))
+                .map(|first| {
+                    format!(
+                        "Kalq can't find your last project any more:\n{}\n\nIf you moved it, use File → Open Project Folder… to open it from its new place.",
+                        first.display()
+                    )
+                });
             app.manage(Mutex::new(Projects { recent, config }));
             app.manage(worker());
             let path = match last {
                 Some(p) => p,
                 None => sample(&storage_dir(app.handle(), false)?)?,
             };
-            if let Err(error) = open(app.handle(), path) {
+            if let Err(error) = open(app.handle(), path.clone()) {
                 if error
                     .downcast_ref::<kalq_server::SourceError>()
                     .is_some_and(|e| matches!(e, kalq_server::SourceError::DatabaseUnavailable))
@@ -353,10 +417,19 @@ fn main() {
                     app.handle().exit(0);
                 } else {
                     // A damaged last project must not keep Kalq from starting.
-                    let example = sample(&storage_dir(app.handle(), false)?)?;
+                    let example =
+                        sample_beside(&storage_dir(app.handle(), false)?, Some(path.as_path()))?;
                     open(app.handle(), example)?;
-                    report(app.handle(), error);
+                    report(
+                        app.handle(),
+                        format!(
+                            "Kalq could not open {}:\n{error}\n\nNothing in it was changed. You see an example project instead.",
+                            path.display()
+                        ),
+                    );
                 }
+            } else if let Some(missing) = missing {
+                report(app.handle(), missing);
             }
             Ok(())
         })
@@ -402,6 +475,11 @@ fn main() {
                         )
                         .pick_file(move |selected| {
                             let Some(selected) = selected else { return };
+                            // The window rests meanwhile: a change saved in it now could be lost.
+                            let window = current_window(&app);
+                            if let Some(w) = &window {
+                                let _ = w.set_enabled(false);
+                            }
                             // Import off the main thread: a first snapshot of a huge file takes a while.
                             let _ = std::thread::Builder::new()
                                 .stack_size(kalq_engine::MAIN_STACK_BYTES)
@@ -419,14 +497,17 @@ fn main() {
                                         })()
                                         .map_err(|e| e.to_string());
                                     let handle = app.clone();
-                                    let _ = app.run_on_main_thread(move || match result {
+                                    let _ = app.run_on_main_thread(move || {
                                         // Reopen so the running server picks up the new table.
-                                        Ok(project) => {
-                                            if let Err(e) = open(&handle, project) {
-                                                report(&handle, e);
+                                        let result = result.and_then(|project| {
+                                            open(&handle, project).map_err(|e| e.to_string())
+                                        });
+                                        if let Err(e) = result {
+                                            if let Some(w) = window {
+                                                let _ = w.set_enabled(true);
                                             }
+                                            report(&handle, e);
                                         }
-                                        Err(e) => report(&handle, e),
                                     });
                                 });
                         });
@@ -565,12 +646,33 @@ mod tests {
         let project = sample(dir.path()).unwrap();
         let server = worker();
         let (tx, rx) = mpsc::channel();
-        server.0.send((project, tx)).unwrap();
+        server.0.send(Ask::Open(project, tx)).unwrap();
         let url: tauri::Url = rx.recv().unwrap().unwrap().parse().unwrap();
         let (tx, rx) = mpsc::channel();
-        server.0.send((dir.path().join("missing"), tx)).unwrap();
+        server
+            .0
+            .send(Ask::Open(dir.path().join("missing"), tx))
+            .unwrap();
         assert!(rx.recv().unwrap().is_err());
-        assert!(std::net::TcpStream::connect(("127.0.0.1", url.port().unwrap())).is_ok());
+        let up = |url: &tauri::Url| {
+            std::net::TcpStream::connect(("127.0.0.1", url.port().unwrap())).is_ok()
+        };
+        assert!(up(&url));
+        // A window that could not be made: the new server goes, the old one stays.
+        server.0.send(Ask::Settle(true)).unwrap();
+        let (tx, rx) = mpsc::channel();
+        let other = sample(&dir.path().join("other")).unwrap();
+        server.0.send(Ask::Open(other, tx)).unwrap();
+        let second: tauri::Url = rx.recv().unwrap().unwrap().parse().unwrap();
+        assert!(up(&url) && up(&second));
+        server.0.send(Ask::Settle(false)).unwrap();
+        for _ in 0..100 {
+            if !up(&second) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        assert!(up(&url) && !up(&second));
     }
 
     #[test]
@@ -590,5 +692,27 @@ mod tests {
             std::fs::read_to_string(path.join("sales.csv")).unwrap(),
             "edited"
         );
+    }
+
+    #[test]
+    fn a_broken_or_half_empty_example_is_left_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let first = sample(dir.path()).unwrap();
+        std::fs::write(first.join("project.yaml"), "name: [broken").unwrap();
+        let second = sample(dir.path()).unwrap();
+        assert_ne!(first, second);
+        assert_eq!(
+            std::fs::read_to_string(first.join("project.yaml")).unwrap(),
+            "name: [broken"
+        );
+        std::fs::remove_file(second.join("project.yaml")).unwrap();
+        std::fs::write(second.join("sales.csv"), "mine").unwrap();
+        let third = sample(dir.path()).unwrap();
+        assert!(third != first && third != second);
+        assert_eq!(
+            std::fs::read_to_string(second.join("sales.csv")).unwrap(),
+            "mine"
+        );
+        assert_ne!(sample_beside(dir.path(), Some(&third)).unwrap(), third);
     }
 }

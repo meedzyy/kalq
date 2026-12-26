@@ -52,6 +52,11 @@ jobs:
         shell: bash
         working-directory: app/desktop
         run: npx --yes "$TAURI_CLI" build --bundles ${{ matrix.bundles }} -- --locked
+      - name: The app's own tests (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        working-directory: app/desktop/src-tauri
+        run: cargo test --release --locked --features bundled
       - name: Checksums
         shell: bash
         run: |
@@ -70,12 +75,18 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/Kalq.app"
           open --stdout "$PWD/app-smoke/mac.log" --stderr "$PWD/app-smoke/mac-errors.log" "$RUNNER_TEMP/Kalq.app"
           for i in $(seq 60); do grep -q token= app-smoke/mac.log 2>/dev/null && break; sleep 1; done
-          line=$(grep -o 'http://127.0.0.1:[0-9]*/?token=[0-9a-f]*' app-smoke/mac.log | head -1)
-          answer=$(curl -sf -H "x-kalq-token: ${line##*=}" -H 'Content-Type: application/json' -d '{"sql":"SELECT count(*) FROM \"Sales\""}' "${line%%/?*}/api/query")
-          echo "$answer" | tee app-smoke/mac-answer.json
-          python -c "import json,sys; assert int(json.load(open('app-smoke/mac-answer.json'))['data']['rows'][0][0]) == 5"
+          python - <<'PY'
+          import json, re, urllib.request
+          port, token = re.search(r"http://127\.0\.0\.1:(\d+)/\?token=([0-9a-f]+)", open("app-smoke/mac.log").read()).groups()
+          ask = urllib.request.Request(f"http://127.0.0.1:{port}/api/query", data=b'{"sql": "SELECT count(*) FROM Sales"}',
+                                       headers={"x-kalq-token": token, "Content-Type": "application/json"})
+          answer = json.load(urllib.request.urlopen(ask, timeout=30))
+          print(answer)
+          assert int(answer["data"]["rows"][0][0]) == 5
+          PY
           sleep 10; pgrep -x kalq-desktop
           screencapture -x app-smoke/mac.png || true
+          rm -f app-smoke/mac.log
       - name: Install, start, read tables, remove (Windows)
         if: runner.os == 'Windows'
         shell: pwsh

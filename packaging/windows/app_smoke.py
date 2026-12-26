@@ -8,6 +8,7 @@ their rows, takes a picture, starts it again, removes it and checks that the pro
 Every step is written to OUT/smoke.log; exit code 1 if one failed.
 """
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -25,6 +26,7 @@ import smoke  # noqa: E402
 UNINSTALL = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
 PRODUCT = "Kalq"
 DATA = "org.kalq.studio"
+HOME = Path.home() / "Kalq"
 
 
 def xlsx(path, rows):
@@ -156,13 +158,14 @@ def main():
     def install():
         found = sorted(args.installer_dir.resolve().glob("*-setup.exe"))
         assert len(found) == 1, f"one installer expected: {found}"
-        smoke.sh(["powershell", "-NoProfile", "-Command",
-                  "Set-NetFirewallProfile -Profile Domain,Private,Public -Enabled True"])
+        r = smoke.sh(["powershell", "-NoProfile", "-Command",
+                      "Set-NetFirewallProfile -Profile Domain,Private,Public -Enabled True"])
+        assert r.returncode == 0, "the firewall could not be switched on: " + r.stderr
         block(found[0])
         assert not uninstall_entries(), "Kalq is already installed"
         r = smoke.sh([str(found[0]), "/S"], timeout=300)
         assert r.returncode == 0, f"code {r.returncode}"
-        return f"{found[0].name}, {found[0].stat().st_size} bytes, silent, with no way out"
+        return f"{found[0].name}, {found[0].stat().st_size} bytes, silent; a firewall rule stops this one program from going out"
 
     run.step("install", install)
 
@@ -199,13 +202,15 @@ def main():
 
     run.step("start", first)
 
-    def tables():
+    def tables(first=True):
         said = []
         bad = []
         for name, (rows, count, question, answer) in TABLES.items():
-            file = out / f"{name}.xlsx"
-            xlsx(file, rows)
-            told = upload(state["url"], state["token"], file, name)
+            told = {"row_count": count}
+            if first:
+                file = out / f"{name}.xlsx"
+                xlsx(file, rows)
+                told = upload(state["url"], state["token"], file, name)
             really = call(state["url"], state["token"], "/api/query",
                           json.dumps({"sql": f"SELECT count(*) FROM {name}"}).encode())["rows"][0][0]
             got = call(state["url"], state["token"], "/api/query", json.dumps({"sql": question}).encode())["rows"][0][0]
@@ -236,31 +241,42 @@ def main():
     run.step("a window of its own", picture)
 
     def again():
+        # A second start while the first runs must end by itself and leave the first alone.
+        second = subprocess.Popen([str(state["exe"])], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        second.wait(timeout=60)
+        tables(first=False)
         smoke.kill_tree(state["proc"].pid)
         time.sleep(2)
         said = start("second-start")
-        rows = call(state["url"], state["token"], "/api/query", b'{"sql": "SELECT count(*) FROM gaps"}')["rows"][0][0]
-        assert same(rows, 8), rows
+        tables(first=False)
         smoke.kill_tree(state["proc"].pid)
         time.sleep(2)
-        return said + ", the tables are still there"
+        return said + ", every table still gives the same answers; two at once are not possible"
 
     run.step("start again", again)
 
     def remove():
-        project = roaming / DATA / "Getting Started" / "project.yaml"
-        assert project.is_file(), f"{project} is missing before the removal"
+        def files():
+            return {str(p.relative_to(HOME)): hashlib.sha256(p.read_bytes()).hexdigest()
+                    for p in HOME.rglob("*") if p.is_file()}
+        before = files()
+        assert any(n.endswith("project.yaml") for n in before), f"no project in {HOME}"
+        # What the tick box in the uninstaller would delete holds no project.
+        for folder in (roaming / DATA, local / DATA):
+            assert not list(folder.rglob("project.yaml")), f"a project lies in {folder}"
         r = smoke.sh([state["entry"]["UninstallString"], "/S"], timeout=300)
         end = time.time() + 60
         while time.time() < end and (uninstall_entries() or state["exe"].exists()):
             time.sleep(1)
         assert not uninstall_entries() and not state["exe"].exists(), f"still there, code {r.returncode}"
-        assert project.is_file(), "the removal took the project with it"
-        return f"gone from the list of apps; projects stay in {project.parent.parent}"
+        assert files() == before, "the removal changed the projects"
+        for log in out.glob("*-start.log"):
+            log.unlink()  # they hold the address of the session
+        return f"gone from the list of apps; {len(before)} files in {HOME} unchanged"
 
     run.step("remove, projects stay", remove)
     run.offline = "firewall rules set for the installer and the app; the block itself is proven in smoke.py only"
-    run.finish()
+    run.finish()  # its own exit code asks for the proof of the block, which only smoke.py makes
     return 1 if any(r["ok"] is False for r in run.results) else 0
 
 

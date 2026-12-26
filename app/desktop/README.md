@@ -25,13 +25,13 @@ Tauri's build configuration enables `bundled`, forwarding to kalq-server/bundled
 
 **Not released.** The desktop app is not part of any release. Its own library list (`src-tauri/Cargo.lock`) has to follow the main one: inside `app/desktop/src-tauri` run `cargo update -p <library> --precise <version>` with the versions of the main `Cargo.lock`, never edit the file by hand.
 
-**The Windows installer** installs for one user, without administrator rights, into that user's `AppData\Local\Kalq`, and downloads nothing. If Microsoft's WebView2 is missing, Kalq says so when it starts. Projects made by the app are in `AppData\Roaming\org.kalq.studio` unless the person chose another folder. Removing Kalq in Windows' list of apps leaves projects where they are.
+**The Windows installer** installs for one user, without administrator rights, into that user's `AppData\Local\Kalq`, and downloads nothing. If Microsoft's WebView2 is missing, Kalq says so when it starts. The example project is in the folder `Kalq` in the person's own folder (`C:\Users\<name>\Kalq`); other projects are where the person made them. Removing Kalq in Windows' list of apps leaves them all where they are. The tick box "delete the application data" there removes only the list of recent projects and the window's own cache.
 
 **Licences.** `THIRD-PARTY.md` lists the libraries of the three command-line programs only. The desktop app has its own dependencies (`src-tauri/Cargo.lock`, among them Tauri and, on Linux, some libraries under MPL or LGPL terms) that are not listed there. They must be listed before any desktop bundle is released.
 
 The native dialog plugin is used from Rust only: no remote IPC capabilities are granted. Navigation is restricted to the active server's exact loopback origin, popups are denied, and server responses enforce a same-origin CSP. Inline scripts/styles are allowed for the existing Studio UI. No remote scripts, frames or connections are permitted.
 
-Recent projects are stored in `recent-projects.json` in the OS app config directory. First launch creates Getting Started in the OS app data directory and imports the included sales fixture (Money Amount and Category 1 columns, matching the CLI sales demo). New Project asks for an empty folder and initializes it with kalq_cli::ops::init. Failed project opens leave the current server running.
+Recent projects are stored in `recent-projects.json` in the OS app config directory. A second start brings the first window forward. First launch creates Getting Started in the folder `Kalq` in the home folder, always as a new folder, and imports the included sales fixture (Money Amount and Category 1 columns, matching the CLI sales demo). New Project asks for an empty folder and initializes it with kalq_cli::ops::init. Failed project opens leave the current server running.
 
 The editable `K` monogram is `assets/icon.svg`. Regenerate icons from the committed 1024px PNG source:
 
