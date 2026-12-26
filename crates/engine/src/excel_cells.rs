@@ -4,7 +4,7 @@
 //! turns 1 July 2026 into 46204, so dates are converted here, for both of Excel's calendars
 //! (counting from 1900 or from 1904; calamine keeps the calendar with each value).
 
-use calamine::{Data, ExcelDateTime};
+use calamine::{Data, ExcelDateTime, ExcelDateTimeType};
 
 /// The type of one cell, and of a whole column once its cells are merged.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -38,17 +38,106 @@ impl Kind {
     }
 }
 
-/// The cell's type and its value as text. `None`: the cell is empty.
-pub(crate) fn read(c: &Data) -> Option<(Kind, String)> {
+/// Why a cell stays as Excel stores it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Note {
+    /// The format shows a date or a number depending on the value (`[>=45000]yyyy-mm-dd;0.00`).
+    Conditional,
+    /// Outside the calendar, on Excel's 29 February 1900, or with a time zone.
+    NoDate,
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub(crate) struct Cell {
+    pub kind: Kind,
+    pub text: String,
+    pub note: Option<Note>,
+}
+
+fn cell(kind: Kind, text: String) -> Cell {
+    Cell {
+        kind,
+        text,
+        note: None,
+    }
+}
+
+/// The cell's type and its value as text. `None`: the cell is empty. `format` is the cell's
+/// number format where the file gives one.
+pub(crate) fn read(c: &Data, format: Option<&str>) -> Option<Cell> {
+    let conditional = |days: f64| Cell {
+        kind: Kind::Num,
+        text: number(days),
+        note: Some(Note::Conditional),
+    };
+    let codes = format.map(Codes::of).unwrap_or_default();
     Some(match c {
         Data::Empty => return None,
-        Data::Int(v) => (Kind::Num, v.to_string()),
-        Data::Float(v) => (Kind::Num, number(*v)),
-        Data::Bool(b) => (Kind::Bool, b.to_string()),
-        Data::DateTime(v) => when(v),
-        Data::DateTimeIso(s) => iso(s).unwrap_or_else(|| (Kind::Text, s.clone())),
-        other => (Kind::Text, other.to_string()),
+        Data::Int(v) if codes.conditional && codes.any_date => conditional(*v as f64),
+        Data::Float(v) if codes.conditional && codes.any_date => conditional(*v),
+        Data::DateTime(v) if codes.conditional => conditional(v.as_f64()),
+        Data::Int(v) => cell(Kind::Num, v.to_string()),
+        Data::Float(v) => cell(Kind::Num, number(*v)),
+        Data::Bool(b) => cell(Kind::Bool, b.to_string()),
+        Data::DateTime(v) => when(v, format.map(|_| codes.day)),
+        Data::DateTimeIso(s) => match iso(s) {
+            Some((kind, text)) => cell(kind, text),
+            None => no_date(s.clone()),
+        },
+        // The result of `=IF(…,"",…)`: it decides nothing about the column.
+        Data::String(s) if s.is_empty() => cell(Kind::Unknown, String::new()),
+        other => cell(Kind::Text, other.to_string()),
     })
+}
+
+fn no_date(text: String) -> Cell {
+    Cell {
+        kind: Kind::Text,
+        text,
+        note: Some(Note::NoDate),
+    }
+}
+
+/// What a number format's letters say, outside quotes, escapes and brackets.
+#[derive(Default)]
+struct Codes {
+    /// `[<…]`, `[>…]` or `[=…]`: the value chooses the section.
+    conditional: bool,
+    /// Any year, month, day, hour or second.
+    any_date: bool,
+    /// A year or a day.
+    day: bool,
+}
+
+impl Codes {
+    fn of(format: &str) -> Codes {
+        let mut codes = Codes::default();
+        let mut chars = format.chars().peekable();
+        while let Some(c) = chars.next() {
+            match c {
+                '"' => while chars.next().is_some_and(|c| c != '"') {},
+                '\\' | '_' | '*' => {
+                    chars.next();
+                }
+                '[' => {
+                    match chars.peek() {
+                        Some('<' | '>' | '=') => codes.conditional = true,
+                        // `[h]`, `[mm]`, `[s]` count hours, minutes or seconds.
+                        Some('h' | 'H' | 'm' | 's' | 'S') => codes.any_date = true,
+                        _ => {}
+                    }
+                    while chars.next().is_some_and(|c| c != ']') {}
+                }
+                'y' | 'Y' | 'd' | 'D' => {
+                    codes.day = true;
+                    codes.any_date = true;
+                }
+                'm' | 'M' | 'h' | 'H' | 's' | 'S' => codes.any_date = true,
+                _ => {}
+            }
+        }
+        codes
+    }
 }
 
 /// A number the way a person wrote it: 100, not 100.0.
@@ -57,14 +146,21 @@ fn number(v: f64) -> String {
     format!("{v}")
 }
 
-/// Serial numbers from here on lie after 31 December 9999.
+/// Serial numbers from here on lie after 31 December 9999 in the 1900 calendar. The 1904
+/// calendar starts 1462 days later.
 const END_OF_CALENDAR: f64 = 2_958_466.0;
 
-fn when(v: &ExcelDateTime) -> (Kind, String) {
+/// `shows_day`: whether the cell's format shows a year or a day, if it is known.
+fn when(v: &ExcelDateTime, shows_day: Option<bool>) -> Cell {
     let days = v.as_f64();
     // `[h]:mm` counts hours and is no point in time: Excel's own value, in days.
     if v.is_duration() {
-        return (Kind::Num, number(days));
+        return cell(Kind::Num, number(days));
+    }
+    let from_1904 = *v == ExcelDateTime::new(days, ExcelDateTimeType::DateTime, true);
+    let end = END_OF_CALENDAR - if from_1904 { 1462.0 } else { 0.0 };
+    if !(0.0..end).contains(&days) {
+        return no_date(number(days));
     }
     let (y, mo, d, h, mi, s, ms) = v.to_ymd_hms_milli();
     let clock = if ms == 0 {
@@ -73,22 +169,32 @@ fn when(v: &ExcelDateTime) -> (Kind, String) {
         format!("{h:02}:{mi:02}:{s:02}.{ms:03}")
     };
     let midnight = (h, mi, s, ms) == (0, 0, 0, 0);
-    if !(0.0..END_OF_CALENDAR).contains(&days) {
-        return (Kind::Text, number(days));
-    }
-    // Below one day there is no date, only a time of day. In the 1904 calendar day 0 is one.
-    if days < 1.0 && !(y == 1904 && midnight) {
-        return (Kind::Text, clock);
+    // Below one day there is only a time of day. In the 1904 calendar day 0 is a date too, and
+    // only the format tells the two apart.
+    if days < 1.0 && !(from_1904 && shows_day.unwrap_or(midnight)) {
+        return cell(Kind::Text, clock);
     }
     // Excel's calendar has a 29 February 1900; the real one does not.
     if (y, mo, d) == (1900, 2, 29) {
-        return (Kind::Text, number(days));
+        return no_date(number(days));
     }
     if midnight {
-        (Kind::Date, format!("{y:04}-{mo:02}-{d:02}"))
+        cell(Kind::Date, format!("{y:04}-{mo:02}-{d:02}"))
     } else {
-        (Kind::Stamp, format!("{y:04}-{mo:02}-{d:02} {clock}"))
+        cell(Kind::Stamp, format!("{y:04}-{mo:02}-{d:02} {clock}"))
     }
+}
+
+/// `A1` for row 0, column 0.
+pub(crate) fn address((row, col): (u32, u32)) -> String {
+    let mut n = col + 1;
+    let mut letters = vec![];
+    while n > 0 {
+        n -= 1;
+        letters.push(char::from(b'A' + (n % 26) as u8));
+        n /= 26;
+    }
+    letters.iter().rev().collect::<String>() + &(row + 1).to_string()
 }
 
 /// `yyyy-mm-dd`, alone or followed by `T` or a space and `hh:mm[:ss[.fff]]`.
@@ -149,8 +255,8 @@ pub(crate) fn headings(row: &[Data]) -> (Vec<String>, Vec<(String, String)>) {
         .iter()
         .enumerate()
         .map(|(i, c)| {
-            let old = match read(c) {
-                Some((_, s)) if !s.is_empty() => s,
+            let old = match read(c, None) {
+                Some(c) if !c.text.is_empty() => c.text,
                 _ => format!("column{i}"),
             };
             let mut new = old.clone();
@@ -173,8 +279,16 @@ mod tests {
     use super::*;
     use calamine::ExcelDateTimeType::{DateTime, TimeDelta};
 
+    fn pair(c: Option<Cell>) -> (Kind, String) {
+        let c = c.unwrap();
+        (c.kind, c.text)
+    }
+
     fn at(v: f64, is_1904: bool) -> (Kind, String) {
-        read(&Data::DateTime(ExcelDateTime::new(v, DateTime, is_1904))).unwrap()
+        pair(read(
+            &Data::DateTime(ExcelDateTime::new(v, DateTime, is_1904)),
+            None,
+        ))
     }
 
     #[test]
@@ -193,6 +307,8 @@ mod tests {
             (0.0, true, Kind::Date, "1904-01-01"),
             (1462.0, true, Kind::Date, "1908-01-02"),
             (24107.0, true, Kind::Date, "1970-01-01"),
+            (2957003.0, true, Kind::Date, "9999-12-31"),
+            (2957004.0, true, Kind::Text, "2957004"),
             (44742.0, true, Kind::Date, "2026-07-01"),
             (
                 46204.354166666664,
@@ -216,14 +332,69 @@ mod tests {
     }
 
     #[test]
+    fn the_format_decides_where_the_value_cannot() {
+        let date = |v, is_1904| Data::DateTime(ExcelDateTime::new(v, DateTime, is_1904));
+        let r = |c: &Data, f: &str| {
+            let c = read(c, Some(f)).unwrap();
+            (c.kind, c.text, c.note)
+        };
+        let number = |s: &str| (Kind::Num, s.to_string(), Some(Note::Conditional));
+        assert_eq!(
+            r(&date(42.0, false), "[>=45000]yyyy-mm-dd;0.00"),
+            number("42")
+        );
+        assert_eq!(
+            r(&Data::Float(46204.0), "[<100]0.00;yyyy-mm-dd"),
+            number("46204")
+        );
+        let plain = |k, s: &str| (k, s.to_string(), None);
+        assert_eq!(
+            r(&Data::Float(1500.0), "[>=1000]0.0,\"mm\";[Red]0"),
+            plain(Kind::Num, "1500")
+        );
+        assert_eq!(
+            r(&date(46204.0, false), "[$-F800]dddd\\,\\ mmmm\\ dd;@"),
+            plain(Kind::Date, "2026-07-01")
+        );
+        assert_eq!(
+            r(&date(0.5, true), "yyyy-mm-dd hh:mm"),
+            plain(Kind::Stamp, "1904-01-01 12:00:00")
+        );
+        assert_eq!(
+            r(&date(0.0, true), "hh:mm \"day\""),
+            plain(Kind::Text, "00:00:00")
+        );
+        assert_eq!(
+            r(&date(60.0, false), "yyyy-mm-dd"),
+            (Kind::Text, "60".into(), Some(Note::NoDate))
+        );
+        assert_eq!(
+            r(&Data::String(String::new()), "0.00"),
+            plain(Kind::Unknown, "")
+        );
+    }
+
+    #[test]
+    fn cell_addresses() {
+        for (at, want) in [
+            ((0, 0), "A1"),
+            ((9, 25), "Z10"),
+            ((0, 26), "AA1"),
+            ((1, 16383), "XFD2"),
+        ] {
+            assert_eq!(address(at), want);
+        }
+    }
+
+    #[test]
     fn hours_beyond_a_day_stay_numbers() {
         let c = Data::DateTime(ExcelDateTime::new(1.0625, TimeDelta, false));
-        assert_eq!(read(&c), Some((Kind::Num, "1.0625".into())));
+        assert_eq!(pair(read(&c, None)), (Kind::Num, "1.0625".into()));
     }
 
     #[test]
     fn iso_dates_are_checked() {
-        let r = |s: &str| read(&Data::DateTimeIso(s.into())).unwrap();
+        let r = |s: &str| pair(read(&Data::DateTimeIso(s.into()), None));
         assert_eq!(r("2024-02-29"), (Kind::Date, "2024-02-29".into()));
         assert_eq!(r("2026-07-01T00:00:00"), (Kind::Date, "2026-07-01".into()));
         assert_eq!(
@@ -247,9 +418,9 @@ mod tests {
 
     #[test]
     fn whole_numbers_among_text_keep_their_form() {
-        assert_eq!(read(&Data::Float(100.0)).unwrap().1, "100");
-        assert_eq!(read(&Data::Float(0.1)).unwrap().1, "0.1");
-        assert_eq!(read(&Data::Empty), None);
+        assert_eq!(pair(read(&Data::Float(100.0), None)).1, "100");
+        assert_eq!(pair(read(&Data::Float(0.1), None)).1, "0.1");
+        assert_eq!(read(&Data::Empty, None), None);
     }
 
     #[test]

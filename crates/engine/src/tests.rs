@@ -240,9 +240,11 @@ fn xlsx_fallback_reads_dates_and_messy_headings() {
     let d = tempfile::tempdir().unwrap();
     let mut wb = Workbook::new();
     let ws = wb.add_worksheet();
-    for (i, h) in ["day", "Amount", "Amount", "", "at", "mixed", "code"]
-        .iter()
-        .enumerate()
+    for (i, h) in [
+        "day", "Amount", "Amount", "", "at", "mixed", "code", "maybe",
+    ]
+    .iter()
+    .enumerate()
     {
         ws.write_string(0, i as u16, *h).unwrap();
     }
@@ -262,6 +264,10 @@ fn xlsx_fallback_reads_dates_and_messy_headings() {
     ws.write_string(2, 5, "later").unwrap();
     ws.write_number(1, 6, 100.0).unwrap();
     ws.write_string(2, 6, "A12").unwrap();
+    // `=IF(…,"",…)` leaves empty text beside a number.
+    let f = |r: &str| rust_xlsxwriter::Formula::new("=IF(A2>0,\"\",5)").set_result(r);
+    ws.write_formula(1, 7, f("")).unwrap();
+    ws.write_formula(2, 7, f("5")).unwrap();
     wb.add_worksheet().set_name("More").unwrap();
     let path = d.path().join("m.xlsx");
     wb.save(&path).unwrap();
@@ -283,6 +289,7 @@ fn xlsx_fallback_reads_dates_and_messy_headings() {
         ("at", "TIMESTAMP"),
         ("mixed", "VARCHAR"),
         ("code", "VARCHAR"),
+        ("maybe", "DOUBLE"),
     ];
     assert_eq!(cols, want.map(|(n, t)| (n.to_string(), t.to_string())));
     assert_eq!(
@@ -292,14 +299,14 @@ fn xlsx_fallback_reads_dates_and_messy_headings() {
     assert_eq!(
         text(
             &e,
-            "SELECT concat_ws('|', CAST(max(day) AS VARCHAR), CAST(min(at) AS VARCHAR), min(mixed), min(code)) FROM X"
+            "SELECT concat_ws('|', CAST(max(day) AS VARCHAR), CAST(min(\"at\") AS VARCHAR), min(mixed), min(code)) FROM X"
         ),
         "2026-12-25|2026-07-01 08:30:00|2026-07-01|100"
     );
     let notes = e.take_warnings().join("\n");
     for part in [
         "has 2 sheets",
-        "1 of its 7 cells are empty",
+        "1 of its 8 cells are empty",
         "'Amount' appears more than once",
         "'mixed' mixes dates",
     ] {

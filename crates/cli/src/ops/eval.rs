@@ -335,7 +335,6 @@ fn skipped_text(ir: &Expr) -> Vec<String> {
                 | AggFunc::CountBlank
                 | AggFunc::CountRows
                 | AggFunc::CountUnique
-                | AggFunc::Mode
                 | AggFunc::And
                 | AggFunc::Or
                 | AggFunc::StringAgg
@@ -343,18 +342,24 @@ fn skipped_text(ir: &Expr) -> Vec<String> {
             return;
         }
         for arg in [&a.arg, &a.arg2].into_iter().flatten() {
-            if let ExprKind::Col { column, .. } = &arg.kind {
-                if arg.ty.scalar == ScalarType::Text && !columns.contains(&column.as_str()) {
-                    columns.push(column);
-                }
+            // Also text made from a column: SUM(TRIM(T[amount])).
+            if arg.ty.scalar != ScalarType::Text {
+                continue;
             }
+            arg.walk(&mut |x| {
+                if let ExprKind::Col { column, .. } = &x.kind {
+                    if x.ty.scalar == ScalarType::Text && !columns.contains(&column.as_str()) {
+                        columns.push(column);
+                    }
+                }
+            });
         }
     });
     columns
         .into_iter()
         .map(|c| {
             format!(
-                "column '{c}' holds text, and number functions such as SUM skip text. Amounts with a currency sign, a thousands separator or a decimal comma come in as text"
+                "column '{c}' holds text, and number functions such as SUM skip text. A column is text when some of its cells are, such as an amount typed with its currency sign or \"N/A\""
             )
         })
         .collect()

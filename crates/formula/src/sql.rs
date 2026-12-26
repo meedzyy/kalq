@@ -1772,7 +1772,7 @@ impl Gen {
                 _ => raw.v,
             });
         }
-        if keep_date && t == ScalarType::Date {
+        if keep_date && matches!(t, ScalarType::Date | ScalarType::DateTime) {
             return Ok(raw.v);
         }
         Ok(self.to_num(raw, t, arg.ty.nullable).v)
@@ -1833,10 +1833,10 @@ impl Gen {
                 let arg = need_arg(a)?;
                 let x = self.range_value(arg, alias, true)?;
                 let f = if a.func == AggFunc::Min { "min" } else { "max" };
-                let zero = if arg.ty.scalar == ScalarType::Date {
-                    EPOCH
-                } else {
-                    "0"
+                let zero = match arg.ty.scalar {
+                    ScalarType::Date => EPOCH,
+                    ScalarType::DateTime => "TIMESTAMP '1899-12-30 00:00:00'",
+                    _ => "0",
                 };
                 Ok(Sql::new(format!(
                     "COALESCE({f}({x}){}{over_s}, {zero})",

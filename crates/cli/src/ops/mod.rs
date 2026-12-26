@@ -309,7 +309,16 @@ fn check_tabular(path: &Path, format: Option<Format>) -> Result<()> {
             path.display()
         )));
     }
-    if !is_utf8(path)? {
+    Ok(())
+}
+
+/// Refuse a CSV or TSV file in another encoding before it is copied, whatever its name ends in.
+fn check_utf8(path: &Path, format: Option<Format>) -> Result<()> {
+    if !path.is_file() {
+        return Ok(()); // the import itself says so
+    }
+    let format = format.or_else(|| kalq_io::sniff_format(path).ok());
+    if matches!(format, Some(Format::Csv | Format::Tsv)) && !is_utf8(path)? {
         return Err(OpError::invalid(format!(
             "{} is not saved as UTF-8, so its accents and signs such as \u{20ac} or \u{a3} would be lost. \
              Open it in your spreadsheet program, save it as \"CSV UTF-8\" and import that file.",
@@ -404,10 +413,9 @@ pub fn import_with_table(ctx: &mut Ctx, a: &ImportArgs, table: Option<&str>) -> 
         ));
     }
     if !is_url(&a.path) {
-        check_tabular(
-            Path::new(&a.path),
-            a.format.as_deref().map(parse_format).transpose()?,
-        )?;
+        let format = a.format.as_deref().map(parse_format).transpose()?;
+        check_tabular(Path::new(&a.path), format)?;
+        check_utf8(Path::new(&a.path), format)?;
     }
     let name = a
         .name

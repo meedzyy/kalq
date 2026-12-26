@@ -1154,7 +1154,7 @@ fn refuse_local_reader(e: &Engine, path: &str, what: &str) -> Result<()> {
 }
 
 pub(crate) fn load_xlsx_fallback(e: &Engine, target: &str, path: &str, t: &TableDef) -> Result<()> {
-    use crate::excel_cells::{self, Kind};
+    use crate::excel_cells::{self, Cell, Kind, Note};
     use calamine::{open_workbook_auto, Reader};
     refuse_local_reader(e, path, "xlsx")?;
     let mut wb = open_workbook_auto(path)
@@ -1175,17 +1175,39 @@ pub(crate) fn load_xlsx_fallback(e: &Engine, target: &str, path: &str, t: &Table
         return Err(Error::Engine("xlsx sheet is empty".into()));
     };
     let (header, renamed) = excel_cells::headings(first);
-    let data: Vec<Vec<Option<(Kind, String)>>> = rows
-        .map(|r| r.iter().map(excel_cells::read).collect())
+    // The formats and formulas only make the reading better: a file without them still loads.
+    let styles = wb.worksheet_style(&sheet).ok();
+    let formulas = wb.worksheet_formula(&sheet).ok();
+    let (top, left) = range.start().unwrap_or((0, 0));
+    let data: Vec<Vec<Option<Cell>>> = rows
+        .enumerate()
+        .map(|(y, r)| {
+            r.iter()
+                .enumerate()
+                .map(|(x, c)| {
+                    let style = styles
+                        .as_ref()
+                        .and_then(|s| s.get((top + 1 + y as u32, left + x as u32)));
+                    let format = style
+                        .and_then(|s| s.number_format.as_ref())
+                        .map(|f| f.format_code.as_str());
+                    excel_cells::read(c, format)
+                })
+                .collect()
+        })
         .collect();
     // One type per column: the one all its cells share, else text.
     let mut kinds = vec![Kind::Unknown; header.len()];
     let mut has_date = vec![false; header.len()];
+    let mut conditional = vec![false; header.len()];
+    let mut no_date = vec![false; header.len()];
     for r in &data {
         for (i, c) in r.iter().enumerate().take(header.len()) {
-            if let Some((k, _)) = c {
-                kinds[i] = kinds[i].merge(*k);
-                has_date[i] |= matches!(k, Kind::Date | Kind::Stamp);
+            if let Some(c) = c {
+                kinds[i] = kinds[i].merge(c.kind);
+                has_date[i] |= matches!(c.kind, Kind::Date | Kind::Stamp);
+                conditional[i] |= c.note == Some(Note::Conditional);
+                no_date[i] |= c.note == Some(Note::NoDate);
             }
         }
     }
@@ -1202,7 +1224,7 @@ pub(crate) fn load_xlsx_fallback(e: &Engine, target: &str, path: &str, t: &Table
     }
     let blank = first
         .iter()
-        .filter(|c| excel_cells::read(c).is_none_or(|(_, s)| s.is_empty()))
+        .filter(|c| excel_cells::read(c, None).is_none_or(|c| c.text.is_empty()))
         .count();
     if blank > 0 {
         notes.push(format!(
@@ -1222,6 +1244,34 @@ pub(crate) fn load_xlsx_fallback(e: &Engine, target: &str, path: &str, t: &Table
             notes.push(format!(
                 "table '{}': column '{h}' mixes dates with other values, so it stays text",
                 t.name
+            ));
+        }
+        if conditional[i] {
+            notes.push(format!(
+                "table '{}': some cells of column '{h}' show a date or a number depending on their value; Kalq keeps the number Excel stores",
+                t.name
+            ));
+        }
+        if no_date[i] {
+            notes.push(format!(
+                "table '{}': column '{h}' has a date that Kalq cannot read; it stays as Excel stores it",
+                t.name
+            ));
+        }
+    }
+    // A program other than Excel may write a formula without its result.
+    if let Some(f) = &formulas {
+        let (top, left) = f.start().unwrap_or((0, 0));
+        let mut missing = f
+            .used_cells()
+            .map(|(y, x, _)| (top + y as u32, left + x as u32))
+            .filter(|at| matches!(range.get_value(*at), None | Some(calamine::Data::Empty)));
+        if let Some(at) = missing.next() {
+            notes.push(format!(
+                "table '{}': {} formulas have no saved result and come in empty, the first in cell {}. Open the file in your spreadsheet program, save it and import it again",
+                t.name,
+                1 + missing.count(),
+                excel_cells::address(at)
             ));
         }
     }
@@ -1250,10 +1300,14 @@ pub(crate) fn load_xlsx_fallback(e: &Engine, target: &str, path: &str, t: &Table
             .map(|(i, k)| -> Box<dyn duckdb::ToSql> {
                 match (r.get(i).and_then(Option::as_ref), k) {
                     (None, _) => Box::new(Option::<String>::None),
-                    (Some((_, s)), Kind::Num) => Box::new(s.parse::<f64>().ok()),
-                    (Some((_, s)), Kind::Bool) => Box::new(s == "true"),
+                    // Empty text (a formula's "") is a value only in a text column.
+                    (Some(c), k) if c.text.is_empty() && k.sql() != "VARCHAR" => {
+                        Box::new(Option::<String>::None)
+                    }
+                    (Some(c), Kind::Num) => Box::new(c.text.parse::<f64>().ok()),
+                    (Some(c), Kind::Bool) => Box::new(c.text == "true"),
                     // DuckDB reads the ISO text of a DATE or TIMESTAMP column itself.
-                    (Some((_, s)), _) => Box::new(s.clone()),
+                    (Some(c), _) => Box::new(c.text.clone()),
                 }
             })
             .collect();

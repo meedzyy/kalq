@@ -1231,7 +1231,7 @@ impl<'a> Binder<'a> {
         }
         let scalar = match func {
             AggFunc::Min | AggFunc::Max => match arg.as_ref().map(|a| a.ty.scalar) {
-                Some(ScalarType::Date) => ScalarType::Date,
+                Some(t @ (ScalarType::Date | ScalarType::DateTime)) => t,
                 _ => ScalarType::Number,
             },
             AggFunc::And | AggFunc::Or => ScalarType::Bool,

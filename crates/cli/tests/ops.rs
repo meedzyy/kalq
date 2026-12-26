@@ -387,6 +387,8 @@ fn import_says_when_a_csv_is_not_utf8() {
     let e = imp("old.csv", b"shop,price\nCaf\xe9,\xa33.50\n").unwrap_err();
     assert!(e.message.contains("CSV UTF-8"), "{}", e.message);
     assert!(!d.path().join("data/old.csv").exists());
+    let e = imp("old.psv", b"id,amount\n1,\xa312\n").unwrap_err();
+    assert!(e.message.contains("CSV UTF-8"), "{}", e.message);
     assert!(imp("cut.csv", b"shop\nCaf\xc3").is_err());
     let mut long = b"shop,n\n".to_vec();
     while long.len() < (1 << 20) - 1 {
@@ -434,6 +436,7 @@ fn number_functions_name_the_text_columns_they_skip() {
         "=1+MAX(Bank[amount])",
         "=SUM(Bank[amount])+COUNT(Bank[amount])",
         "=SUMIFS(Bank[amount],Bank[who],\"Ada\")",
+        "=SUM(TRIM(Bank[amount]))",
     ] {
         let w = warnings(f);
         assert!(w.len() == 1 && w[0].contains("'amount'"), "{f}: {w:?}");
@@ -1090,4 +1093,45 @@ fn exports_report_failed_rows() {
         r.exported.unwrap().warnings,
         vec!["A.Price: 1 row has an error and is left out of totals"]
     );
+}
+
+/// The latest and earliest point in time, over a column with times.
+#[test]
+fn max_and_min_of_a_column_with_times() {
+    let (d, mut ctx) = sales_project();
+    std::fs::write(
+        d.path().join("log.csv"),
+        "at\n2026-07-01 08:30:00\n2026-12-25 14:00:00\n",
+    )
+    .unwrap();
+    ops::import(
+        &mut ctx,
+        &ImportArgs {
+            path: d.path().join("log.csv").display().to_string(),
+            name: Some("Log".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let mut value = |formula: &str| {
+        ops::eval(
+            &mut ctx,
+            &EvalArgs {
+                formula: formula.into(),
+                table: None,
+                syntax: None,
+                show_sql: false,
+                save: None,
+                limit: None,
+            },
+        )
+        .unwrap()
+        .value
+        .unwrap()
+        .to_string()
+    };
+    assert!(value("=MAX(Log[at])").contains("2026-12-25"));
+    assert!(value("=MIN(Log[at])").contains("08:30"));
+    assert_eq!(value("=COUNT(Log[at])").trim_end_matches(".0"), "2");
+    assert!(value("=MAX(Log[at])-MIN(Log[at])").starts_with("177.229"));
 }
