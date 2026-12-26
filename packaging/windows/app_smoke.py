@@ -163,9 +163,19 @@ def main():
         assert r.returncode == 0, "the firewall could not be switched on: " + r.stderr
         block(found[0])
         assert not uninstall_entries(), "Kalq is already installed"
+        # An earlier Kalq that opens in the browser: the installer must stop and change nothing.
+        browser = local / "Programs" / "Kalq" / "Start Kalq.bat"
+        browser.parent.mkdir(parents=True)
+        browser.write_bytes(b"trap")
+        r = smoke.sh([str(found[0]), "/S"], timeout=300)
+        assert r.returncode == 3, f"beside the browser version: code {r.returncode}, not 3"
+        assert not uninstall_entries() and not list((local / "Kalq").glob("*.exe")), "installed beside the browser version"
+        assert browser.read_bytes() == b"trap"
+        browser.unlink()
+        browser.parent.rmdir()
         r = smoke.sh([str(found[0]), "/S"], timeout=300)
         assert r.returncode == 0, f"code {r.returncode}"
-        return f"{found[0].name}, {found[0].stat().st_size} bytes, silent; a firewall rule stops this one program from going out"
+        return f"{found[0].name}, {found[0].stat().st_size} bytes, silent; stops beside the browser version; a firewall rule stops this one program from going out"
 
     run.step("install", install)
 

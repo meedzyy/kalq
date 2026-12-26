@@ -2638,21 +2638,6 @@ pub(super) fn migrate(ctx: &mut Ctx) -> Result<()> {
             return Ok(());
         }
     };
-    // Put the old file aside first: if it stayed, a query deleted later would come back.
-    let aside = (1..1000)
-        .map(|n| match n {
-            1 => format!("{LEGACY_SIDECAR}.old"),
-            n => format!("{LEGACY_SIDECAR}.old{n}"),
-        })
-        .map(|name| ctx.project.dir.join(name))
-        .find(|p| !p.exists())
-        .unwrap_or_else(|| ctx.project.dir.join(format!("{LEGACY_SIDECAR}.old")));
-    if let Err(e) = std::fs::rename(&side, &aside) {
-        ctx.warnings.push(format!(
-            "the old saved queries in {LEGACY_SIDECAR} were not taken over, because the file could not be renamed ({e})"
-        ));
-        return Ok(());
-    }
     let mut changed = false;
     for q in old {
         if !ctx
@@ -2666,10 +2651,24 @@ pub(super) fn migrate(ctx: &mut Ctx) -> Result<()> {
         }
     }
     if changed {
-        if let Err(e) = ctx.project.save() {
-            let _ = std::fs::rename(&aside, &side);
-            return Err(e.into());
-        }
+        ctx.project.save()?;
+    }
+    // Only now, with the queries saved, is the old file set aside, under a name that is free.
+    let aside = (1..1000)
+        .map(|n| match n {
+            1 => format!("{LEGACY_SIDECAR}.old"),
+            n => format!("{LEGACY_SIDECAR}.old{n}"),
+        })
+        .map(|name| ctx.project.dir.join(name))
+        .find(|p| !p.exists());
+    let failed = match aside {
+        Some(aside) => std::fs::rename(&side, aside).err().map(|e| e.to_string()),
+        None => Some("no name is free for it".to_string()),
+    };
+    if let Some(e) = failed {
+        ctx.warnings.push(format!(
+            "the old saved queries were taken over, but {LEGACY_SIDECAR} could not be renamed ({e}); as long as it is there, a query you delete comes back"
+        ));
     }
     Ok(())
 }
