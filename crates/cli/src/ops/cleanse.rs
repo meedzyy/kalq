@@ -264,13 +264,60 @@ fn num_clean(q: &str, decimal: char) -> String {
     )
 }
 
-/// The decimal sign a `change_type` step names; a point when it names none.
-fn decimal_arg(step: &Value) -> Result<char> {
+/// The decimal sign a `change_type` step names, if it names one.
+fn decimal_arg(step: &Value) -> Result<Option<char>> {
     match str_arg(step, "decimal").as_deref() {
-        None | Some("." | "point") => Ok('.'),
-        Some("," | "comma") => Ok(','),
+        None | Some("" | "auto") => Ok(None),
+        Some("." | "point") => Ok(Some('.')),
+        Some("," | "comma") => Ok(Some(',')),
         Some(other) => inv(format!("'decimal' must be \".\" or \",\", not '{other}'")),
     }
+}
+
+/// What the values of a text column say about the decimal sign: how many can only be read with a
+/// point, how many only with a comma, and how many either way with different results.
+fn decimal_proof(ctx: &Ctx, with_prefix: &str, from: &str, q: &str) -> Result<(i64, i64, i64)> {
+    let r = ctx.engine.query(&format!(
+        "{with_prefix} SELECT count(*) FILTER (WHERE p IS NOT NULL AND c IS NULL), \
+         count(*) FILTER (WHERE c IS NOT NULL AND p IS NULL), \
+         count(*) FILTER (WHERE p <> c) \
+         FROM (SELECT {} AS p, {} AS c FROM {from}) AS u",
+        num_clean(q, '.'),
+        num_clean(q, ',')
+    ))?;
+    let row = r.rows.first().cloned().unwrap_or_default();
+    let g = |i: usize| row.get(i).map(as_i64).unwrap_or(0);
+    Ok((g(0), g(1), g(2)))
+}
+
+/// A type that holds whole numbers only, long ones as DECIMAL(38,0).
+fn is_whole(ty: &str) -> bool {
+    let t = ty.to_ascii_uppercase().replace(' ', "");
+    is_num(&t) && (t.ends_with("INT") || t == "INTEGER" || t.ends_with(",0)"))
+}
+
+/// Refuse to turn long numbers into DOUBLE when that would change their last digits.
+fn keeps_digits(ctx: &Ctx, with_prefix: &str, from: &str, c: &Col) -> Result<()> {
+    let up = c.ty.to_uppercase();
+    if matches!(up.as_str(), "DOUBLE" | "FLOAT" | "REAL") {
+        return Ok(());
+    }
+    let q = qi(&c.name);
+    let r = ctx.engine.query(&format!(
+        "{with_prefix} SELECT count(*), min(CAST({q} AS VARCHAR)) FROM {from} \
+         WHERE {q} IS NOT NULL AND TRY_CAST(CAST({q} AS DOUBLE) AS {}) IS DISTINCT FROM {q}",
+        c.ty
+    ))?;
+    let row = r.rows.first().cloned().unwrap_or_default();
+    let lost = row.first().map(as_i64).unwrap_or(0);
+    if lost > 0 {
+        let one = row.get(1).and_then(as_s).unwrap_or_default();
+        return inv(format!(
+            "{}: {lost} numbers have more digits than this type can keep, for example {one}; the column already holds numbers, so leave it as it is",
+            c.name
+        ));
+    }
+    Ok(())
 }
 
 const BOOL_TRUE: &str = "'true','yes','y','t','1'";
@@ -757,7 +804,30 @@ fn compile_step(
             let on_error = str_arg(step, "on_error").unwrap_or_else(|| "null".into());
             let q = qi(&c.name);
             let fmt = str_arg(step, "format");
-            let decimal = decimal_arg(step)?;
+            let decimal = match decimal_arg(step)? {
+                Some(d) => d,
+                None if is_text(&c.ty)
+                    && matches!(
+                        to.as_str(),
+                        "number" | "decimal" | "double" | "float" | "integer" | "int" | "bigint"
+                    ) =>
+                {
+                    // Not named: the whole column decides, never the single value.
+                    let (point, comma, _) = decimal_proof(ctx, with_prefix, prev, &q)?;
+                    if point > 0 && comma > 0 {
+                        return inv(format!(
+                            "in {} some numbers use a comma as the decimal sign and others a point; choose the decimal sign",
+                            c.name
+                        ));
+                    }
+                    if comma > 0 {
+                        ','
+                    } else {
+                        '.'
+                    }
+                }
+                None => '.',
+            };
             let new = match to.as_str() {
                 "text" | "string" | "varchar" => format!("CAST({q} AS VARCHAR)"),
                 "date" | "datetime" | "timestamp" => {
@@ -772,13 +842,17 @@ fn compile_step(
                 }
                 "number" | "decimal" | "double" | "float" => {
                     if is_num(&c.ty) {
+                        keeps_digits(ctx, with_prefix, prev, &c)?;
                         format!("CAST({q} AS DOUBLE)")
                     } else {
                         num_clean(&q, decimal)
                     }
                 }
+                // Whole numbers already: a detour through DOUBLE would change long ones.
+                "integer" | "int" | "bigint" if is_whole(&c.ty) => q.clone(),
                 "integer" | "int" | "bigint" => {
                     let x = if is_num(&c.ty) {
+                        keeps_digits(ctx, with_prefix, prev, &c)?;
                         format!("CAST({q} AS DOUBLE)")
                     } else {
                         num_clean(&q, decimal)
@@ -2279,18 +2353,8 @@ fn column_json(s: &Stat, n: i64) -> Value {
 /// "12,75" or "1,234.50" proves it, "1,234" does not. Where some values prove a comma and others
 /// a point, the column stays text: either reading would turn "1,234" into a wrong number.
 fn decimal_sign(ctx: &Ctx, src: &str, s: &mut Stat) -> Result<()> {
-    let q = qi(&s.name);
-    let r = ctx.engine.query(&format!(
-        "SELECT count(*) FILTER (WHERE p IS NOT NULL AND c IS NULL), \
-         count(*) FILTER (WHERE c IS NOT NULL AND p IS NULL), \
-         count(*) FILTER (WHERE p <> c) \
-         FROM (SELECT {} AS p, {} AS c FROM ({src}) AS t) AS u",
-        num_clean(&q, '.'),
-        num_clean(&q, ',')
-    ))?;
-    let row = r.rows.first().cloned().unwrap_or_default();
-    let g = |i: usize| row.get(i).map(as_i64).unwrap_or(0);
-    let (point, comma, open) = (g(0), g(1), g(2));
+    let from = format!("({src}) AS t");
+    let (point, comma, open) = decimal_proof(ctx, "", &from, &qi(&s.name))?;
     if point > 0 && comma > 0 {
         s.inferred = "text".into();
     } else {

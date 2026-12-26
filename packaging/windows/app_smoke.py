@@ -163,6 +163,21 @@ def main():
         assert r.returncode == 0, "the firewall could not be switched on: " + r.stderr
         block(found[0])
         assert not uninstall_entries(), "Kalq is already installed"
+        # A copy damaged on its way (512 bytes in the middle) must stop before it installs anything.
+        # It may show its message and wait for a click: that counts as stopped, and it is ended here.
+        bad = out / "damaged-setup.exe"
+        data = bytearray(found[0].read_bytes())
+        middle = len(data) // 2
+        data[middle:middle + 512] = bytes(b ^ 0x5A for b in data[middle:middle + 512])
+        bad.write_bytes(data)
+        block(bad)
+        try:
+            code = smoke.sh([str(bad), "/S"], timeout=60).returncode
+        except subprocess.TimeoutExpired:
+            code = "waits with its message"
+        assert code != 0, "a damaged installer ran through"
+        assert not uninstall_entries() and not list((local / "Kalq").glob("*.exe")), "installed from a damaged copy"
+        bad.unlink()
         # An earlier Kalq that opens in the browser: the installer must stop and change nothing.
         browser = local / "Programs" / "Kalq" / "Start Kalq.bat"
         browser.parent.mkdir(parents=True)
@@ -175,7 +190,7 @@ def main():
         browser.parent.rmdir()
         r = smoke.sh([str(found[0]), "/S"], timeout=300)
         assert r.returncode == 0, f"code {r.returncode}"
-        return f"{found[0].name}, {found[0].stat().st_size} bytes, silent; stops beside the browser version; a firewall rule stops this one program from going out"
+        return f"{found[0].name}, {found[0].stat().st_size} bytes, silent; a damaged copy stops ({code}); stops beside the browser version; a firewall rule stops this one program from going out"
 
     run.step("install", install)
 

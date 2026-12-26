@@ -124,7 +124,7 @@ export const OPS = {
       { key: "column", type: "column", label: "Column", required: true },
       { key: "to", type: "select", label: "Change to", options: TYPES, default: "number" },
       { key: "format", type: "text", label: "Date format", placeholder: "%d/%m/%Y", show: (v) => v.to === "date" || v.to === "datetime", help: "strptime codes: %d day, %m month, %Y year, %H hour. Leave empty to auto-detect ISO dates." },
-      { key: "decimal", type: "select", label: "Decimal sign", options: [[".", "Point: 1,234.50"], [",", "Comma: 1.234,50"]], default: ".", show: (v) => v.to === "number" || v.to === "integer" },
+      { key: "decimal", type: "select", label: "Decimal sign", options: [["", "As the column shows"], [".", "Point: 1,234.50"], [",", "Comma: 1.234,50"]], default: "", show: (v) => v.to === "number" || v.to === "integer" },
       { key: "on_error", type: "select", label: "If a value does not convert", options: [["null", "Make it blank"], ["drop_row", "Remove the row"], ["keep_text", "Keep the text"]], default: "null" },
     ],
   },
