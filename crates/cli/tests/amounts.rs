@@ -336,3 +336,32 @@ fn long_whole_numbers_keep_every_digit() {
     assert!(p["error"].is_null(), "{}", p["error"]);
     assert!(p["rows"].to_string().contains(long[0]), "{}", p["rows"]);
 }
+
+#[test]
+fn zeros_and_swiss_amounts() {
+    let number = json!({"op": "change_type", "column": "Amount", "to": "number"});
+    let read = |cells: &[&str]| {
+        let (_dir, ctx) = open_with(&table(cells));
+        convert(&ctx, number.clone())
+    };
+    // Only zeros: every reading gives 0, nothing to refuse and nothing to say.
+    assert_eq!(
+        read(&["0,000", "0.000 ", "0"]),
+        ([0.0; 3].map(Some).to_vec(), vec![])
+    );
+    // A zero is a hint for the others when nothing stronger is there.
+    assert_eq!(
+        read(&["0,00", "1.250", "x"]).0,
+        [Some(0.0), Some(1250.0), None]
+    );
+    assert_eq!(
+        read(&["0.00", "1,250", "x"]).0,
+        [Some(0.0), Some(1250.0), None]
+    );
+    // Swiss apostrophes, straight and curly.
+    assert_eq!(
+        read(&["1'234.50", "12\u{2019}000.00", "3.10"]).0,
+        [1234.5, 12000.0, 3.1].map(Some)
+    );
+    assert_eq!(read(&["5'11", "0'125", "7"]).0, [None, None, Some(7.0)]);
+}

@@ -231,12 +231,13 @@ fn num_clean(q: &str, decimal: char) -> String {
     const W: &str = r"[\s\p{Z}]*";
     const C: &str = "[$€£]?";
     // A thousands group never starts with 0: "0,125" is an eighth, not 125.
-    let spaced = r"[1-9]\d{0,2}(?:[\s\p{Z}]\d{3})+";
+    // \x27 is the plain apostrophe of Swiss amounts, 1'234.50; it can't stand in the SQL text itself.
+    let spaced = r"[1-9]\d{0,2}(?:(?:[\s\p{Z}]\d{3})+|(?:[\x27’]\d{3})+)";
     // The number itself, without sign and currency.
     let (num, group) = if decimal == ',' {
         (
             format!(
-                r"(?:(?:[1-9]\d{{0,2}}(?:\.\d{{3}})+|{spaced}|\d+)(?:,\d+)?|,\d+)(?:[eE][+-]?\d+)?"
+                r"(?:(?:[1-9]\d{{0,2}}(?:\.\d{{3}})+|{spaced}|\d+)(?:,\d+)?|,\d+|0+\.0+)(?:[eE][+-]?\d+)?"
             ),
             r"\.",
         )
@@ -244,7 +245,7 @@ fn num_clean(q: &str, decimal: char) -> String {
         // Groups of two before the last three: 12,34,567 as written in India.
         (
             format!(
-                r"(?:(?:[1-9]\d{{0,2}}(?:,\d{{2,3}})*,\d{{3}}|{spaced}|\d+)(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
+                r"(?:(?:[1-9]\d{{0,2}}(?:,\d{{2,3}})*,\d{{3}}|{spaced}|\d+)(?:\.\d*)?|\.\d+|0+,0+)(?:[eE][+-]?\d+)?"
             ),
             ",",
         )
@@ -257,8 +258,9 @@ fn num_clean(q: &str, decimal: char) -> String {
         format!(r"{C}{W}\({W}{C}{W}{num}{W}{C}{W}\)"),
     ]
     .join("|");
-    let mut size =
-        format!(r"regexp_replace(regexp_extract({x}, '{num}'), '[{group}\s\p{{Z}}]', '', 'g')");
+    let mut size = format!(
+        r"regexp_replace(regexp_extract({x}, '{num}'), '[{group}\s\p{{Z}}\x27’]', '', 'g')"
+    );
     if decimal == ',' {
         size = format!("replace({size}, ',', '.')");
     }
@@ -279,18 +281,29 @@ fn decimal_arg(step: &Value) -> Result<Option<char>> {
 
 /// What the values of a text column say about the decimal sign: how many can only be read with a
 /// point, how many only with a comma, and how many either way with different results.
+/// "0,00" is 0 either way, but it hints at the comma: that counts when no other value decides.
 fn decimal_proof(ctx: &Ctx, with_prefix: &str, from: &str, q: &str) -> Result<(i64, i64, i64)> {
     let r = ctx.engine.query(&format!(
         "{with_prefix} SELECT count(*) FILTER (WHERE p IS NOT NULL AND c IS NULL), \
          count(*) FILTER (WHERE c IS NOT NULL AND p IS NULL), \
-         count(*) FILTER (WHERE p <> c) \
-         FROM (SELECT {} AS p, {} AS c FROM {from}) AS u",
+         count(*) FILTER (WHERE p <> c), \
+         count(*) FILTER (WHERE p = 0 AND c = 0 AND contains(v, '0.0')), \
+         count(*) FILTER (WHERE p = 0 AND c = 0 AND contains(v, '0,0')) \
+         FROM (SELECT CAST({q} AS VARCHAR) AS v, {} AS p, {} AS c FROM {from}) AS u",
         num_clean(q, '.'),
         num_clean(q, ',')
     ))?;
     let row = r.rows.first().cloned().unwrap_or_default();
     let g = |i: usize| row.get(i).map(as_i64).unwrap_or(0);
-    Ok((g(0), g(1), g(2)))
+    let (point, comma, open, zero_point, zero_comma) = (g(0), g(1), g(2), g(3), g(4));
+    if point > 0 || comma > 0 {
+        return Ok((point, comma, open));
+    }
+    if open == 0 && zero_point > 0 && zero_comma > 0 {
+        // Nothing but zeros and whole numbers: every reading gives the same.
+        return Ok((0, 0, 0));
+    }
+    Ok((zero_point, zero_comma, open))
 }
 
 /// A type that holds whole numbers only, long ones as DECIMAL(38,0).
