@@ -324,7 +324,8 @@ pub(super) fn render_errors(result: &mut kalq_engine::QueryResult) {
 /// As in Excel, functions over a range of numbers skip text. A whole column of amounts that came
 /// in as text ("$1,200", "1.234,56") then adds up to 0, so name every such column.
 fn skipped_text(ir: &Expr) -> Vec<String> {
-    let mut columns: Vec<&str> = vec![];
+    // Column name, and whether the column itself is text.
+    let mut columns: Vec<(&str, bool)> = vec![];
     ir.walk(&mut |e| {
         let ExprKind::Aggregate(a) = &e.kind else {
             return;
@@ -348,8 +349,9 @@ fn skipped_text(ir: &Expr) -> Vec<String> {
             }
             arg.walk(&mut |x| {
                 if let ExprKind::Col { column, .. } = &x.kind {
-                    if x.ty.scalar == ScalarType::Text && !columns.contains(&column.as_str()) {
-                        columns.push(column);
+                    let found = (column.as_str(), x.ty.scalar == ScalarType::Text);
+                    if !columns.contains(&found) {
+                        columns.push(found);
                     }
                 }
             });
@@ -357,7 +359,12 @@ fn skipped_text(ir: &Expr) -> Vec<String> {
     });
     columns
         .into_iter()
-        .map(|c| {
+        .map(|(c, text)| {
+            if !text {
+                return format!(
+                    "the formula makes text out of column '{c}', and number functions such as SUM skip text"
+                );
+            }
             format!(
                 "column '{c}' holds text, and number functions such as SUM skip text. A column is text when some of its cells are, such as an amount typed with its currency sign or \"N/A\""
             )

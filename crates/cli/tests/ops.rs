@@ -389,6 +389,9 @@ fn import_says_when_a_csv_is_not_utf8() {
     assert!(!d.path().join("data/old.csv").exists());
     let e = imp("old.psv", b"id,amount\n1,\xa312\n").unwrap_err();
     assert!(e.message.contains("CSV UTF-8"), "{}", e.message);
+    // printf 'id,amount\n1,10\n' | gzip -n
+    let packed = include_bytes!("fixtures/amount.csv.gz");
+    assert!(imp("amount.csv.gz", packed).is_ok());
     assert!(imp("cut.csv", b"shop\nCaf\xc3").is_err());
     let mut long = b"shop,n\n".to_vec();
     while long.len() < (1 << 20) - 1 {
@@ -437,9 +440,10 @@ fn number_functions_name_the_text_columns_they_skip() {
         "=SUM(Bank[amount])+COUNT(Bank[amount])",
         "=SUMIFS(Bank[amount],Bank[who],\"Ada\")",
         "=SUM(TRIM(Bank[amount]))",
+        "=SUM(TRIM(Bank[n]))",
     ] {
         let w = warnings(f);
-        assert!(w.len() == 1 && w[0].contains("'amount'"), "{f}: {w:?}");
+        assert!(w.len() == 1 && w[0].contains("column '"), "{f}: {w:?}");
     }
     for f in [
         "=SUM(Bank[n])",

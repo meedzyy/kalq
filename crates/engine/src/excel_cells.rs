@@ -73,9 +73,9 @@ pub(crate) fn read(c: &Data, format: Option<&str>) -> Option<Cell> {
     let codes = format.map(Codes::of).unwrap_or_default();
     Some(match c {
         Data::Empty => return None,
-        Data::Int(v) if codes.conditional && codes.any_date => conditional(*v as f64),
-        Data::Float(v) if codes.conditional && codes.any_date => conditional(*v),
-        Data::DateTime(v) if codes.conditional => conditional(v.as_f64()),
+        Data::Int(v) if codes.changes(*v as f64) => conditional(*v as f64),
+        Data::Float(v) if codes.changes(*v) => conditional(*v),
+        Data::DateTime(v) if codes.changes(v.as_f64()) => conditional(v.as_f64()),
         Data::Int(v) => cell(Kind::Num, v.to_string()),
         Data::Float(v) => cell(Kind::Num, number(*v)),
         Data::Bool(b) => cell(Kind::Bool, b.to_string()),
@@ -103,18 +103,21 @@ fn no_date(text: String) -> Cell {
 struct Codes {
     /// `[<…]`, `[>…]` or `[=…]`: the value chooses the section.
     conditional: bool,
-    /// Any year, month, day, hour or second.
+    /// Any section shows a year, month, day, hour or second.
     any_date: bool,
-    /// A year or a day.
+    /// The same for each section.
+    sections: Vec<bool>,
+    /// A year, month or day.
     day: bool,
 }
 
 impl Codes {
     fn of(format: &str) -> Codes {
         let mut codes = Codes::default();
+        let (mut date, mut month, mut clock) = (false, false, false);
         let mut chars = format.chars().peekable();
         while let Some(c) = chars.next() {
-            match c {
+            match c.to_ascii_lowercase() {
                 '"' => while chars.next().is_some_and(|c| c != '"') {},
                 '\\' | '_' | '*' => {
                     chars.next();
@@ -123,20 +126,52 @@ impl Codes {
                     match chars.peek() {
                         Some('<' | '>' | '=') => codes.conditional = true,
                         // `[h]`, `[mm]`, `[s]` count hours, minutes or seconds.
-                        Some('h' | 'H' | 'm' | 's' | 'S') => codes.any_date = true,
+                        Some('h' | 'H' | 'm' | 's' | 'S') => date = true,
                         _ => {}
                     }
                     while chars.next().is_some_and(|c| c != ']') {}
                 }
-                'y' | 'Y' | 'd' | 'D' => {
+                ';' => codes.sections.push(std::mem::take(&mut date)),
+                'y' | 'd' => {
                     codes.day = true;
-                    codes.any_date = true;
+                    date = true;
                 }
-                'm' | 'M' | 'h' | 'H' | 's' | 'S' => codes.any_date = true,
+                'm' => {
+                    let mut run = 1;
+                    while chars.next_if(|c| c.eq_ignore_ascii_case(&'m')).is_some() {
+                        run += 1;
+                    }
+                    // Three or more are always the month; one or two can be minutes.
+                    codes.day |= run > 2;
+                    month = true;
+                    date = true;
+                }
+                'h' | 's' => {
+                    clock = true;
+                    date = true;
+                }
                 _ => {}
             }
         }
+        codes.sections.push(date);
+        codes.any_date = codes.sections.contains(&true);
+        codes.day |= month && !clock;
         codes
+    }
+
+    /// Whether the cell shows something else than the format's first section promises, which
+    /// is all calamine looks at. Without conditions the sections are for positive numbers,
+    /// negative numbers and zero.
+    fn changes(&self, value: f64) -> bool {
+        if self.conditional {
+            return self.any_date;
+        }
+        let section = match self.sections.len() {
+            n if n >= 3 && value == 0.0 => 2,
+            n if n >= 2 && value < 0.0 => 1,
+            _ => 0,
+        };
+        self.sections.get(section) != self.sections.first()
     }
 }
 
@@ -248,15 +283,15 @@ fn iso(s: &str) -> Option<(Kind, String)> {
 /// Column names from the heading row: empty ones get `columnN`, and a name used before gets
 /// `_1`, `_2`, … (upper and lower case count as the same, as in DuckDB). The second list holds
 /// the renamed ones as (old, new).
-pub(crate) fn headings(row: &[Data]) -> (Vec<String>, Vec<(String, String)>) {
+pub(crate) fn headings(row: &[Option<Cell>]) -> (Vec<String>, Vec<(String, String)>) {
     let mut used = std::collections::HashSet::new();
     let mut renamed = vec![];
     let names = row
         .iter()
         .enumerate()
         .map(|(i, c)| {
-            let old = match read(c, None) {
-                Some(c) if !c.text.is_empty() => c.text,
+            let old = match c {
+                Some(c) if !c.text.is_empty() => c.text.clone(),
                 _ => format!("column{i}"),
             };
             let mut new = old.clone();
@@ -364,6 +399,27 @@ mod tests {
             r(&date(0.0, true), "hh:mm \"day\""),
             plain(Kind::Text, "00:00:00")
         );
+        for (f, want) in [
+            ("mmmm", (Kind::Date, "1904-01-01")),
+            ("m/yy", (Kind::Date, "1904-01-01")),
+            ("mm", (Kind::Date, "1904-01-01")),
+            ("mm:ss", (Kind::Text, "00:00:00")),
+            ("h:mm AM/PM", (Kind::Text, "00:00:00")),
+        ] {
+            assert_eq!(r(&date(0.0, true), f), plain(want.0, want.1), "{f}");
+        }
+        assert_eq!(
+            r(&date(0.0, false), "yyyy-mm-dd;[Red]yyyy-mm-dd;0.00"),
+            number("0")
+        );
+        assert_eq!(
+            r(&date(46204.0, false), "yyyy-mm-dd;[Red]yyyy-mm-dd;0.00"),
+            plain(Kind::Date, "2026-07-01")
+        );
+        assert_eq!(
+            r(&Data::Float(0.0), "#,##0.00;(#,##0.00);\"-\""),
+            plain(Kind::Num, "0")
+        );
         assert_eq!(
             r(&date(60.0, false), "yyyy-mm-dd"),
             (Kind::Text, "60".into(), Some(Note::NoDate))
@@ -425,9 +481,9 @@ mod tests {
 
     #[test]
     fn headings_are_unique() {
-        let row: Vec<Data> = ["Amount", "amount", "", "Amount", "Amount_1", "Total "]
+        let row: Vec<Option<Cell>> = ["Amount", "amount", "", "Amount", "Amount_1", "Total "]
             .iter()
-            .map(|s| Data::String(s.to_string()))
+            .map(|s| read(&Data::String(s.to_string()), None))
             .collect();
         let (names, renamed) = headings(&row);
         assert_eq!(

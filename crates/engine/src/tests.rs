@@ -309,6 +309,7 @@ fn xlsx_fallback_reads_dates_and_messy_headings() {
         "1 of its 8 cells are empty",
         "'Amount' appears more than once",
         "'mixed' mixes dates",
+        "column 'maybe' has empty texts",
     ] {
         assert!(notes.contains(part), "{part}: {notes}");
     }

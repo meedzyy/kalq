@@ -1174,33 +1174,33 @@ pub(crate) fn load_xlsx_fallback(e: &Engine, target: &str, path: &str, t: &Table
     let Some(first) = rows.next() else {
         return Err(Error::Engine("xlsx sheet is empty".into()));
     };
-    let (header, renamed) = excel_cells::headings(first);
     // The formats and formulas only make the reading better: a file without them still loads.
     let styles = wb.worksheet_style(&sheet).ok();
     let formulas = wb.worksheet_formula(&sheet).ok();
     let (top, left) = range.start().unwrap_or((0, 0));
-    let data: Vec<Vec<Option<Cell>>> = rows
-        .enumerate()
-        .map(|(y, r)| {
-            r.iter()
-                .enumerate()
-                .map(|(x, c)| {
-                    let style = styles
-                        .as_ref()
-                        .and_then(|s| s.get((top + 1 + y as u32, left + x as u32)));
-                    let format = style
-                        .and_then(|s| s.number_format.as_ref())
-                        .map(|f| f.format_code.as_str());
-                    excel_cells::read(c, format)
-                })
-                .collect()
-        })
-        .collect();
+    let read = |y: usize, r: &[calamine::Data]| -> Vec<Option<Cell>> {
+        r.iter()
+            .enumerate()
+            .map(|(x, c)| {
+                let style = styles
+                    .as_ref()
+                    .and_then(|s| s.get((top + y as u32, left + x as u32)));
+                let format = style
+                    .and_then(|s| s.number_format.as_ref())
+                    .map(|f| f.format_code.as_str());
+                excel_cells::read(c, format)
+            })
+            .collect()
+    };
+    let first = read(0, first);
+    let (header, renamed) = excel_cells::headings(&first);
+    let data: Vec<Vec<Option<Cell>>> = rows.enumerate().map(|(y, r)| read(y + 1, r)).collect();
     // One type per column: the one all its cells share, else text.
     let mut kinds = vec![Kind::Unknown; header.len()];
     let mut has_date = vec![false; header.len()];
     let mut conditional = vec![false; header.len()];
     let mut no_date = vec![false; header.len()];
+    let mut empty_text = vec![false; header.len()];
     for r in &data {
         for (i, c) in r.iter().enumerate().take(header.len()) {
             if let Some(c) = c {
@@ -1208,6 +1208,7 @@ pub(crate) fn load_xlsx_fallback(e: &Engine, target: &str, path: &str, t: &Table
                 has_date[i] |= matches!(c.kind, Kind::Date | Kind::Stamp);
                 conditional[i] |= c.note == Some(Note::Conditional);
                 no_date[i] |= c.note == Some(Note::NoDate);
+                empty_text[i] |= c.text.is_empty();
             }
         }
     }
@@ -1224,13 +1225,19 @@ pub(crate) fn load_xlsx_fallback(e: &Engine, target: &str, path: &str, t: &Table
     }
     let blank = first
         .iter()
-        .filter(|c| excel_cells::read(c, None).is_none_or(|c| c.text.is_empty()))
+        .filter(|c| c.as_ref().is_none_or(|c| c.text.is_empty()))
         .count();
     if blank > 0 {
         notes.push(format!(
             "table '{}': Kalq takes the first filled row as the headings, and {blank} of its {} cells are empty. If your headings are further down, remove the rows above them and import again",
             t.name,
             header.len()
+        ));
+    }
+    if first.iter().flatten().any(|c| c.note.is_some()) {
+        notes.push(format!(
+            "table '{}': a heading is a date that Kalq cannot read as Excel shows it; it stays as Excel stores it",
+            t.name
         ));
     }
     for (old, new) in renamed {
@@ -1249,6 +1256,12 @@ pub(crate) fn load_xlsx_fallback(e: &Engine, target: &str, path: &str, t: &Table
         if conditional[i] {
             notes.push(format!(
                 "table '{}': some cells of column '{h}' show a date or a number depending on their value; Kalq keeps the number Excel stores",
+                t.name
+            ));
+        }
+        if empty_text[i] && kinds[i].sql() != "VARCHAR" {
+            notes.push(format!(
+                "table '{}': column '{h}' has empty texts from formulas; they come in as empty cells, so COUNTA leaves them out",
                 t.name
             ));
         }

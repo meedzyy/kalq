@@ -334,12 +334,20 @@ fn is_utf8(path: &Path) -> std::io::Result<bool> {
     let mut file = std::fs::File::open(path)?;
     let mut buf = vec![0u8; 1 << 20];
     let mut kept = 0;
+    let mut first = true;
     loop {
         let n = file.read(&mut buf[kept..])?;
         if n == 0 {
             return Ok(kept == 0);
         }
         let end = kept + n;
+        // Compressed (gzip, zstd): the reader unpacks it and judges the text itself.
+        if std::mem::take(&mut first)
+            && (buf[..end].starts_with(&[0x1f, 0x8b])
+                || buf[..end].starts_with(&[0x28, 0xb5, 0x2f, 0xfd]))
+        {
+            return Ok(true);
+        }
         kept = match std::str::from_utf8(&buf[..end]) {
             Ok(_) => 0,
             Err(e) if e.error_len().is_some() => return Ok(false),

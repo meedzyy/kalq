@@ -35,5 +35,6 @@ Cargo.lock text eol=lf
 *.R text eol=lf
 
 # Invented spreadsheet files used by the damaged-file tests: keep the bytes exactly.
+crates/cli/tests/fixtures/* binary
 crates/engine/tests/fixtures/* binary
 crates/io/tests/fixtures/* binary
