@@ -51,6 +51,16 @@ Open an issue with your operating system, what you did, and what you saw. Please
 
 Build targets are Ubuntu 22.04 (glibc 2.35), macOS 12 or later and 64-bit Windows. **Windows is new.** GitHub builds all three Windows programs and runs the command line and Studio offline in the separate Windows kit, and that passes. Nobody has tried Kalq by hand on a Windows computer. We have not seen the Windows warnings and don't know the oldest Windows version that works. The Windows programs can't open SQLite files, and Windows keeps no extra protection for the project's cache folders that Mac and Linux have (details in the source, `crates/engine/src/snapshot.rs`).
 
+## Text into numbers
+
+- Clean reads `1,234.50`, `$450`, `(45.20)`, `45.20-` and, when the column proves it, a decimal
+  comma (`1.234,50`, `12,75`). What isn't clearly a number, such as `1,204.50 DR`, becomes empty,
+  and Clean says how many filled cells that were, with examples.
+- A column in which some values prove a decimal comma and others a decimal point is not offered
+  for conversion. Whole numbers of 16 or more digits stay text.
+- A cleaned table saved with an earlier version keeps its old conversion until you open it in
+  Clean and save it again.
+
 ## Formula errors
 
 - Saved formula exports retain numeric `$err` companion columns. Do not discard them.

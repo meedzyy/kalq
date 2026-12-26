@@ -3,6 +3,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  TAURI_CLI: "@tauri-apps/cli@2.13.1"
 jobs:
   desktop:
     strategy:
@@ -12,31 +19,86 @@ jobs:
           - os: macos-latest
             bundles: dmg,app
           - os: windows-latest
-            bundles: msi,nsis
+            bundles: nsis
           - os: ubuntu-22.04
             bundles: deb,appimage
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
-    env:
-      CARGO_BUILD_JOBS: 4
-      # No signing secrets: these bundles are unsigned. Add them here only when signing is set up.
+    timeout-minutes: 120
+    # No signing secrets: these bundles are unsigned.
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: app/desktop/src-tauri
+          key: desktop
       - name: Linux prerequisites
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev patchelf
-      - uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
-        with:
-          projectPath: app/desktop
-          tauriScript: npx --yes @tauri-apps/cli@2
-          args: --bundles ${{ matrix.bundles }}
+      # Static C runtime, as in the Windows kit: no Visual C++ runtime package needed.
+      - name: Static C runtime on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "RUSTFLAGS=-C target-feature=+crt-static" >> "$GITHUB_ENV"
+      - name: Build
+        shell: bash
+        working-directory: app/desktop
+        run: npx --yes "$TAURI_CLI" build --bundles ${{ matrix.bundles }} -- --locked
+      - name: The app's own tests (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        working-directory: app/desktop/src-tauri
+        run: cargo test --release --locked --features bundled
+      - name: Checksums
+        shell: bash
+        run: |
+          find app/desktop -path '*release/bundle*' -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.deb' -o -name '*.AppImage' \) -print0 > files.txt
+          test -s files.txt
+          mkdir -p app-out && xargs -0 -I{} cp {} app-out/ < files.txt
+          python -c "import hashlib,pathlib; d=pathlib.Path('app-out'); t=''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+chr(10) for p in sorted(d.iterdir())); (d/'SHA256SUMS').write_text(t,newline=chr(10)); print(t)"
+      # The seal has no name behind it ("-"): it shows that the app is complete, not who made it.
+      - name: Seal, start, example, answer (Mac)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p app-smoke mnt
+          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/mnt" app-out/*.dmg
+          ditto mnt/Kalq.app "$RUNNER_TEMP/Kalq.app" && hdiutil detach mnt
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/Kalq.app"
+          open --stdout "$PWD/app-smoke/mac.log" --stderr "$PWD/app-smoke/mac-errors.log" "$RUNNER_TEMP/Kalq.app"
+          for i in $(seq 60); do grep -q token= app-smoke/mac.log 2>/dev/null && break; sleep 1; done
+          python - <<'PY'
+          import json, re, urllib.request
+          port, token = re.search(r"http://127\.0\.0\.1:(\d+)/\?token=([0-9a-f]+)", open("app-smoke/mac.log").read()).groups()
+          ask = urllib.request.Request(f"http://127.0.0.1:{port}/api/query", data=b'{"sql": "SELECT count(*) FROM Sales"}',
+                                       headers={"x-kalq-token": token, "Content-Type": "application/json"})
+          answer = json.load(urllib.request.urlopen(ask, timeout=30))
+          print(answer)
+          assert int(answer["data"]["rows"][0][0]) == 5
+          PY
+          sleep 10; pgrep -x kalq-desktop
+          screencapture -x app-smoke/mac.png || true
+          rm -f app-smoke/mac.log
+      - name: Install, start, read tables, remove (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: python packaging/windows/app_smoke.py --installer-dir app-out --out app-smoke
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
         with:
-          name: desktop-${{ matrix.os }}
-          path: app/desktop/target/release/bundle/
+          name: kalq-app-${{ matrix.os }}
+          path: |
+            app-out/
+            app-smoke/
+            !app-smoke/*-start.log
+            !app-smoke/mac*.log
+          if-no-files-found: warn
+          retention-days: 14

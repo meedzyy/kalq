@@ -302,6 +302,7 @@ async function refreshAll(selectTableName = null) {
       else tables.push({ name: q.name, columns: q.columns, format: "view", source: q.source, cleaned: true });
     }
     state.project = proj;
+    showOpenWarnings(proj.warnings);
     state.tables = tables;
     state.charts = charts;
 
@@ -1299,6 +1300,42 @@ document.addEventListener("keydown", (ev) => {
 
 // Phone and tablet: the sidebar is a drawer behind the topbar's menu button.
 installDrawer(document, window);
+
+// The desktop app linked a file: offer its table, and leave the grid, a chart being drafted and
+// everything typed as they are.
+async function offerNewTables() {
+  try {
+    const known = new Set(state.tables.map((t) => t.name));
+    const fresh = (await apiFetch("/api/tables")).filter((t) => !known.has(t.name) && !/__calc$/i.test(t.name));
+    if (!fresh.length) return;
+    state.tables = [...state.tables, ...fresh];
+    renderTableList();
+    chartBuilder.tables = state.tables;
+    const drafting = chartBuilder.source.kind === "sql" || chartBuilder.source.name;
+    if (drafting) await chartBuilder.refreshViews();
+    else await chartBuilder.setTables(state.tables, fresh[0].name);
+    if (!state.activeTable) {
+      document.getElementById("panel-table").classList.remove("no-table");
+      await selectTable(fresh[0].name);
+    }
+    toast(`Added ${fresh.map((t) => t.name).join(", ")}`, "success");
+  } catch (err) {
+    toast(err.message, "error");
+  }
+}
+window.addEventListener("kalq-tables-changed", offerNewTables);
+
+/** What Kalq noticed while opening the project: stays until it is clicked away, shown once. */
+function showOpenWarnings(warnings) {
+  if (state.openWarningsShown || !warnings?.length) return;
+  state.openWarningsShown = true;
+  const el = document.createElement("div");
+  el.className = "toast error";
+  el.setAttribute("role", "alert");
+  el.textContent = `${warnings.join(" \u00b7 ")} (click to close)`;
+  el.addEventListener("click", () => el.remove());
+  document.getElementById("toast-container")?.appendChild(el);
+}
 
 // Boot
 refreshAll();

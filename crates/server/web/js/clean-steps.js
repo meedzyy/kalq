@@ -124,6 +124,7 @@ export const OPS = {
       { key: "column", type: "column", label: "Column", required: true },
       { key: "to", type: "select", label: "Change to", options: TYPES, default: "number" },
       { key: "format", type: "text", label: "Date format", placeholder: "%d/%m/%Y", show: (v) => v.to === "date" || v.to === "datetime", help: "strptime codes: %d day, %m month, %Y year, %H hour. Leave empty to auto-detect ISO dates." },
+      { key: "decimal", type: "select", label: "Decimal sign", options: [["", "As the column shows"], [".", "Point: 1,234.50"], [",", "Comma: 1.234,50"]], default: "", show: (v) => v.to === "number" || v.to === "integer" },
       { key: "on_error", type: "select", label: "If a value does not convert", options: [["null", "Make it blank"], ["drop_row", "Remove the row"], ["keep_text", "Keep the text"]], default: "null" },
     ],
   },
@@ -245,7 +246,7 @@ export function describeStep(s) {
     case "drop_nulls": return s.columns?.length ? `blank ${list(s.columns)}` : "completely empty rows";
     case "dedupe": return s.columns?.length ? `same ${list(s.columns)}, keep ${s.keep || "first"}` : `identical rows, keep ${s.keep || "first"}`;
     case "filter": return s.formula ? s.formula : `${col(s.column)} ${s.criteria ?? ""}`;
-    case "change_type": return `${col(s.column)} to ${s.to}${s.format ? ` (${s.format})` : ""}`;
+    case "change_type": return `${col(s.column)} to ${s.to}${s.format ? ` (${s.format})` : ""}${s.decimal === "," ? " (decimal comma)" : ""}`;
     case "extract": return `${col(s.column)}: ${list(s.parts)}`;
     case "split": return `${col(s.column)} by "${s.by ?? ""}" into ${list(s.into) || "2 columns"}`;
     case "merge": return `${list(s.columns)} into ${s.into ?? "?"}`;
@@ -671,6 +672,7 @@ export function renderMiniPreview(root, p) {
   else msg = `${Number(total).toLocaleString()} rows`;
   head.append(el("strong", "cl-prev-count", msg));
   root.appendChild(head);
+  for (const w of p.warnings || []) root.appendChild(el("div", "cl-prev-err", w));
   const cols = p.columns;
   let idxs = [];
   let sample = [];

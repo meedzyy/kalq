@@ -222,10 +222,118 @@ fn check_new_names(existing: &[Col], keep: &dyn Fn(&str) -> bool, new: &[String]
     Ok(())
 }
 
-fn num_clean(q: &str) -> String {
+/// Text read as a number (DOUBLE), or NULL when it isn't written as one with this decimal sign.
+/// Never a guess: "12,75" read with a decimal point is NULL, not 1275. Known are thousands signs
+/// in the right places, spaces between thousands, `$ € £ %`, and three ways to write a negative
+/// amount: `-45.20`, `(45.20)` and `45.20-`. Whole numbers of 16 or more digits stay text: they
+/// are mostly names (accounts), and DOUBLE would change their last digits.
+fn num_clean(q: &str, decimal: char) -> String {
+    const W: &str = r"[\s\p{Z}]*";
+    const C: &str = "[$€£]?";
+    // A thousands group never starts with 0: "0,125" is an eighth, not 125.
+    // \x27 is the plain apostrophe of Swiss amounts, 1'234.50; it can't stand in the SQL text itself.
+    let spaced = r"[1-9]\d{0,2}(?:(?:[\s\p{Z}]\d{3})+|(?:[\x27’]\d{3})+)";
+    // The number itself, without sign and currency.
+    let (num, group) = if decimal == ',' {
+        (
+            format!(
+                r"(?:(?:[1-9]\d{{0,2}}(?:\.\d{{3}})+|{spaced}|\d+)(?:,\d+)?|,\d+|0+\.0+)(?:[eE][+-]?\d+)?"
+            ),
+            r"\.",
+        )
+    } else {
+        // Groups of two before the last three: 12,34,567 as written in India.
+        (
+            format!(
+                r"(?:(?:[1-9]\d{{0,2}}(?:,\d{{2,3}})*,\d{{3}}|{spaced}|\d+)(?:\.\d*)?|\.\d+|0+,0+)(?:[eE][+-]?\d+)?"
+            ),
+            ",",
+        )
+    };
+    let x = format!("replace(CAST({q} AS VARCHAR), '−', '-')");
+    let whole = [
+        format!("[+-]?{W}{C}{W}{num}{W}{C}{W}%?"),
+        format!("{C}{W}[+-]{W}{num}{W}%?"),
+        format!("{C}{W}{num}{W}{C}{W}-"),
+        format!(r"{C}{W}\({W}{C}{W}{num}{W}{C}{W}\)"),
+    ]
+    .join("|");
+    let mut size = format!(
+        r"regexp_replace(regexp_extract({x}, '{num}'), '[{group}\s\p{{Z}}\x27’]', '', 'g')"
+    );
+    if decimal == ',' {
+        size = format!("replace({size}, ',', '.')");
+    }
     format!(
-        r"TRY_CAST(NULLIF(regexp_replace(trim(CAST({q} AS VARCHAR)), '[,$€£%\s]', '', 'g'), '') AS DOUBLE)"
+        r"CASE WHEN regexp_full_match({x}, '{W}(?:{whole}){W}') AND NOT regexp_matches({size}, '^0*[1-9][0-9]{{15,}}(\.|$)') THEN CASE WHEN regexp_matches({x}, '^[^0-9]*[-(]|-{W}$') THEN 0.0 - TRY_CAST({size} AS DOUBLE) ELSE TRY_CAST({size} AS DOUBLE) END END"
     )
+}
+
+/// The decimal sign a `change_type` step names, if it names one.
+fn decimal_arg(step: &Value) -> Result<Option<char>> {
+    match str_arg(step, "decimal").as_deref() {
+        None | Some("" | "auto") => Ok(None),
+        Some("." | "point") => Ok(Some('.')),
+        Some("," | "comma") => Ok(Some(',')),
+        Some(other) => inv(format!("'decimal' must be \".\" or \",\", not '{other}'")),
+    }
+}
+
+/// What the values of a text column say about the decimal sign: how many can only be read with a
+/// point, how many only with a comma, and how many either way with different results.
+/// "0,00" is 0 either way, but it hints at the comma: that counts when no other value decides.
+fn decimal_proof(ctx: &Ctx, with_prefix: &str, from: &str, q: &str) -> Result<(i64, i64, i64)> {
+    let r = ctx.engine.query(&format!(
+        "{with_prefix} SELECT count(*) FILTER (WHERE p IS NOT NULL AND c IS NULL), \
+         count(*) FILTER (WHERE c IS NOT NULL AND p IS NULL), \
+         count(*) FILTER (WHERE p <> c), \
+         count(*) FILTER (WHERE p = 0 AND c = 0 AND contains(v, '0.0')), \
+         count(*) FILTER (WHERE p = 0 AND c = 0 AND contains(v, '0,0')) \
+         FROM (SELECT CAST({q} AS VARCHAR) AS v, {} AS p, {} AS c FROM {from}) AS u",
+        num_clean(q, '.'),
+        num_clean(q, ',')
+    ))?;
+    let row = r.rows.first().cloned().unwrap_or_default();
+    let g = |i: usize| row.get(i).map(as_i64).unwrap_or(0);
+    let (point, comma, open, zero_point, zero_comma) = (g(0), g(1), g(2), g(3), g(4));
+    if point > 0 || comma > 0 {
+        return Ok((point, comma, open));
+    }
+    if open == 0 && zero_point > 0 && zero_comma > 0 {
+        // Nothing but zeros and whole numbers: every reading gives the same.
+        return Ok((0, 0, 0));
+    }
+    Ok((zero_point, zero_comma, open))
+}
+
+/// A type that holds whole numbers only, long ones as DECIMAL(38,0).
+fn is_whole(ty: &str) -> bool {
+    let t = ty.to_ascii_uppercase().replace(' ', "");
+    is_num(&t) && (t.ends_with("INT") || t == "INTEGER" || t.ends_with(",0)"))
+}
+
+/// Refuse to turn long numbers into DOUBLE when that would change their last digits.
+fn keeps_digits(ctx: &Ctx, with_prefix: &str, from: &str, c: &Col) -> Result<()> {
+    let up = c.ty.to_uppercase();
+    if matches!(up.as_str(), "DOUBLE" | "FLOAT" | "REAL") {
+        return Ok(());
+    }
+    let q = qi(&c.name);
+    let r = ctx.engine.query(&format!(
+        "{with_prefix} SELECT count(*), min(CAST({q} AS VARCHAR)) FROM {from} \
+         WHERE {q} IS NOT NULL AND TRY_CAST(CAST({q} AS DOUBLE) AS {}) IS DISTINCT FROM {q}",
+        c.ty
+    ))?;
+    let row = r.rows.first().cloned().unwrap_or_default();
+    let lost = row.first().map(as_i64).unwrap_or(0);
+    if lost > 0 {
+        let one = row.get(1).and_then(as_s).unwrap_or_default();
+        return inv(format!(
+            "{}: {lost} numbers have more digits than this type can keep, for example {one}; the column already holds numbers, so leave it as it is",
+            c.name
+        ));
+    }
+    Ok(())
 }
 
 const BOOL_TRUE: &str = "'true','yes','y','t','1'";
@@ -712,6 +820,26 @@ fn compile_step(
             let on_error = str_arg(step, "on_error").unwrap_or_else(|| "null".into());
             let q = qi(&c.name);
             let fmt = str_arg(step, "format");
+            let decimal = match decimal_arg(step)? {
+                Some(d) => d,
+                None if is_text(&c.ty) && to_number(&to) =>
+                {
+                    // Not named: the whole column decides, never the single value.
+                    let (point, comma, _) = decimal_proof(ctx, with_prefix, prev, &q)?;
+                    if point > 0 && comma > 0 {
+                        return inv(format!(
+                            "in {} some numbers use a comma as the decimal sign and others a point; choose the decimal sign",
+                            c.name
+                        ));
+                    }
+                    if comma > 0 {
+                        ','
+                    } else {
+                        '.'
+                    }
+                }
+                None => '.',
+            };
             let new = match to.as_str() {
                 "text" | "string" | "varchar" => format!("CAST({q} AS VARCHAR)"),
                 "date" | "datetime" | "timestamp" => {
@@ -726,16 +854,20 @@ fn compile_step(
                 }
                 "number" | "decimal" | "double" | "float" => {
                     if is_num(&c.ty) {
+                        keeps_digits(ctx, with_prefix, prev, &c)?;
                         format!("CAST({q} AS DOUBLE)")
                     } else {
-                        num_clean(&q)
+                        num_clean(&q, decimal)
                     }
                 }
+                // Whole numbers already: a detour through DOUBLE would change long ones.
+                "integer" | "int" | "bigint" if is_whole(&c.ty) => q.clone(),
                 "integer" | "int" | "bigint" => {
                     let x = if is_num(&c.ty) {
+                        keeps_digits(ctx, with_prefix, prev, &c)?;
                         format!("CAST({q} AS DOUBLE)")
                     } else {
-                        num_clean(&q)
+                        num_clean(&q, decimal)
                     };
                     format!("CASE WHEN {x} = floor({x}) THEN CAST({x} AS BIGINT) END")
                 }
@@ -1546,6 +1678,98 @@ fn counts(ctx: &Ctx, comp: &Compiled, upto_good: i64) -> Result<HashMap<String, 
         .collect())
 }
 
+fn to_number(to: &str) -> bool {
+    matches!(
+        to,
+        "number" | "decimal" | "double" | "float" | "integer" | "int" | "bigint"
+    )
+}
+
+/// What type changes emptied or had to assume: one sentence for each step that made filled cells empty. An empty
+/// cell is left out of a sum without a word, so the person has to be told.
+fn emptied(ctx: &Ctx, comp: &Compiled, steps: &[Value], upto: i64) -> Result<Vec<String>> {
+    let mut out = vec![];
+    let mut prev = -1i64;
+    for s in comp.steps.iter().filter(|s| s.enabled) {
+        let i = s.index as i64;
+        if i > upto {
+            break;
+        }
+        let before = std::mem::replace(&mut prev, i);
+        let step = &steps[s.index];
+        let on_error = str_arg(step, "on_error").unwrap_or_else(|| "null".into());
+        if s.op != "change_type" {
+            continue;
+        }
+        let c = find(comp.cols_at(before), &req_str(step, "column")?)?;
+        let (q, rn) = (qi(&c.name), qi(RN));
+        let mut read_as = "";
+        if is_text(&c.ty) && to_number(&req_str(step, "to")?.to_lowercase()) {
+            let sign = match decimal_arg(step)? {
+                Some(d) => d,
+                None => {
+                    let (point, comma, open) =
+                        decimal_proof(ctx, &comp.with_sql, comp.cte_at(before), &q)?;
+                    if point == 0 && comma == 0 && open > 0 {
+                        out.push(format!(
+                            "{}: no value shows which decimal sign is meant, so a point is assumed: 1,234 is read as 1234, and 1.234 as a little more than 1. Choose the decimal sign if that is wrong",
+                            c.name
+                        ));
+                    }
+                    if comma > 0 {
+                        ','
+                    } else {
+                        '.'
+                    }
+                }
+            };
+            read_as = if sign == ',' {
+                " (the comma is read as the decimal sign)"
+            } else {
+                " (the point is read as the decimal sign)"
+            };
+        }
+        if on_error == "keep_text" {
+            continue;
+        }
+        let filled = format!("p.{q} IS NOT NULL AND trim(CAST(p.{q} AS VARCHAR)) <> ''");
+        let from = format!(
+            "FROM {} AS p LEFT JOIN {} AS c ON c.{rn} = p.{rn} WHERE {filled}",
+            comp.cte_at(before),
+            s.cte
+        );
+        let r = ctx.engine.query(&format!(
+            "{} SELECT count(*), count(*) FILTER (WHERE c.{q} IS NULL) {from}",
+            comp.with_sql
+        ))?;
+        let row = r.rows.first().cloned().unwrap_or_default();
+        let (all, lost) = (
+            row.first().map(as_i64).unwrap_or(0),
+            row.get(1).map(as_i64).unwrap_or(0),
+        );
+        if lost == 0 {
+            continue;
+        }
+        let r = ctx.engine.query(&format!(
+            "{} SELECT DISTINCT CAST(p.{q} AS VARCHAR) AS v {from} AND c.{q} IS NULL ORDER BY v LIMIT 3",
+            comp.with_sql
+        ))?;
+        let some: Vec<String> = r.rows.iter().filter_map(|r| as_s(&r[0])).collect();
+        out.push(format!(
+            "{}: {lost} of {all} filled cells can't be read as {}{read_as} and {}, for example {}",
+            c.name,
+            step["to"].as_str().unwrap_or("that type"),
+            if on_error == "drop_row" {
+                "their rows are removed"
+            } else {
+                "become empty"
+            },
+            some.join("; ")
+        ));
+    }
+    Ok(out)
+}
+
 fn query_parts(query: &Value) -> Result<(String, Vec<Value>)> {
     let source = query
         .get("source")
@@ -1723,6 +1947,7 @@ pub fn query_preview(
         "upto": want,
         "affected": affected,
         "shown_upto": eff,
+        "warnings": emptied(ctx, &comp, &steps, eff)?,
         "limit": limit,
         "steps": step_json,
         "error": comp.first_error().map(|(i, e)| json!({"index": i, "message": e})),
@@ -1780,6 +2005,9 @@ struct Stat {
     inferred: String,
     date_fmt: Option<String>,
     ambiguous: bool,
+    /// Decimal sign of numbers written as text, and whether the column leaves it open.
+    decimal: char,
+    decimal_open: bool,
     valid: i64,
     errors: i64,
     error_examples: Vec<String>,
@@ -1814,6 +2042,7 @@ pub fn profile_sql(ctx: &Ctx, base: &str, sample: Option<usize>, detail: bool) -
             name: c.name.clone(),
             ty: c.ty.clone(),
             kind: kind_of(&c.ty),
+            decimal: '.',
             ..Default::default()
         })
         .collect();
@@ -1900,7 +2129,11 @@ pub fn profile_sql(ctx: &Ctx, base: &str, sample: Option<usize>, detail: bool) -
             let nb = q.add(format!(
                 "count(*) FILTER (WHERE {qc} IS NOT NULL AND trim({qc}) <> '')"
             ));
-            let num = q.add(format!("count({})", num_clean(&qc)));
+            let num = q.add(format!(
+                "greatest(count({}), count({}))",
+                num_clean(&qc, '.'),
+                num_clean(&qc, ',')
+            ));
             let lz = q.add(format!(
                 r"count(*) FILTER (WHERE regexp_matches(trim({qc}), '^0[0-9]+$'))"
             ));
@@ -1954,6 +2187,9 @@ pub fn profile_sql(ctx: &Ctx, base: &str, sample: Option<usize>, detail: bool) -
 
     // ---- C: exact validity for inferred text types
     for s in stats.iter_mut() {
+        if s.kind == "text" && s.inferred == "number" {
+            decimal_sign(ctx, &src, s)?;
+        }
         if s.kind != "text" {
             s.valid = s.nn;
             continue;
@@ -1962,7 +2198,7 @@ pub fn profile_sql(ctx: &Ctx, base: &str, sample: Option<usize>, detail: bool) -
         let qc = qi(&s.name);
         let parse = match (s.inferred.as_str(), &s.date_fmt) {
             ("date", Some(f)) => Some(strp(&qc, f)),
-            ("number", _) => Some(num_clean(&qc)),
+            ("number", _) => Some(num_clean(&qc, s.decimal)),
             ("boolean", _) => Some(bool_expr(&qc)),
             _ => None,
         };
@@ -2020,7 +2256,7 @@ pub fn profile_sql(ctx: &Ctx, base: &str, sample: Option<usize>, detail: bool) -
             let x = if s.kind == "number" {
                 format!("CAST({} AS DOUBLE)", qi(&s.name))
             } else {
-                num_clean(&qi(&s.name))
+                num_clean(&qi(&s.name), s.decimal)
             };
             let (lo, hi) = (q1 - 3.0 * iqr, q3 + 3.0 * iqr);
             ix.push((
@@ -2135,6 +2371,8 @@ fn column_json(s: &Stat, n: i64) -> Value {
         "date_format": s.date_fmt,
         "date_ambiguous": s.ambiguous,
         "integral": s.integral,
+        "decimal": s.decimal.to_string(),
+        "decimal_open": s.decimal_open,
         "rows": n,
         "nulls": n - s.nn,
         "blanks": s.blanks,
@@ -2159,6 +2397,21 @@ fn column_json(s: &Stat, n: i64) -> Value {
     })
 }
 
+/// Find the decimal sign from every value of a text column, not from a sample. A value such as
+/// "12,75" or "1,234.50" proves it, "1,234" does not. Where some values prove a comma and others
+/// a point, the column stays text: either reading would turn "1,234" into a wrong number.
+fn decimal_sign(ctx: &Ctx, src: &str, s: &mut Stat) -> Result<()> {
+    let from = format!("({src}) AS t");
+    let (point, comma, open) = decimal_proof(ctx, "", &from, &qi(&s.name))?;
+    if point > 0 && comma > 0 {
+        s.inferred = "text".into();
+    } else {
+        s.decimal = if comma > 0 { ',' } else { '.' };
+        s.decimal_open = point == 0 && comma == 0 && open > 0;
+    }
+    Ok(())
+}
+
 /// Numeric SQL expression for a column when it has one (native number/date, or text that
 /// parses as one).
 fn value_expr(s: &Stat) -> Option<(String, &'static str)> {
@@ -2166,7 +2419,7 @@ fn value_expr(s: &Stat) -> Option<(String, &'static str)> {
     match (s.kind, s.inferred.as_str()) {
         ("number", _) => Some((format!("CAST({q} AS DOUBLE)"), "number")),
         ("date", _) => Some((format!("epoch(CAST({q} AS TIMESTAMP))"), "date")),
-        ("text", "number") => Some((num_clean(&q), "number")),
+        ("text", "number") => Some((num_clean(&q, s.decimal), "number")),
         ("text", "date") => s
             .date_fmt
             .as_ref()
@@ -2388,10 +2641,17 @@ pub fn suggest_sql(ctx: &Ctx, base: &str) -> Result<Value> {
                 push(
                     "numbers_as_text",
                     Some(c),
-                    json!({"op": "change_type", "column": c, "to": to, "on_error": "null"}),
+                    json!({"op": "change_type", "column": c, "to": to, "decimal": s.decimal, "on_error": "null"}),
                     format!(
-                        "Convert {c} from text to {to} ({:.1}% valid)",
-                        s.valid_pct_of_nonblank()
+                        "Convert {c} from text to {to} ({:.1}% valid{})",
+                        s.valid_pct_of_nonblank(),
+                        if s.decimal == "," {
+                            "; the comma is read as the decimal sign"
+                        } else if s.decimal_open {
+                            "; check the decimal sign: 1,234 is read as 1234, and 1.234 as a little more than 1"
+                        } else {
+                            ""
+                        }
                     ),
                     s.valid,
                     json!({"error_examples": s.error_examples}),
@@ -2536,6 +2796,8 @@ struct Cols {
     inferred: String,
     date_format: Option<String>,
     ambiguous: bool,
+    decimal: String,
+    decimal_open: bool,
     integral: bool,
     valid: i64,
     empty: i64,
@@ -2567,6 +2829,8 @@ impl Cols {
             inferred: c["inferred_type"].as_str().unwrap_or("").into(),
             date_format: c["date_format"].as_str().map(String::from),
             ambiguous: c["date_ambiguous"].as_bool().unwrap_or(false),
+            decimal: c["decimal"].as_str().unwrap_or(".").to_string(),
+            decimal_open: c["decimal_open"].as_bool().unwrap_or(false),
             integral: c["integral"].as_bool().unwrap_or(false),
             valid: c["valid"].as_i64().unwrap_or(0),
             empty,
@@ -2608,35 +2872,36 @@ pub fn check_name(name: &str) -> Result<()> {
     }
 }
 
-fn read_yaml(p: &std::path::Path) -> Option<serde_yaml::Value> {
-    std::fs::read_to_string(p)
-        .ok()
-        .and_then(|t| serde_yaml::from_str(&t).ok())
-}
-
-fn legacy_queries_of(v: &serde_yaml::Value) -> Vec<QueryDef> {
-    v.get("queries")
-        .and_then(|q| serde_json::to_value(q).ok())
-        .and_then(|j| serde_json::from_value::<Vec<QueryDef>>(j).ok())
-        .unwrap_or_default()
+/// The queries in an old `.queries.yaml`: a list, alone or under `queries:`.
+fn legacy_queries(text: &str) -> std::result::Result<Vec<QueryDef>, String> {
+    let all: serde_yaml::Value = serde_yaml::from_str(text).map_err(|e| e.to_string())?;
+    let list = all.get("queries").cloned().unwrap_or(all);
+    if list.is_null() {
+        return Ok(vec![]);
+    }
+    let list = serde_json::to_value(list).map_err(|e| e.to_string())?;
+    serde_json::from_value(list).map_err(|e| e.to_string())
 }
 
 /// One-time migration from the obsolete `.queries.yaml` sidecar into typed `project.yaml`.
+/// The old file is renamed, not deleted; one that can't be read stays as it is, with a warning.
 pub(super) fn migrate(ctx: &mut Ctx) -> Result<()> {
     let side = ctx.project.dir.join(LEGACY_SIDECAR);
     if !side.exists() || ctx.read_only {
         return Ok(());
     }
-    let old = read_yaml(&side)
-        .map(|v| {
-            let wrapped = v
-                .get("queries")
-                .cloned()
-                .map(|q| serde_yaml::Value::Mapping([("queries".into(), q)].into_iter().collect()))
-                .unwrap_or(v);
-            legacy_queries_of(&wrapped)
-        })
-        .unwrap_or_default();
+    let old = match std::fs::read_to_string(&side)
+        .map_err(|e| e.to_string())
+        .and_then(|text| legacy_queries(&text))
+    {
+        Ok(old) => old,
+        Err(e) => {
+            ctx.warnings.push(format!(
+                "the old saved queries in {LEGACY_SIDECAR} could not be read, so they are missing here; the file was left as it is ({e})"
+            ));
+            return Ok(());
+        }
+    };
     let mut changed = false;
     for q in old {
         if !ctx
@@ -2652,7 +2917,23 @@ pub(super) fn migrate(ctx: &mut Ctx) -> Result<()> {
     if changed {
         ctx.project.save()?;
     }
-    let _ = std::fs::remove_file(&side);
+    // Only now, with the queries saved, is the old file set aside, under a name that is free.
+    let aside = (1..1000)
+        .map(|n| match n {
+            1 => format!("{LEGACY_SIDECAR}.old"),
+            n => format!("{LEGACY_SIDECAR}.old{n}"),
+        })
+        .map(|name| ctx.project.dir.join(name))
+        .find(|p| !p.exists());
+    let failed = match aside {
+        Some(aside) => std::fs::rename(&side, aside).err().map(|e| e.to_string()),
+        None => Some("no name is free for it".to_string()),
+    };
+    if let Some(e) = failed {
+        ctx.warnings.push(format!(
+            "the old saved queries were taken over, but {LEGACY_SIDECAR} could not be renamed ({e}); as long as it is there, a query you delete comes back"
+        ));
+    }
     Ok(())
 }
 
@@ -2698,6 +2979,8 @@ pub fn query_save(ctx: &mut Ctx, name: &str, query: &Value) -> Result<Value> {
         .and_then(Value::as_bool)
         .unwrap_or(false);
     let sql = compile_sql(ctx, &source, &steps)?;
+    let comp = query_compile(ctx, &source, &steps, None)?;
+    let warnings = emptied(ctx, &comp, &steps, steps.len() as i64 - 1)?;
     let before = count_rows(ctx, &ctx.source_sql(Some(&source), None)?)?;
     let was_materialized = ctx
         .project
@@ -2752,6 +3035,7 @@ pub fn query_save(ctx: &mut Ctx, name: &str, query: &Value) -> Result<Value> {
         "rows_before": before,
         "rows_after": v.row_count,
         "columns": v.columns,
+        "warnings": warnings,
     }))
 }
 
@@ -2819,11 +3103,15 @@ pub fn clean_command(ctx: &mut Ctx, cmd: &CleanCmd) -> Result<Value> {
                         .map_err(|e| OpError::usage(format!("invalid --step JSON: {e}")))
                 })
                 .collect::<Result<_>>()?;
-            query_save(
+            let saved = query_save(
                 ctx,
                 name,
                 &json!({"source": table, "materialize": materialize, "steps": parsed}),
-            )
+            )?;
+            for w in saved["warnings"].as_array().into_iter().flatten() {
+                ctx.warnings.extend(w.as_str().map(str::to_string));
+            }
+            Ok(saved)
         }
         CleanCmd::List => Ok(Value::Array(query_list(ctx)?)),
         CleanCmd::Show { name } => query_get(ctx, name),

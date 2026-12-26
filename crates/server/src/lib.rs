@@ -347,9 +347,30 @@ pub async fn start(
     (std::net::SocketAddr, String, tokio::task::JoinHandle<()>),
     Box<dyn std::error::Error + Send + Sync>,
 > {
+    let (addr, token, task, _) = start_shared(project_dir, port).await?;
+    Ok((addr, token, task))
+}
+
+/// Like [`start`], and also hands out the project the server works on. A program that changes the
+/// project itself must do it there: a second copy would undo what the page saves, and the reverse.
+#[allow(clippy::type_complexity)]
+pub async fn start_shared(
+    project_dir: &std::path::Path,
+    port: u16,
+) -> Result<
+    (
+        std::net::SocketAddr,
+        String,
+        tokio::task::JoinHandle<()>,
+        Arc<RwLock<Ctx>>,
+    ),
+    Box<dyn std::error::Error + Send + Sync>,
+> {
     let ctx = Ctx::open(project_dir, &kalq_engine::EngineConfig::default(), false)?;
     let token = generate_token();
-    let app = build_router(AppState::new(ctx, token.clone()));
+    let state = AppState::new(ctx, token.clone());
+    let shared = state.ctx.clone();
+    let app = build_router(state);
     let listener =
         tokio::net::TcpListener::bind(std::net::SocketAddr::from(([127, 0, 0, 1], port))).await?;
     let addr = listener.local_addr()?;
@@ -358,7 +379,7 @@ pub async fn start(
             eprintln!("desktop server error: {error}");
         }
     });
-    Ok((addr, token, task))
+    Ok((addr, token, task, shared))
 }
 
 /// Source errors exposed to desktop callers without a separate core dependency.
