@@ -136,7 +136,7 @@ fn worker() -> Server {
                         }
                         let url = format!("http://{addr}/?token={token}");
                         println!("{url}");
-                        url
+                        (url, shared)
                     })
                     .map_err(|e| e.to_string());
                 let _ = reply.send(result);
@@ -276,7 +276,7 @@ fn open(app: &tauri::AppHandle, path: PathBuf) -> Result<(), Box<dyn std::error:
         return Err(BUSY.into());
     }
     let path = kalq_engine::paths::canonical(&path)?;
-    // Already in the window: show it afresh. Two servers on one project would undo each other.
+    // Already in the window: only bring it forward, so that nothing typed there is lost. Two servers on one project would undo each other.
     if app
         .state::<Mutex<Projects>>()
         .lock()
@@ -286,7 +286,8 @@ fn open(app: &tauri::AppHandle, path: PathBuf) -> Result<(), Box<dyn std::error:
         == Some(&path)
     {
         if let Some(w) = current_window(app) {
-            w.reload()?;
+            let _ = w.unminimize();
+            let _ = w.set_focus();
             return Ok(());
         }
     }
@@ -524,10 +525,13 @@ fn main() {
                                         });
                                     LINKING.store(false, Ordering::SeqCst);
                                     match result {
-                                        // The page asks the same server again and shows the new table.
+                                        // The page asks its server for the tables again. No reload: something
+                                        // typed but not yet saved stays.
                                         Ok(()) => {
                                             if let Some(w) = current_window(&app) {
-                                                let _ = w.reload();
+                                                let _ = w.eval(
+                                                    "window.dispatchEvent(new Event('kalq-tables-changed'))",
+                                                );
                                             }
                                         }
                                         Err(e) => report(&app, e),

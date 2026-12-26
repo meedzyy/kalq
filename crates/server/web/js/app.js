@@ -1300,6 +1300,9 @@ document.addEventListener("keydown", (ev) => {
 // Phone and tablet: the sidebar is a drawer behind the topbar's menu button.
 installDrawer(document, window);
 
+// The desktop app linked a file: show its table without reloading the page.
+window.addEventListener("kalq-tables-changed", () => refreshAll(state.activeTable));
+
 // Boot
 refreshAll();
 
