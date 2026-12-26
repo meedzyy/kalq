@@ -230,18 +230,21 @@ fn check_new_names(existing: &[Col], keep: &dyn Fn(&str) -> bool, new: &[String]
 fn num_clean(q: &str, decimal: char) -> String {
     const W: &str = r"[\s\p{Z}]*";
     const C: &str = "[$€£]?";
-    let spaced = r"\d{1,3}(?:[\s\p{Z}]\d{3})+";
+    // A thousands group never starts with 0: "0,125" is an eighth, not 125.
+    let spaced = r"[1-9]\d{0,2}(?:[\s\p{Z}]\d{3})+";
     // The number itself, without sign and currency.
     let (num, group) = if decimal == ',' {
         (
-            format!(r"(?:(?:\d{{1,3}}(?:\.\d{{3}})+|{spaced}|\d+)(?:,\d+)?|,\d+)(?:[eE][+-]?\d+)?"),
+            format!(
+                r"(?:(?:[1-9]\d{{0,2}}(?:\.\d{{3}})+|{spaced}|\d+)(?:,\d+)?|,\d+)(?:[eE][+-]?\d+)?"
+            ),
             r"\.",
         )
     } else {
         // Groups of two before the last three: 12,34,567 as written in India.
         (
             format!(
-                r"(?:(?:\d{{1,3}}(?:,\d{{2,3}})*,\d{{3}}|{spaced}|\d+)(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
+                r"(?:(?:[1-9]\d{{0,2}}(?:,\d{{2,3}})*,\d{{3}}|{spaced}|\d+)(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
             ),
             ",",
         )
@@ -806,11 +809,7 @@ fn compile_step(
             let fmt = str_arg(step, "format");
             let decimal = match decimal_arg(step)? {
                 Some(d) => d,
-                None if is_text(&c.ty)
-                    && matches!(
-                        to.as_str(),
-                        "number" | "decimal" | "double" | "float" | "integer" | "int" | "bigint"
-                    ) =>
+                None if is_text(&c.ty) && to_number(&to) =>
                 {
                     // Not named: the whole column decides, never the single value.
                     let (point, comma, _) = decimal_proof(ctx, with_prefix, prev, &q)?;
@@ -1666,7 +1665,14 @@ fn counts(ctx: &Ctx, comp: &Compiled, upto_good: i64) -> Result<HashMap<String, 
         .collect())
 }
 
-/// What type changes emptied: one sentence for each step that made filled cells empty. An empty
+fn to_number(to: &str) -> bool {
+    matches!(
+        to,
+        "number" | "decimal" | "double" | "float" | "integer" | "int" | "bigint"
+    )
+}
+
+/// What type changes emptied or had to assume: one sentence for each step that made filled cells empty. An empty
 /// cell is left out of a sum without a word, so the person has to be told.
 fn emptied(ctx: &Ctx, comp: &Compiled, steps: &[Value], upto: i64) -> Result<Vec<String>> {
     let mut out = vec![];
@@ -1679,11 +1685,40 @@ fn emptied(ctx: &Ctx, comp: &Compiled, steps: &[Value], upto: i64) -> Result<Vec
         let before = std::mem::replace(&mut prev, i);
         let step = &steps[s.index];
         let on_error = str_arg(step, "on_error").unwrap_or_else(|| "null".into());
-        if s.op != "change_type" || on_error == "keep_text" {
+        if s.op != "change_type" {
             continue;
         }
         let c = find(comp.cols_at(before), &req_str(step, "column")?)?;
         let (q, rn) = (qi(&c.name), qi(RN));
+        let mut read_as = "";
+        if is_text(&c.ty) && to_number(&req_str(step, "to")?.to_lowercase()) {
+            let sign = match decimal_arg(step)? {
+                Some(d) => d,
+                None => {
+                    let (point, comma, open) =
+                        decimal_proof(ctx, &comp.with_sql, comp.cte_at(before), &q)?;
+                    if point == 0 && comma == 0 && open > 0 {
+                        out.push(format!(
+                            "{}: no value shows which decimal sign is meant, so a point is assumed: 1,234 is read as 1234, and 1.234 as a little more than 1. Choose the decimal sign if that is wrong",
+                            c.name
+                        ));
+                    }
+                    if comma > 0 {
+                        ','
+                    } else {
+                        '.'
+                    }
+                }
+            };
+            read_as = if sign == ',' {
+                " (the comma is read as the decimal sign)"
+            } else {
+                " (the point is read as the decimal sign)"
+            };
+        }
+        if on_error == "keep_text" {
+            continue;
+        }
         let filled = format!("p.{q} IS NOT NULL AND trim(CAST(p.{q} AS VARCHAR)) <> ''");
         let from = format!(
             "FROM {} AS p LEFT JOIN {} AS c ON c.{rn} = p.{rn} WHERE {filled}",
@@ -1708,7 +1743,7 @@ fn emptied(ctx: &Ctx, comp: &Compiled, steps: &[Value], upto: i64) -> Result<Vec
         ))?;
         let some: Vec<String> = r.rows.iter().filter_map(|r| as_s(&r[0])).collect();
         out.push(format!(
-            "{}: {lost} of {all} filled cells can't be read as {} and {}, for example {}",
+            "{}: {lost} of {all} filled cells can't be read as {}{read_as} and {}, for example {}",
             c.name,
             step["to"].as_str().unwrap_or("that type"),
             if on_error == "drop_row" {

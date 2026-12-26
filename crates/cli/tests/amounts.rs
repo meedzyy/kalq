@@ -135,6 +135,24 @@ fn the_whole_column_decides_by_hand_too() {
         convert(&ctx, number.clone()).0,
         [0.5, 0.25, 3.125].map(Some)
     );
+    // Three digits behind every sign: the leading zero alone proves what it is, both ways.
+    let (_dir, ctx) = open_with(&table(&["1,250", "0,125", "-3,500", "(0,075)"]));
+    let want = [1.25, 0.125, -3.5, -0.075].map(Some);
+    assert_eq!(convert(&ctx, number.clone()).0, want);
+    let (_dir, ctx) = open_with(&table(&["1.250", "0.125 ", "x"]));
+    let mut comma = number.clone();
+    comma["decimal"] = json!(",");
+    let (cells, warnings) = convert(&ctx, comma);
+    assert_eq!(cells, [Some(1250.0), None, None]);
+    assert!(warnings[0].contains("the comma is read"), "{warnings:?}");
+    // One cell fits neither reading: it is named, and so is the way the others were read.
+    let (_dir, ctx) = open_with(&table(&["1,23,4", "5,6789", "2,5"]));
+    let (cells, warnings) = convert(&ctx, number.clone());
+    assert_eq!(cells, [None, Some(5.6789), Some(2.5)]);
+    assert!(
+        warnings[0].contains("the comma is read") && warnings[0].contains("1,23,4"),
+        "{warnings:?}"
+    );
     let (_dir, ctx) = open_with(&table(&["1.234.567", "12.000", "5"]));
     assert_eq!(convert(&ctx, number).0, [1234567.0, 12000.0, 5.0].map(Some));
 }
@@ -294,8 +312,10 @@ fn no_wrong_number_and_no_silent_loss() {
         for (g, r) in got.iter().zip(*right) {
             assert!(g.is_none() || g == r, "{name}: {g:?} instead of {r:?}");
         }
+        // Something to say: a cell became empty, or the column leaves the decimal sign open.
+        let open = *name == "tenth-or-thousand";
         assert_eq!(
-            got.contains(&None),
+            got.contains(&None) || open,
             !warnings.is_empty(),
             "{name}: {got:?} {warnings:?}"
         );

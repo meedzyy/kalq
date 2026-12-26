@@ -609,7 +609,7 @@ export class CleanView {
     o.typeHint = (c) => {
       const p = this.profFor(c);
       if (p?.inferred_type === "date" && p.kind === "text") return { to: p.date_format?.includes("%H") ? "datetime" : "date", format: p.date_format || "" };
-      if (p?.inferred_type === "number" && p.kind === "text") return { to: p.integral ? "integer" : "number", format: "", decimal: p.decimal || "." };
+      if (p?.inferred_type === "number" && p.kind === "text") return { to: p.integral ? "integer" : "number", format: "", decimal: p.decimal_open ? "" : p.decimal || "" };
       if (p?.inferred_type === "boolean" && p.kind === "text") return { to: "boolean", format: "" };
       return {};
     };
