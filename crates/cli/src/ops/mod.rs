@@ -21,7 +21,7 @@ pub mod tables;
 use crate::error::{OpError, Result};
 use kalq_core::{Format, Project, Source as CoreSource, TableDef, PROJECT_FILE};
 use kalq_engine::remote::RemoteTable;
-use kalq_engine::{is_url, quote_ident, Engine, EngineConfig, LocalExtension};
+use kalq_engine::{is_url, quote_ident, Engine, EngineConfig};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -525,9 +525,8 @@ pub fn import_with_table(ctx: &mut Ctx, a: &ImportArgs, table: Option<&str>) -> 
     // Inspect the chosen source on an engine that can read only that file, or through the
     // typed remote operations (the network engine never leaves kalq-engine).
     let staged = def.source.path.as_ref().map(|p| ctx.project.resolve(p));
-    let extensions = inspection_extensions(def.format);
     let inspected = match &staged {
-        Some(p) => Engine::open_inspection_with(&[p.as_path()], &extensions, &ctx.cfg)
+        Some(p) => Engine::open_inspection_with(&[p.as_path()], &[], &ctx.cfg)
             .and_then(|e| e.inspect_import(&ctx.project, &def)),
         None => RemoteTable::parse(&def)
             .and_then(|remote| kalq_engine::remote::inspect_import(&ctx.project, &remote)),
@@ -574,15 +573,6 @@ pub fn import_with_table(ctx: &mut Ctx, a: &ImportArgs, table: Option<&str>) -> 
         columns: info.columns,
         row_count: info.row_count,
     })
-}
-
-/// Extensions an import inspection engine loads for a source of `format`.
-pub(crate) fn inspection_extensions(format: Format) -> Vec<LocalExtension> {
-    if format == Format::Xlsx {
-        vec![LocalExtension::Excel]
-    } else {
-        vec![]
-    }
 }
 
 /// Where an imported table became available to project SQL.
@@ -2540,12 +2530,6 @@ pub fn verify_bundle(path: &Path) -> Result<VerifyOut> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn local_inspection_loads_excel_for_xlsx_only() {
-        assert_eq!(inspection_extensions(Format::Xlsx), [LocalExtension::Excel]);
-        assert!(inspection_extensions(Format::Csv).is_empty());
-    }
 
     #[test]
     fn default_names() {

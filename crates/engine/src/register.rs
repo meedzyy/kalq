@@ -323,7 +323,7 @@ impl Engine {
         self.ensure_ext("sqlite")
     }
 
-    /// INSTALL + LOAD an extension once; result cached.
+    /// LOAD an extension once, without ever downloading it; result cached.
     pub(crate) fn ensure_ext(&self, name: &str) -> Result<()> {
         // DuckDB resolves each of these spellings to the same native extension.
         let name = if ["sqlite", "sqlite3", "sqlite_scanner"]
@@ -364,22 +364,9 @@ impl Engine {
                     return Err(Error::DatabaseUnavailable);
                 }
             } else {
-                // `INSTALL` (unlocked and still-opening inspection engines only) writes into
-                // this engine's private extension directory, never `$HOME/.duckdb`; the
-                // directory is never switched. Once a locked or inspection engine is ready
-                // (`installs_closed`), nothing is installed any more.
+                // Never `INSTALL`: Kalq downloads no program parts, so it is the same program
+                // with and without the internet.
                 c.execute_batch(&format!("LOAD {name}"))
-                    .or_else(|err| {
-                        if self.project_root().is_some()
-                            || self
-                                .installs_closed
-                                .load(std::sync::atomic::Ordering::SeqCst)
-                        {
-                            Err(err)
-                        } else {
-                            c.execute_batch(&format!("INSTALL {name}; LOAD {name};"))
-                        }
-                    })
                     .map_err(|e| format!("cannot load DuckDB extension '{name}': {e}"))
             }
         };
@@ -856,25 +843,7 @@ pub(crate) fn register(e: &Engine, project: &Project, t: &TableDef) -> Result<()
         }
         Format::Xlsx => {
             let l = loc(t)?;
-            if e.ensure_ext("excel").is_ok() {
-                check_folder_name(e, &l)?;
-                if snapshot::eligible(e, t, &l) {
-                    return snapshot_view(&l);
-                }
-                let args = opt_args(t, READER_SKIP, &[])?;
-                let reader = format!(
-                    "(SELECT * FROM read_xlsx({}{args}))",
-                    quote_lit(&snapshot::reader_pattern(&l))
-                );
-                let cols = snapshot::date_sample(e, t, &reader, Some(dates::WINDOW_ROWS))?;
-                let (cols, warns) = dates::plan(e, t, &reader, &cols)?;
-                e.state.lock().unwrap().warnings.extend(warns);
-                let body = dates::select(&reader, &cols);
-                record_dates(e, t, cols);
-                view(body)
-            } else {
-                load_xlsx_fallback(e, &target, &l, t)
-            }
+            load_xlsx(e, &target, &l, t)
         }
         Format::Arrow => {
             let l = loc(t)?;
@@ -1148,14 +1117,18 @@ fn attach_database(
 
 fn maybe_httpfs(e: &Engine, loc: &str) -> Result<()> {
     if is_url(loc) {
-        e.ensure_ext("httpfs")?;
+        e.ensure_ext("httpfs").map_err(|er| {
+            Error::Engine(format!(
+                "Kalq does not read web addresses in this version. Download the file with your browser and import it from your computer ({er})"
+            ))
+        })?;
     }
     Ok(())
 }
 
-// ---------------------------------------------------------------- XLSX fallback
+// ---------------------------------------------------------------- XLSX
 
-/// The Rust-side file readers (the XLSX fallback and Arrow IPC) open `path` themselves, outside
+/// The Rust-side file readers (XLSX and Arrow IPC) open `path` themselves, outside
 /// DuckDB's file system and its allowed lists. They never run on the network engine, and never
 /// for a URL: a source that is a URL cannot be read by them at all.
 fn refuse_local_reader(e: &Engine, path: &str, what: &str) -> Result<()> {
@@ -1173,7 +1146,33 @@ fn refuse_local_reader(e: &Engine, path: &str, what: &str) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn load_xlsx_fallback(e: &Engine, target: &str, path: &str, t: &TableDef) -> Result<()> {
+/// Kalq reads workbooks itself. DuckDB's reader would stop at the first empty row without a word.
+/// Text columns that hold only dates become dates, in the table's date order.
+fn load_xlsx(e: &Engine, target: &str, path: &str, t: &TableDef) -> Result<()> {
+    if let Some(k) = t.options.keys().find(|k| {
+        let k = k.as_str();
+        k != "sheet" && !READER_SKIP.contains(&k) && !KALQ_READ_OPTIONS.contains(&k)
+    }) {
+        return Err(Error::Invalid(format!(
+            "table '{}': Kalq has no option '{k}' for Excel files",
+            t.name
+        )));
+    }
+    load_xlsx_cells(e, target, path, t)?;
+    let cols = snapshot::date_sample(e, t, target, None)?;
+    let (cols, warns) = dates::plan(e, t, target, &cols)?;
+    e.state.lock().unwrap().warnings.extend(warns);
+    if !cols.is_empty() {
+        e.exec(&format!(
+            "CREATE OR REPLACE TABLE {target} AS {}",
+            dates::select(target, &cols)
+        ))?;
+    }
+    record_dates(e, t, cols);
+    Ok(())
+}
+
+pub(crate) fn load_xlsx_cells(e: &Engine, target: &str, path: &str, t: &TableDef) -> Result<()> {
     use crate::excel_cells::{self, Cell, Kind, Note};
     use calamine::{open_workbook_auto, Reader};
     refuse_local_reader(e, path, "xlsx")?;

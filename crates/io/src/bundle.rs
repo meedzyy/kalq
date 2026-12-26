@@ -201,7 +201,6 @@ fn materialize_table(project: &Project, t: &TableDef, out: &Path) -> Result<u64>
     }
     let mut extensions = vec![];
     match t.format {
-        Format::Xlsx => extensions.push(LocalExtension::Excel),
         Format::Sqlite if !duckdb_file => extensions.push(LocalExtension::Sqlite),
         _ => {}
     }

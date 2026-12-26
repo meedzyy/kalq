@@ -171,32 +171,21 @@ fn extensionless_database_refuses() {
     assert!(String::from_utf8_lossy(&output.stderr).contains(kalq_core::DATABASE_UNAVAILABLE));
 }
 
+/// Kalq downloads no program parts, so a web address is refused with a way out, on every computer.
 #[test]
-#[ignore = "needs loopback bind"]
-fn loopback_url_csv_import_with_database_query_suffix() {
-    use std::io::{Read, Write};
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
-    std::thread::spawn(move || {
-        for stream in listener.incoming() {
-            let mut stream = stream.unwrap();
-            let mut request = [0; 4096];
-            let count = stream.read(&mut request).unwrap();
-            let head = request[..count].starts_with(b"HEAD ");
-            let body = if head { "" } else { "n\n1\n" };
-            write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: text/csv\r\nContent-Length: 4\r\nConnection: close\r\n\r\n{body}").unwrap();
-        }
-    });
+fn web_addresses_are_refused_in_plain_words() {
     let dir = tempfile::tempdir().unwrap();
     Command::new(env!("CARGO_BIN_EXE_kalq"))
         .current_dir(dir.path())
         .arg("init")
         .assert()
         .success();
-    let url = format!("http://{address}/sales.csv?source=export.db#extra.db");
-    Command::new(env!("CARGO_BIN_EXE_kalq"))
+    let output = Command::new(env!("CARGO_BIN_EXE_kalq"))
         .current_dir(dir.path())
-        .args(["import", &url, "--name", "sales"])
-        .assert()
-        .success();
+        .args(["import", "https://127.0.0.1:9/sales.csv", "--name", "sales"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(said.contains("does not read web addresses"), "{said}");
 }

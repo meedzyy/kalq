@@ -216,7 +216,7 @@ fn xlsx_calamine_fallback() {
     make_xlsx(&d.path().join("a.xlsx"));
     let e = Engine::open_memory().unwrap();
     let t = td("X", "a.xlsx", Format::Xlsx, None);
-    register::load_xlsx_fallback(
+    register::load_xlsx_cells(
         &e,
         "\"main\".\"X\"",
         &d.path().join("a.xlsx").to_string_lossy(),
@@ -231,6 +231,35 @@ fn xlsx_calamine_fallback() {
         scalar(&e, r#"SELECT "Name" FROM X ORDER BY "Name" DESC LIMIT 1"#),
         json!("c")
     );
+}
+
+/// Empty rows, text below numbers and the unknown option: the same with and without internet.
+#[test]
+fn xlsx_keeps_rows_after_an_empty_row() {
+    use rust_xlsxwriter::Workbook;
+    let d = tempfile::tempdir().unwrap();
+    let mut wb = Workbook::new();
+    let ws = wb.add_worksheet();
+    ws.write_string(0, 0, "n").unwrap();
+    ws.write_string(0, 1, "v").unwrap();
+    for (row, n) in [(1, 1.0), (2, 2.0), (4, 3.0), (7, 4.0)] {
+        ws.write_number(row, 0, n).unwrap();
+        ws.write_number(row, 1, n).unwrap();
+    }
+    ws.write_string(8, 1, "PASS").unwrap();
+    wb.save(d.path().join("gap.xlsx")).unwrap();
+    let mut t = td("X", "gap.xlsx", Format::Xlsx, None);
+    let e = Engine::open(&proj(d.path(), vec![t.clone()])).unwrap();
+    assert_eq!(scalar(&e, "SELECT SUM(n) FROM X"), json!(10.0));
+    assert_eq!(scalar(&e, "SELECT COUNT(v) FROM X"), json!(5));
+    assert_eq!(col_type(&e, "X", "v"), "VARCHAR");
+    assert!(std::fs::read_dir(e.ext_guard.path())
+        .unwrap()
+        .next()
+        .is_none());
+    t.options.insert("range".into(), json!("A1:B2"));
+    let err = Engine::open(&proj(d.path(), vec![t])).err().unwrap();
+    assert!(err.to_string().contains("no option 'range'"), "{err}");
 }
 
 /// Dates, times and repeated or missing headings, read by Kalq's own reader.
@@ -275,7 +304,7 @@ fn xlsx_fallback_reads_dates_and_messy_headings() {
 
     let e = Engine::open_memory().unwrap();
     let t = td("X", "m.xlsx", Format::Xlsx, None);
-    register::load_xlsx_fallback(&e, "\"main\".\"X\"", &path.to_string_lossy(), &t).unwrap();
+    register::load_xlsx_cells(&e, "\"main\".\"X\"", &path.to_string_lossy(), &t).unwrap();
     let cols: Vec<(String, String)> = e
         .table_columns(None, "X")
         .unwrap()
@@ -320,7 +349,7 @@ fn xlsx_fallback_reads_dates_and_messy_headings() {
     }
 }
 
-/// What reading a file through the calamine fallback came to.
+/// What reading a file through Kalq's own reader came to.
 #[derive(Debug, PartialEq)]
 enum Outcome {
     Rows(i64),
@@ -342,7 +371,7 @@ fn damaged_file_child() {
     let name = path.file_name().unwrap().to_string_lossy().to_string();
     let e = Engine::open_memory().unwrap();
     let t = td("X", &name, Format::Xlsx, None);
-    match register::load_xlsx_fallback(&e, "\"main\".\"X\"", &path.to_string_lossy(), &t) {
+    match register::load_xlsx_cells(&e, "\"main\".\"X\"", &path.to_string_lossy(), &t) {
         Ok(()) => println!(
             "RESULT ROWS {}",
             scalar(&e, "SELECT COUNT(*) FROM X").as_i64().unwrap_or(-1)
@@ -351,7 +380,7 @@ fn damaged_file_child() {
     }
 }
 
-/// Reads `bytes` as a file called `name` through the calamine fallback, in a child process.
+/// Reads `bytes` as a file called `name` through Kalq's own reader, in a child process.
 /// A hang (no answer in 120 s: the child is killed) and a crash (the child ends without an
 /// answer: a panic, an abort, a failed allocation) are different panics of this function.
 /// On Linux the child may use at most 8 GiB of address space (`ulimit -v`), so a file that makes
@@ -1880,9 +1909,6 @@ fn text_dates_in_excel_text_cells() {
     }
     wb.save(d.path().join("x.xlsx")).unwrap();
     let e = Engine::open(&proj(d.path(), vec![td("X", "x.xlsx", Format::Xlsx, None)])).unwrap();
-    if e.ensure_ext("excel").is_err() {
-        return; // calamine fallback: no text-date conversion
-    }
     assert_eq!(
         text(&e, "SELECT CAST(\"when\" AS VARCHAR) FROM X WHERE n = 0"),
         "2026-04-03"
@@ -2202,8 +2228,6 @@ fn sparse_excel_dates_convert_and_sparse_notes_do_not() {
     for (c, h) in ["id", "when", "notes"].iter().enumerate() {
         ws.write_string(0, c as u16, *h).unwrap();
     }
-    // Blank text cells (" "): a column of truly missing cells followed by text is refused by
-    // read_xlsx itself ("Could not convert string ... to DOUBLE"), with or without Kalq.
     for i in 0..3000u32 {
         ws.write_number(i + 1, 0, f64::from(i)).unwrap();
         ws.write_string(i + 1, 1, " ").unwrap();
@@ -2214,9 +2238,6 @@ fn sparse_excel_dates_convert_and_sparse_notes_do_not() {
     ws.write_string(3001, 2, "Customer called").unwrap();
     wb.save(d.path().join("x.xlsx")).unwrap();
     let e = Engine::open(&proj(d.path(), vec![td("X", "x.xlsx", Format::Xlsx, None)])).unwrap();
-    if e.ensure_ext("excel").is_err() {
-        return; // calamine fallback: no text-date conversion
-    }
     assert_eq!(
         text(
             &e,
@@ -2310,9 +2331,6 @@ fn excel_sparse_notes_and_blank_columns_skip_the_date_pass() {
             def.options.insert((*k).into(), v.clone());
         }
         let e = Engine::open(&proj(d.path(), vec![def])).unwrap();
-        if e.ensure_ext("excel").is_err() {
-            return; // calamine fallback: no text-date handling at all
-        }
         assert_eq!(passes(&e), 0, "{extra:?}");
         assert!(e.take_warnings().is_empty(), "{extra:?}");
         assert!(e.date_columns(None, "N").is_empty(), "{extra:?}");
@@ -2469,11 +2487,17 @@ fn closed_engine_never_installs_even_from_a_populated_repository() {
         "SET custom_extension_repository={}",
         crate::quote_lit(repo.path().to_str().unwrap())
     );
-    // Control: an open engine does reach the repository (so the decoy is really consulted).
+    // Control: a plain INSTALL does reach the repository (so the decoy is really consulted).
     let open = Engine::open_memory().unwrap();
     open.exec(&repo_sql).unwrap();
-    let open_err = open.ensure_ext("httpfs").unwrap_err().to_string();
-    assert!(open_err.contains("not a DuckDB extension"), "{open_err}");
+    let raw = open.exec("INSTALL httpfs").unwrap_err().to_string();
+    assert!(raw.contains("not a DuckDB extension"), "{raw}");
+    // Kalq itself never installs, not even on an open engine.
+    for name in ["httpfs", "excel"] {
+        let err = open.ensure_ext(name).unwrap_err().to_string();
+        assert!(err.contains("cannot load DuckDB extension"), "{err}");
+        assert!(!err.contains("not a DuckDB extension"), "{err}");
+    }
     // Closed: the same engine and repository, but nothing is installed or even read.
     let closed = Engine::open_memory().unwrap();
     closed.exec(&repo_sql).unwrap();

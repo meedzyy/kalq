@@ -40,7 +40,7 @@ pub enum Command {
         #[arg(long)]
         name: Option<String>,
     },
-    /// Register a CSV/Parquet/JSON/XLSX/... file or URL as a table
+    /// Register a CSV/Parquet/JSON/XLSX/... file as a table
     Import {
         path: String,
         #[arg(long)]

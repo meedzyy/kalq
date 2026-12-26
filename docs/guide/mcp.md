@@ -62,7 +62,7 @@ The default is read-write. Pass `--read-only` explicitly to remove `kalq_create_
 | `kalq_eval` | yes | Evaluates a formula. Scalar formulas return a value; row formulas need `table`. | `formula`, `table`, `syntax` (`excel` or `sql`), `show_sql`, `save`, `limit` |
 | `kalq_chart` | yes | Returns standalone HTML inline in read-only mode. With write access it saves the HTML inside the project and returns its path. | `table` or `sql`, `mark`, `x`, `y`, `agg`, `color`, `size`, `time`, `title`, `out`, `save`, or a full `spec` object |
 | `kalq_analyze` | yes | Runs an analysis. | `spec` with `kind` set to `describe`, `corr`, `regress`, `ttest`, `anova`, `montecarlo`, `lifetable`, `chainladder`, `mack`, `bf`, `capecod` or `fit`, plus the fields for that kind |
-| `kalq_import` | no | Registers a file or URL as a table. Copies into `data/` unless `link` is true. | `path`, `name`, `format`, `namespace`, `link` |
+| `kalq_import` | no | Registers a file as a table. Copies into `data/` unless `link` is true. | `path`, `name`, `format`, `namespace`, `link` |
 | `kalq_export` | no | Exports a table or SQL result (format from the extension). | `out`, and `table` or `sql` |
 | `kalq_run` | no | Runs code in a language kernel. Executes arbitrary code. | `lang` (`python`, `js`, `r`, `julia`), `code`, `inputs`, `save_output`, `timeout_secs` (default 120) |
 | `kalq_bundle` | no | Writes a checksummed ZIP with saved charts rendered. The path must be inside the project. | `out`, `overwrite` |

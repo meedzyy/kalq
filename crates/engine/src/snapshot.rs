@@ -61,7 +61,7 @@ pub(crate) fn eligible(e: &Engine, t: &TableDef, loc: &str) -> bool {
     e.snapshots
         && matches!(
             t.format,
-            Format::Csv | Format::Tsv | Format::Json | Format::Ndjson | Format::Xlsx
+            Format::Csv | Format::Tsv | Format::Json | Format::Ndjson
         )
         && t.source.url.is_none()
         && !is_url(loc)
@@ -634,17 +634,6 @@ fn build(e: &Engine, t: &TableDef, loc: &str, out: &Path) -> Result<Meta> {
                 }
                 Err(er) => Err(er),
             }
-        }
-        Format::Xlsx => {
-            let args = opt_args(t, READER_SKIP, &[])?;
-            e.exec(&copy_sql(
-                &format!("SELECT * FROM read_xlsx({}{args})", quote_lit(loc)),
-                out,
-            ))?;
-            let mut meta = Meta::default();
-            let cols = date_sample(e, t, &parquet_from(out), None)?;
-            convert_dates(e, t, out, &cols, &mut meta)?;
-            Ok(meta)
         }
         f => Err(Error::Unsupported(format!("snapshot of {f:?}"))),
     }

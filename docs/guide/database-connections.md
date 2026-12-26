@@ -2,7 +2,7 @@
 
 Database connections are not available in Kalq 0.1; they arrive in a later version.
 
-This applies to SQLite files, DuckDB database files, Postgres and MySQL connections, including saved project sources and database discovery. CSV, TSV, Parquet, JSON, and Excel file sources remain available. HTTP can require the httpfs extension.
+This applies to SQLite files, DuckDB database files, Postgres and MySQL connections, including saved project sources and database discovery. CSV, TSV, Parquet, JSON, and Excel file sources remain available.
 
 The `db-connect` Cargo feature is for development and compatibility testing of the deferred feature. It is off by default. Release builds must omit it.
 

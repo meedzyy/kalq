@@ -48,7 +48,7 @@ kalq describe Sales
 kalq head Sales -n 3
 ```
 
-`kalq import` copies the file into `data/` and registers it as a table named after the file (`Sales`). Use `--name` to choose a different name, `--link` for a file kept inside the project, and `--format` if the extension is wrong. CSV, TSV, Parquet, JSON, NDJSON, XLSX and Arrow are supported, but HTTP and S3 imports can require an extra extension. We have not verified a successful remote import. [Database connections](database-connections.md) are unavailable in Kalq 0.1 and arrive in a later version.
+`kalq import` copies the file into `data/` and registers it as a table named after the file (`Sales`). Use `--name` to choose a different name, `--link` for a file kept inside the project, and `--format` if the extension is wrong. CSV, TSV, Parquet, JSON, NDJSON, XLSX and Arrow are supported. Kalq does not import from web addresses in this version. [Database connections](database-connections.md) are unavailable in Kalq 0.1 and arrive in a later version.
 
 Text dates such as `03/04/2026` are read day-first (3 April 2026), unless a column can only be month-first (it holds a value such as `04/13/2026`). ISO dates (`2026-04-03`) always work. Use `--date-order mdy` (or `dmy`, `ymd`, `auto`) to choose the order yourself. Kalq saves the choice with the table, and the import output lists each date column with the order it used.
 

@@ -119,7 +119,7 @@ Database connector integration tests require the optional `db-connect` feature. 
 What exists today, checked against `kalq --help` and the code:
 
 - **Projects.** `kalq init` creates a folder with `project.yaml` and `data/`. Plain text, git-friendly.
-- **Import.** Copy local CSV, TSV, Parquet, JSON, NDJSON, XLSX and Arrow/Feather files into a project. Use `--link` for files inside the project. A link outside it can fail when reopened. Web addresses (`http(s)://`, `s3://`) need an extra DuckDB extension, and we have not verified a successful import from one.
+- **Import.** Copy local CSV, TSV, Parquet, JSON, NDJSON, XLSX and Arrow/Feather files into a project. Use `--link` for files inside the project. A link outside it can fail when reopened. It does not import from web addresses in this version.
 - **Formulas & Measures.** Excel syntax with structured references (`Sales[Money Amount]`, `[@Column]` for row formulas), 128 registered functions (`SUMIFS`, `XLOOKUP`, `LET`, `IFS`, windows, statistics, text and dates), Excel criteria strings, Excel-style error values, and reusable **Measures**. A full SQL query works too (`--syntax sql`). Cross-table and cross-file references are supported.
 - **Data Model & Cleansing.** Persistent table relationships with grain-safe auto-joins, ambiguity detection, health checks, and Power Query-style cleansing pipelines (`kalq clean`) compiled to lazy DuckDB CTE views or materialized Parquet.
 - **SQL.** `kalq query` runs DuckDB SQL over project tables and can write the result to CSV, Parquet, JSON, NDJSON, XLSX or Arrow.
@@ -213,8 +213,8 @@ Licensed under the [Apache License, Version 2.0](LICENSE).
 ### Engine security in 0.1
 
 Locked engines restrict SQL operations such as `SET`, `RESET`, `LOAD` and `INSTALL`.
-Unlocked engine constructors are for trusted SQL only. HTTP and S3 can require the `httpfs` extension.
-A local XLSX file can be read and written offline. Without the `excel` extension, dates can stay as text and Kalq can skip the snapshot. Save the sheet as CSV if the date order matters.
+Unlocked engine constructors are for trusted SQL only.
+Kalq reads and writes XLSX files itself and never downloads a DuckDB extension, so it works the same with and without the internet.
 Only use trusted sources and explicitly permit network access when required.
 
 Build targets are Ubuntu 22.04 (glibc 2.35), macOS 12 or later and 64-bit Windows (Intel or AMD; the Windows version needed is not yet established). We tried Apple silicon with Chrome. We have not tried Intel Mac, macOS 12, either Linux build, Safari, or anything by hand on Windows. On Windows, Kalq does not open a project whose full path is over 240 characters, and does not load a table file with such a path (move the project to a shorter folder, for example straight under `C:\`), and a link or junction in `data` that leads outside the project stops the whole project from opening (on Mac and Linux only that file is refused); a link made after the project is open is not noticed by that check. On every system a table is one file: a table file that is not there is named in the message, and if the missing name holds `*` or `?`, the message adds that several files must be added one by one (on Windows it says only that, in place of "can't find"). These Windows rules are written, not yet seen working; see `docs/known-limits.md`.

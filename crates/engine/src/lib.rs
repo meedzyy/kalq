@@ -490,7 +490,7 @@ pub struct Engine {
     /// Private empty extension directory this engine points DuckDB at (removed on drop).
     pub(crate) ext_guard: Arc<extensions::ExtGuard>,
     /// Set on the one network-enabled engine (see [`remote`]): URL and database-server reads only,
-    /// and no Rust-side file reader (Arrow IPC, the XLSX fallback) may run on it.
+    /// and no Rust-side file reader (Arrow IPC, XLSX) may run on it.
     pub(crate) network: bool,
     /// Set once a locked or inspection engine has finished opening: `ensure_ext` then never
     /// runs `INSTALL`.
@@ -751,8 +751,7 @@ impl Engine {
 
     /// Open a restricted inspection engine. Only `cfg.sqlite_extension_dir` is honoured;
     /// other runtime settings use defaults. Inspection limits
-    /// still apply. Extensions such as `excel` are downloaded while the engine opens, even for a
-    /// local file.
+    /// still apply. No extension is ever downloaded.
     pub fn open_inspection_with(
         paths: &[&Path],
         extensions: &[LocalExtension],

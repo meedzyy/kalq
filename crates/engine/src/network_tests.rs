@@ -404,7 +404,7 @@ fn network_engine_runs_no_payload() {
     }
 }
 
-/// An Arrow IPC file and the XLSX fallback are opened by Kalq's own code, outside DuckDB's file
+/// An Arrow IPC file and an XLSX file are opened by Kalq's own code, outside DuckDB's file
 /// system and its allowed lists, so neither may run for a URL or on the network engine
 /// (`format: arrow` with `url: /home/victim/private.arrow`).
 #[test]
@@ -446,7 +446,7 @@ fn arrow_and_xlsx_fallback_refuse_the_network_path() {
     assert!(err.contains("URL"), "{err}");
     let t = table("x", Format::Xlsx, Source::default());
     for (engine, p) in [(&net, path), (&local, "https://example.com/a.xlsx")] {
-        let err = crate::register::load_xlsx_fallback(engine, "main.x", p, &t)
+        let err = crate::register::load_xlsx_cells(engine, "main.x", p, &t)
             .expect_err("xlsx fallback on the network path")
             .to_string();
         assert!(
