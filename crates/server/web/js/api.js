@@ -1,5 +1,7 @@
 // Session token management, API fetch wrappers, and shared UI utilities.
 
+import { parseExact } from "./exact-json.js";
+
 const TOKEN_KEY = "kalq-studio-token";
 
 function initToken() {
@@ -34,7 +36,7 @@ export async function apiFetch(path, options = {}) {
   const text = await res.text();
   let json;
   try {
-    json = JSON.parse(text);
+    json = parseExact(text);
   } catch (_) {
     throw new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`);
   }

@@ -1139,3 +1139,113 @@ fn max_and_min_of_a_column_with_times() {
     assert_eq!(value("=COUNT(Log[at])").trim_end_matches(".0"), "2");
     assert!(value("=MAX(Log[at])-MIN(Log[at])").starts_with("177.229"));
 }
+
+/// Long numbers (parcels, invoices, meters) keep every digit: 20 digits stay text, 16 to 19 digits
+/// are compared exactly by the filters.
+#[test]
+fn long_numbers_keep_every_digit() {
+    let (d, mut ctx) = sales_project();
+    std::fs::write(
+        d.path().join("long.csv"),
+        "parcel,meter,share\n\
+         10000000000000000000,9007199254740992,0.5\n\
+         10000000000000000001,9007199254740993,0.25\n",
+    )
+    .unwrap();
+    let imported = ops::import(
+        &mut ctx,
+        &ImportArgs {
+            path: d.path().join("long.csv").display().to_string(),
+            name: Some("Long".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let said = serde_json::to_string(&imported).unwrap();
+    assert!(
+        said.contains("'parcel'") && said.contains("no digit is lost"),
+        "{said}"
+    );
+    let check = |ctx: &Ctx| {
+        let r = ctx
+            .engine
+            .query("SELECT parcel, meter, share FROM Long ORDER BY share")
+            .unwrap();
+        assert_eq!(
+            r.rows,
+            vec![
+                vec![
+                    json!("10000000000000000001"),
+                    json!(9007199254740993_i64),
+                    json!(0.25)
+                ],
+                vec![
+                    json!("10000000000000000000"),
+                    json!(9007199254740992_i64),
+                    json!(0.5)
+                ],
+            ]
+        );
+        let found = |op: &str, value: &str| {
+            ops::rows(
+                ctx,
+                &ops::RowsArgs {
+                    table: "Long".into(),
+                    offset: 0,
+                    limit: None,
+                    sort_col: None,
+                    sort_dir: None,
+                    filters: vec![ops::RowFilter {
+                        column: "meter".into(),
+                        op: op.into(),
+                        value: Some(value.into()),
+                    }],
+                },
+            )
+            .unwrap()
+            .filtered_rows
+        };
+        assert_eq!(found("eq", "9007199254740993"), 1);
+        assert_eq!(found("neq", "9007199254740993"), 1);
+        assert_eq!(found("gt", "9007199254740992"), 1);
+        assert_eq!(found("lte", "9007199254740992"), 1);
+        assert_eq!(found("gt", "5"), 2);
+    };
+    check(&ctx);
+    // And after the project is opened again.
+    drop(ctx);
+    check(&Ctx::open(d.path(), &Default::default(), false).unwrap());
+}
+
+/// A cell too large for the exact comparison is still found.
+#[test]
+fn exact_filter_keeps_very_large_values() {
+    let (d, mut ctx) = sales_project();
+    std::fs::write(d.path().join("big.csv"), "v\n1e40\n1.5\n").unwrap();
+    ops::import(
+        &mut ctx,
+        &ImportArgs {
+            path: d.path().join("big.csv").display().to_string(),
+            name: Some("Big".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let r = ops::rows(
+        &ctx,
+        &ops::RowsArgs {
+            table: "Big".into(),
+            offset: 0,
+            limit: None,
+            sort_col: None,
+            sort_dir: None,
+            filters: vec![ops::RowFilter {
+                column: "v".into(),
+                op: "gt".into(),
+                value: Some("1234567890123456".into()),
+            }],
+        },
+    )
+    .unwrap();
+    assert_eq!(r.filtered_rows, 1);
+}

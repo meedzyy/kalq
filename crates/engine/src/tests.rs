@@ -2568,3 +2568,36 @@ fn count_failures_refuses_a_hostile_type() {
         .unwrap();
     assert_eq!(pwned.rows[0][0], json!(0));
 }
+
+/// Whole numbers beyond 64 bits stay text, with and without a snapshot, and Kalq says so.
+#[test]
+fn numbers_beyond_64_bits_stay_text() {
+    let long = "9".repeat(45);
+    for extra in [vec![], vec![("snapshot", json!(false))]] {
+        let d = tempfile::tempdir().unwrap();
+        fs::write(
+            d.path().join("l.csv"),
+            format!("a,b,c\n10000000000000000000,{long},7\n10000000000000000001,{long},8\n"),
+        )
+        .unwrap();
+        let mut def = td("l", "l.csv", Format::Csv, None);
+        for (k, v) in extra {
+            def.options.insert(k.into(), v);
+        }
+        let p = proj(d.path(), vec![def]);
+        let e = Engine::open(&p).unwrap();
+        assert_eq!(
+            scalar(&e, "SELECT COUNT(DISTINCT a) FROM l"),
+            json!(2),
+            "a digit was lost"
+        );
+        assert_eq!(scalar(&e, "SELECT MAX(b) FROM l"), json!(long));
+        assert_eq!(scalar(&e, "SELECT SUM(c) FROM l"), json!(15));
+        let w = e.take_warnings();
+        assert_eq!(
+            w.iter().filter(|w| w.contains("no digit is lost")).count(),
+            2,
+            "{w:?}"
+        );
+    }
+}

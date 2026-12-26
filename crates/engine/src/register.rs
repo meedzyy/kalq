@@ -496,6 +496,13 @@ impl Engine {
         );
         let mut overrides = std::collections::BTreeMap::new();
         let mut warnings = Vec::new();
+        let (long, candidates): (Vec<_>, Vec<_>) = candidates
+            .into_iter()
+            .partition(|(_, ty)| snapshot::is_long(ty));
+        for (name, _) in long {
+            warnings.push(snapshot::long_warning(&t.name, &name));
+            overrides.insert(name, "VARCHAR".to_string());
+        }
         let failed = snapshot::count_failures(self, &raw, &candidates)?;
         for ((name, ty), count) in candidates.iter().zip(failed) {
             if count > 0 {

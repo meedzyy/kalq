@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// Bump when the snapshot layout or the typing rules change.
-pub(crate) const SNAPSHOT_VERSION: u32 = 3;
+pub(crate) const SNAPSHOT_VERSION: u32 = 4;
 /// DuckDB's native row-group size: one row group per scan task.
 const ROW_GROUP_SIZE: u32 = 122_880;
 /// Error-driven column demotions before falling back to one whole-file type check.
@@ -62,6 +62,26 @@ pub(crate) fn eligible(e: &Engine, t: &TableDef, loc: &str) -> bool {
         && t.source.url.is_none()
         && !is_url(loc)
         && t.options.get("snapshot") != Some(&Value::Bool(false))
+        && !asks_for_long(t)
+}
+
+/// Whole-number types beyond 64 bits. Parquet has none of them: DuckDB writes HUGEINT as DOUBLE,
+/// and two different 20-digit numbers become the same one.
+pub(crate) fn is_long(ty: &str) -> bool {
+    matches!(ty, "HUGEINT" | "UHUGEINT" | "BIGNUM" | "VARINT")
+}
+
+/// The project itself asks for such a type: the file is then read directly, without a snapshot.
+fn asks_for_long(t: &TableDef) -> bool {
+    ["types", "columns"]
+        .iter()
+        .any(|k| match t.options.get(*k) {
+            Some(Value::Object(m)) => m
+                .values()
+                .filter_map(Value::as_str)
+                .any(|ty| is_long(&ty.trim().to_uppercase())),
+            _ => false,
+        })
 }
 
 /// DuckDB readers glob their path argument. A local file whose own name holds glob
@@ -845,6 +865,13 @@ pub(crate) fn count_failures(
     Ok(r.rows[0].iter().map(|v| v.as_u64().unwrap_or(0)).collect())
 }
 
+/// A column of whole numbers with 19 digits or more: nearly always an identifier.
+pub(crate) fn long_warning(table: &str, col: &str) -> String {
+    format!(
+        "table '{table}', column '{col}': holds whole numbers too long to calculate with exactly; kept as text so that no digit is lost"
+    )
+}
+
 pub(crate) fn lost_warning(table: &str, col: &str, ty: &str, n: u64) -> String {
     format!(
         "table '{table}', column '{col}': auto-typing as {ty} would lose {n} non-empty values; retained VARCHAR"
@@ -894,7 +921,10 @@ fn build_csv(e: &Engine, t: &TableDef, loc: &str, out: &Path) -> Result<Meta> {
         .filter(|(_, ty)| ty == "BOOLEAN")
         .cloned()
         .collect();
-    let mut demoted: BTreeMap<String, String> = BTreeMap::new();
+    // Numbers too long for 64 bits stay text (see `is_long`).
+    let (long, candidates): (Vec<_>, Vec<_>) =
+        candidates.into_iter().partition(|(_, ty)| is_long(ty));
+    let mut demoted: BTreeMap<String, String> = long.into_iter().collect();
     let mut retries = 0;
     let mut checked = false;
     loop {
@@ -995,10 +1025,14 @@ fn build_csv(e: &Engine, t: &TableDef, loc: &str, out: &Path) -> Result<Meta> {
     if dates::enabled(t) {
         convert_dates(e, t, out, &date_cols, &mut meta)?;
     }
+    for (c, _) in meta.demoted.iter().filter(|(_, ty)| is_long(ty)) {
+        meta.warnings.push(long_warning(&t.name, c));
+    }
     // One columnar pass over the text-read columns: strict-boolean check + lost values.
     let lossy: Vec<(String, String)> = meta
         .demoted
         .iter()
+        .filter(|(_, ty)| !is_long(ty))
         .map(|(c, ty)| (c.clone(), ty.clone()))
         .chain(bools.iter().cloned())
         .collect();
