@@ -852,3 +852,26 @@ fn ranked_colour_keeps_natural_product_order_across_dashboard_exports() {
         assert_eq!(ranked["series"][i]["data"], values);
     }
 }
+
+/// Sums beyond 64 bits still show on a tile, and an offline page finds a long choice by its key.
+#[test]
+fn long_whole_numbers_on_tiles_and_offline_pages() {
+    let tmp = tempfile::tempdir().unwrap();
+    ops::init(tmp.path(), Some("test")).unwrap();
+    let ctx = ops::Ctx::open(tmp.path(), &EngineConfig::default(), false).unwrap();
+    let d=kalq_core::Dashboard::from_yaml("name: long\nparameters:\n- {id: k, kind: select, values: [1, 9007199254740993], default: 1}\npages:\n- id: main\n  tiles:\n  - id: big\n    kind: kpi\n    sql: SELECT * FROM (VALUES (18446744073709551616::HUGEINT), (36893488147419103232::HUGEINT)) t(v)\n  - id: ids\n    kind: table\n    sql: SELECT {{k}} AS id\n").unwrap();
+    put(&ctx, "long", &d).unwrap();
+    let r = render(&ctx, "long", &RenderRequest::default()).unwrap();
+    assert_eq!(
+        r["tiles"][0]["kpi"]["value"],
+        json!(36893488147419103232_f64),
+        "{r}"
+    );
+    assert_eq!(
+        r["tiles"][0]["kpi"]["delta"],
+        json!(18446744073709551616_f64)
+    );
+    let html = export(&ctx, "long").unwrap();
+    assert!(html.contains(r#""[\"9007199254740993\"]""#));
+    assert!(html.contains(r#"[["9007199254740993"]]"#));
+}

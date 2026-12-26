@@ -1243,6 +1243,11 @@ fn exact_filters_leave_other_cells_alone() {
         &format!("v\nx\n{nines}\n{next}\n"),
     );
     assert_eq!(found(&ctx, "Text", "v", "eq", &nines), 1);
+    ctx.engine
+        .exec("CREATE OR REPLACE VIEW Scaled AS SELECT unnest([9007199254740992, 9007199254740993])::DECIMAL(38,1) AS v")
+        .unwrap();
+    assert_eq!(found(&ctx, "Scaled", "v", "eq", "9007199254740993"), 1);
+    assert_eq!(found(&ctx, "Scaled", "v", "gt", "9007199254740992"), 1);
 }
 
 /// Studio's criteria box compares the same way.
@@ -1268,6 +1273,7 @@ fn criteria_compare_long_numbers_exactly() {
     assert_eq!(n("<>9007199254740993"), json!(2));
     assert_eq!(n(">9007199254740992"), json!(1));
     assert_eq!(n("9007199254740993..9007199254740999"), json!(1));
+    assert_eq!(n("9007199254740993.0"), json!(1));
     assert_eq!(n("<6"), json!(1));
 }
 
@@ -1279,8 +1285,9 @@ fn rounded_long_numbers_are_reported() {
         d.path(),
         &mut ctx,
         "Mix",
-        "id,x\n9007199254740993,1.5\n0.5,2.5\n",
+        "id,x,y\n9007199254740993,1.5,9007199254740993.0\n0.5,2.5,1\n",
     );
+    assert!(said.contains("column 'y'"), "{said}");
     assert!(
         said.contains("column 'id'") && said.contains("rounded"),
         "{said}"

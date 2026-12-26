@@ -12,7 +12,8 @@ impl Engine {
     /// become DECIMAL(38,0), or text when one of their values has 39 digits.
     pub fn exact_for_parquet(&self, select: &str) -> String {
         // What cannot be described is left alone: the COPY itself reports the fault.
-        let Ok(cols) = self.query(&format!("DESCRIBE {select}")) else {
+        // Two equal headings: DuckDB renames the second one in the subquery, so ask for those names.
+        let Ok(cols) = self.query(&format!("DESCRIBE SELECT * FROM ({select})")) else {
             return select.to_owned();
         };
         let long: Vec<String> = cols
@@ -47,8 +48,8 @@ impl Engine {
         format!("SELECT * REPLACE ({}) FROM ({select})", casts.join(", "))
     }
 
-    /// DOUBLE columns of `from` holding whole numbers of 2^53 and more, `below` a limit.
-    pub(crate) fn long_doubles(&self, from: &str, below: &str) -> Result<Vec<String>> {
+    /// DOUBLE columns of `from` holding whole numbers of 2^53 and more, `upto` a limit.
+    pub(crate) fn long_doubles(&self, from: &str, upto: &str) -> Result<Vec<String>> {
         let cols: Vec<String> = self
             .query(&format!("DESCRIBE SELECT * FROM {from}"))?
             .rows
@@ -63,7 +64,7 @@ impl Engine {
             .iter()
             .map(|c| {
                 let c = quote_ident(c);
-                format!("COUNT(*) FILTER (WHERE abs({c}) >= {EXACT} AND abs({c}) < {below} AND trunc({c}) = {c})")
+                format!("COUNT(*) FILTER (WHERE abs({c}) >= {EXACT} AND abs({c}) <= {upto} AND trunc({c}) = {c})")
             })
             .collect();
         let r = self.query(&format!("SELECT {} FROM {from}", counts.join(", ")))?;
@@ -82,7 +83,7 @@ impl Engine {
             .map(|c| {
                 let c = format!("trim({})", quote_ident(c));
                 format!(
-                    "COUNT(*) FILTER (WHERE regexp_full_match({c}, '[+-]?[0-9]{{16,38}}') AND TRY_CAST({c} AS BIGNUM) <> TRY_CAST(TRY_CAST({c} AS DOUBLE) AS BIGNUM))"
+                    "COUNT(*) FILTER (WHERE regexp_full_match({c}, '[+-]?[0-9]{{16,}}(\\.0*)?') AND TRY_CAST({c} AS BIGNUM) <> TRY_CAST(TRY_CAST({c} AS DOUBLE) AS BIGNUM))"
                 )
             })
             .collect();
@@ -96,21 +97,31 @@ impl Engine {
 /// the same as a number; NULL when a cell is no number.
 pub fn compare_sql(col: &str, op: &str, val: &str, n: f64) -> String {
     let approx = format!("TRY_CAST({col} AS DOUBLE) {op} {n}");
-    let v = val.trim();
+    // 9007199254740993.0 is a whole number too.
+    let v = match val.trim().split_once('.') {
+        Some((whole, zeros)) if zeros.bytes().all(|b| b == b'0') => whole,
+        _ => val.trim(),
+    };
     let digits = v.strip_prefix(['-', '+']).unwrap_or(v);
     if digits.len() < 16 || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return approx;
     }
     let text = format!("trim(CAST({col} AS VARCHAR))");
     format!(
-        "CASE WHEN regexp_full_match({text}, '[+-]?[0-9]+') THEN TRY_CAST({text} AS BIGNUM) {op} CAST({} AS BIGNUM) ELSE {approx} END",
+        "CASE WHEN regexp_full_match({text}, '[+-]?[0-9]+(\\.0*)?') THEN TRY_CAST({text} AS BIGNUM) {op} CAST({} AS BIGNUM) ELSE {approx} END",
         quote_lit(v)
     )
 }
 
 pub(crate) fn rounded_warning(table: &str, col: &str, n: u64) -> String {
     format!(
-        "table '{table}', column '{col}': {n} long whole numbers were rounded, because the column also holds decimal numbers; if they are identifiers, import the column as text (VARCHAR)"
+        "table '{table}', column '{col}': {n} long whole numbers were rounded, because the column is read as decimal numbers; if they are identifiers, import the column as text (VARCHAR)"
+    )
+}
+
+pub(crate) fn text_warning(table: &str, col: &str) -> String {
+    format!(
+        "table '{table}', column '{col}': holds whole numbers of 39 digits, too long to calculate with; the column is text now and sorts as text"
     )
 }
 

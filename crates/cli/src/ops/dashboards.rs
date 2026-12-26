@@ -322,7 +322,12 @@ fn tile(
         let i = data
             .col_index_ignore_case("v")
             .ok_or_else(|| OpError::invalid("KPI needs column v"))?;
-        let spark: Vec<_> = data.rows.iter().map(|r| r[i].clone()).collect();
+        // A whole number beyond 64 bits arrives as text; the tile shows a rounded amount.
+        let number = |v: &Value| match v.as_str().and_then(|s| s.parse::<i128>().ok()) {
+            Some(n) if i64::try_from(n).is_err() => json!(n as f64),
+            _ => v.clone(),
+        };
+        let spark: Vec<_> = data.rows.iter().map(|r| number(&r[i])).collect();
         let value = spark.last().and_then(Value::as_f64);
         let prev = spark.iter().rev().nth(1).and_then(Value::as_f64);
         let delta = value.zip(prev).map(|(v, p)| v - p);

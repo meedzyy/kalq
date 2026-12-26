@@ -759,6 +759,11 @@ pub(crate) fn register(e: &Engine, project: &Project, t: &TableDef) -> Result<()
                 .warnings
                 .extend(snap.meta.warnings.iter().cloned());
         }
+        e.state
+            .lock()
+            .unwrap()
+            .warnings
+            .extend(snap.meta.always.iter().cloned());
         record_dates(e, t, snap.meta.dates.clone());
         view(snapshot::select(&snap))
     };

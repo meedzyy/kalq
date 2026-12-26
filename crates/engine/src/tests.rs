@@ -2621,3 +2621,20 @@ fn long_results_keep_every_digit() {
     );
     assert_eq!(scalar(&e, "SELECT 1e30::DOUBLE"), json!(1e30));
 }
+
+/// A saved table whose numeric column has to become text says so on every opening.
+#[test]
+fn a_39_digit_number_makes_the_column_text_and_is_reported() {
+    let d = tempfile::tempdir().unwrap();
+    let long = format!("1{}", "0".repeat(38));
+    fs::write(d.path().join("l.csv"), format!("a\n9\n{long}\n")).unwrap();
+    let mut def = td("l", "l.csv", Format::Csv, None);
+    def.options.insert("types_checked".into(), json!(true));
+    let p = proj(d.path(), vec![def]);
+    for _ in 0..2 {
+        let e = Engine::open(&p).unwrap();
+        assert_eq!(scalar(&e, "SELECT a FROM l WHERE a <> '9'"), json!(long));
+        let w = e.take_warnings();
+        assert!(w.iter().any(|w| w.contains("39 digits")), "{w:?}");
+    }
+}

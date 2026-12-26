@@ -222,7 +222,10 @@ pub(super) fn payload(ctx: &Ctx, name: &str) -> Result<Snapshot> {
                     r.filters
                         .insert(d.filters[i].id.clone(), combo[selects.len() + k].clone());
                 }
-                keys.push(serde_json::to_string(&combo)?);
+                // The page looks a selection up by its values as they are in the payload.
+                let mut key = json!(combo);
+                keep_digits(&mut key);
+                keys.push(serde_json::to_string(&key)?);
                 jobs.push(prepare(
                     ctx, &d, &r, t, &resolved, &values, &bindings, &catalog,
                 ));
@@ -407,7 +410,8 @@ pub(super) fn export(ctx: &Ctx, name: &str, assets: &OfflineAssets) -> Result<St
     Ok(html)
 }
 
-/// JavaScript rounds whole numbers beyond 2^53: outside chart options they travel as text.
+/// JavaScript rounds whole numbers beyond 2^53: outside charts and KPI amounts they
+/// travel as text.
 fn keep_digits(v: &mut serde_json::Value) {
     use serde_json::Value;
     match v {
@@ -420,7 +424,7 @@ fn keep_digits(v: &mut serde_json::Value) {
         Value::Array(a) => a.iter_mut().for_each(keep_digits),
         Value::Object(o) => o
             .iter_mut()
-            .filter(|(k, _)| k.as_str() != "option")
+            .filter(|(k, _)| !matches!(k.as_str(), "option" | "charts" | "kpi"))
             .for_each(|(_, x)| keep_digits(x)),
         _ => {}
     }

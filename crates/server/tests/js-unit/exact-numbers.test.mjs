@@ -19,6 +19,10 @@ describe("parseExact", () => {
     assert.equal(r.t.length, 9e6);
     assert.equal(r.id, "9007199254740993");
     assert.equal(r.option.v, 9007199254740994);
+    const t = parseExact(JSON.stringify({ note: "\n\\\"".repeat(2e6), kpi: { value: 9007199254740994 }, id: "x" }).replace('"x"', "12345678901234567890"));
+    assert.equal(t.note.length, 6e6);
+    assert.equal(t.kpi.value, 9007199254740994);
+    assert.equal(t.id, "12345678901234567890");
   });
   it("is JSON.parse for everything else, faults included", () => {
     assert.deepEqual(parseExact('{"a":[1,2.5,null,true]}'), { a: [1, 2.5, null, true] });

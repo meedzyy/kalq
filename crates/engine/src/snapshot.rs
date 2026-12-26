@@ -42,6 +42,9 @@ pub(crate) struct Meta {
     #[serde(default)]
     pub casts: BTreeMap<String, String>,
     pub warnings: Vec<String>,
+    /// Said on every opening, also for a table whose types were checked before.
+    #[serde(default)]
+    pub always: Vec<String>,
     /// Text columns converted to dates while building (informational: never read into SQL).
     #[serde(default)]
     pub dates: Vec<DateColumn>,
@@ -1003,8 +1006,21 @@ fn build_csv(e: &Engine, t: &TableDef, loc: &str, out: &Path) -> Result<Meta> {
     if dates::enabled(t) {
         convert_dates(e, t, out, &date_cols, &mut meta)?;
     }
+    if candidates.iter().any(|(_, ty)| ty == "HUGEINT") {
+        let now = e.query(&format!("DESCRIBE SELECT * FROM {}", parquet_from(out)))?;
+        for (c, _) in candidates.iter().filter(|(c, ty)| {
+            ty == "HUGEINT"
+                && !meta.demoted.contains_key(c)
+                && now
+                    .rows
+                    .iter()
+                    .any(|r| r[0].as_str() == Some(c) && r[1].as_str() == Some("VARCHAR"))
+        }) {
+            meta.always.push(long::text_warning(&t.name, c));
+        }
+    }
     // Long whole numbers among decimal ones: the column is DOUBLE and rounds them. Say so.
-    let doubles = e.long_doubles(&parquet_from(out), "1e38")?;
+    let doubles = e.long_doubles(&parquet_from(out), "1e300")?;
     if !doubles.is_empty() {
         let raw_args = opt_args(
             t,

@@ -1059,3 +1059,28 @@ fn export_parquet_long_numbers_keep_every_digit() {
         .unwrap();
     assert_eq!(r.rows[0][0], serde_json::json!(2));
 }
+
+/// Two equal headings: only the long column is touched.
+#[test]
+fn export_parquet_with_two_equal_headings_keeps_both() {
+    let e = Engine::open_memory().unwrap();
+    let d = tempfile::tempdir().unwrap();
+    let p = d.path().join("two.parquet");
+    export(
+        &e,
+        "SELECT 0.5 AS v, 9223372036854775809::HUGEINT AS v",
+        ExportFormat::Parquet,
+        &p,
+    )
+    .unwrap();
+    let r = e
+        .query(&format!("SELECT * FROM read_parquet('{}')", p.display()))
+        .unwrap();
+    assert_eq!(
+        r.rows[0],
+        vec![
+            serde_json::json!(0.5),
+            serde_json::json!(9223372036854775809_u64)
+        ]
+    );
+}
