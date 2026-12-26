@@ -524,6 +524,10 @@ export class CleanView {
       banner.hidden = false;
       banner.className = "cl-banner error";
       banner.textContent = `Step ${err.index + 1} (${stepTitle(this.steps[err.index] || {})}) failed: ${err.message}. Showing data before it.`;
+    } else if (p.warnings?.length) {
+      banner.hidden = false;
+      banner.className = "cl-banner error";
+      banner.textContent = p.warnings.join(" · ");
     } else if (p.upto < p.steps.length - 1) {
       const s = p.upto < 0 ? "the source" : `step ${p.upto + 1}: ${stepTitle(this.steps[p.upto] || {})}`;
       banner.hidden = false;
@@ -605,7 +609,7 @@ export class CleanView {
     o.typeHint = (c) => {
       const p = this.profFor(c);
       if (p?.inferred_type === "date" && p.kind === "text") return { to: p.date_format?.includes("%H") ? "datetime" : "date", format: p.date_format || "" };
-      if (p?.inferred_type === "number" && p.kind === "text") return { to: p.integral ? "integer" : "number", format: "" };
+      if (p?.inferred_type === "number" && p.kind === "text") return { to: p.integral ? "integer" : "number", format: "", decimal: p.decimal || "." };
       if (p?.inferred_type === "boolean" && p.kind === "text") return { to: "boolean", format: "" };
       return {};
     };
@@ -675,6 +679,7 @@ export class CleanView {
           <label class="cl-radio"><input type="radio" name="cl-mat" value="table"><span><strong>Materialised snapshot</strong><small>Writes a Parquet file now. Fastest to query, does not follow source changes.</small></span></label>
         </div>
         <div class="cl-counts"><div><small>Before</small><strong>${Number(before).toLocaleString()}</strong><span>rows</span></div><div class="cl-arrow">→</div><div><small>After</small><strong>${Number(last ?? 0).toLocaleString()}</strong><span>rows</span></div><div class="cl-counts-note muted">${this.steps.filter((s) => s.enabled !== false).length} active step${this.steps.filter((s) => s.enabled !== false).length === 1 ? "" : "s"}. The raw data is never modified.</div></div>
+        ${(this.preview.warnings || []).map((w) => `<div class="cl-prev-err">${esc(w)}</div>`).join("")}
         <div class="cl-prev-err" id="cl-save-err" hidden></div>
       </div>
       <div class="modal-footer"><button type="button" class="btn btn-secondary" data-act="close">Cancel</button><button type="button" class="btn btn-primary" id="cl-save-ok">Save</button></div>`;
