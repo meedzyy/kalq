@@ -21,14 +21,11 @@ From `app/desktop`, package with:
 CARGO_BUILD_JOBS=4 npx --yes @tauri-apps/cli@2 build --bundles app
 ```
 
-Tauri's build configuration enables `bundled`, forwarding to kalq-server/bundled for static DuckDB and self-contained bundles. This builds DuckDB C++ and can take 10–20 minutes. Use `--bundles dmg`, `msi,nsis`, or `deb,appimage` on the matching OS. The `Desktop bundles` workflow (`.github/workflows/desktop.yml`) builds unsigned bundles only when someone starts it by hand; no tag starts it, and no release includes the desktop app yet. It fetches the Tauri command-line tool from npm at run time without a pinned version. Signing and notarization need credentials that this repository does not have.
+Tauri's build configuration enables `bundled`, forwarding to kalq-server/bundled for static DuckDB and self-contained bundles. This builds DuckDB C++ and can take 10–20 minutes. Use `--bundles dmg`, `nsis`, or `deb,appimage` on the matching OS. The `Desktop bundles` workflow (`.github/workflows/desktop.yml`) builds unsigned bundles only when someone starts it by hand; no tag starts it, and no release includes the desktop app yet. It fetches the Tauri command-line tool from npm at run time, in the version named in the workflow. On Windows it then installs Kalq, starts it, reads tables and removes it again (`packaging/windows/app_smoke.py`). Signing and notarization need credentials that this repository does not have.
 
-**Not released, and its libraries are older.** The desktop app is not part of any release. Its own library list (`src-tauri/Cargo.lock`) has not been raised yet: it still holds the older calamine, rust_xlsxwriter, wasmtime and serde_json that the main programs have left behind because of known security reports. Raise it (`cargo update -p ... --precise`, with network) before any desktop bundle is built for others.
+**Not released.** The desktop app is not part of any release. Its own library list (`src-tauri/Cargo.lock`) has to follow the main one: inside `app/desktop/src-tauri` run `cargo update -p <library> --precise <version>` with the versions of the main `Cargo.lock`, never edit the file by hand.
 
-How to update it, on GitHub and not by hand: in a checkout with network access run, inside `app/desktop/src-tauri`,
-`cargo update -p calamine -p rust_xlsxwriter -p wasmtime -p wasmtime-wasi -p serde_json` (add `--precise <version>` to
-one library at a time to pin it), read the changed lines of `Cargo.lock`, and commit them in a pull request so that the
-checks run. The file is never edited by hand, and `cargo build --locked` in that folder fails until it has been updated.
+**The Windows installer** installs for one user, without administrator rights, into that user's `AppData\Local\Kalq`, and downloads nothing. If Microsoft's WebView2 is missing, Kalq says so when it starts. Projects made by the app are in `AppData\Roaming\org.kalq.studio` unless the person chose another folder. Removing Kalq in Windows' list of apps leaves projects where they are.
 
 **Licences.** `THIRD-PARTY.md` lists the libraries of the three command-line programs only. The desktop app has its own dependencies (`src-tauri/Cargo.lock`, among them Tauri and, on Linux, some libraries under MPL or LGPL terms) that are not listed there. They must be listed before any desktop bundle is released.
 

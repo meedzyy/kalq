@@ -311,6 +311,18 @@ fn main() {
             std::thread::park();
         }
     }
+    // Kalq fetches nothing by itself, so it says what is missing instead of loading it.
+    #[cfg(windows)]
+    if tauri::webview_version().is_err() {
+        rfd::MessageDialog::new()
+            .set_title("Kalq")
+            .set_level(rfd::MessageLevel::Warning)
+            .set_description(
+                "Kalq needs a part of Windows called Microsoft Edge WebView2 Runtime, and this computer doesn't have it. Windows 11 normally does.\n\nKalq doesn't download it for you. It is free on Microsoft's own site: search for \"WebView2 Runtime\" at microsoft.com. Then start Kalq again.",
+            )
+            .show();
+        std::process::exit(1);
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
@@ -340,7 +352,10 @@ fn main() {
                     report(app.handle(), error);
                     app.handle().exit(0);
                 } else {
-                    return Err(error);
+                    // A damaged last project must not keep Kalq from starting.
+                    let example = sample(&storage_dir(app.handle(), false)?)?;
+                    open(app.handle(), example)?;
+                    report(app.handle(), error);
                 }
             }
             Ok(())
