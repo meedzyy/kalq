@@ -1251,6 +1251,14 @@ fn exact_filters_leave_other_cells_alone() {
         .unwrap();
     assert_eq!(found(&ctx, "Single", "v", "eq", "9007199254740992"), 1);
     assert_eq!(found(&ctx, "Single", "v", "eq", "9007199000000000"), 0);
+    assert_eq!(found(&ctx, "Single", "v", "eq", "9007199254740993"), 0);
+    assert_eq!(found(&ctx, "Single", "v", "lt", "9007199254740993"), 1);
+    ctx.engine
+        .exec("CREATE OR REPLACE VIEW Large AS SELECT 1152921504606846976::DOUBLE AS v")
+        .unwrap();
+    assert_eq!(found(&ctx, "Large", "v", "eq", "1152921504606846976"), 1);
+    assert_eq!(found(&ctx, "Large", "v", "eq", "1152921504606846977"), 0);
+    assert_eq!(found(&ctx, "Large", "v", "lt", "1152921504606846977"), 1);
     assert_eq!(found(&ctx, "Scaled", "v", "eq", "9007199254740993"), 1);
     assert_eq!(found(&ctx, "Scaled", "v", "gt", "9007199254740992"), 1);
 }

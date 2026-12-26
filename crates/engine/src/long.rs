@@ -106,10 +106,13 @@ pub fn compare_sql(col: &str, op: &str, val: &str, n: f64) -> String {
     if digits.len() < 16 || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return approx;
     }
-    // A FLOAT shows fewer digits than it holds (9007199000000000.0): compared as DOUBLE.
-    let text = format!("trim(CAST({col} AS VARCHAR))");
+    // FLOAT and DOUBLE don't show every digit they hold (9007199000000000.0, 1.15e+18); BIGNUM does.
+    let d = format!("TRY_CAST({col} AS DOUBLE)");
+    let text = format!(
+        "trim(CASE WHEN typeof({col}) IN ('FLOAT', 'DOUBLE') AND {d} = trunc({d}) THEN COALESCE(CAST(TRY_CAST({d} AS BIGNUM) AS VARCHAR), CAST({col} AS VARCHAR)) ELSE CAST({col} AS VARCHAR) END)"
+    );
     format!(
-        "CASE WHEN typeof({col}) <> 'FLOAT' AND regexp_full_match({text}, '[+-]?[0-9]+(\\.0*)?') THEN TRY_CAST({text} AS BIGNUM) {op} CAST({} AS BIGNUM) ELSE {approx} END",
+        "CASE WHEN regexp_full_match({text}, '[+-]?[0-9]+(\\.0*)?') THEN TRY_CAST({text} AS BIGNUM) {op} CAST({} AS BIGNUM) ELSE {approx} END",
         quote_lit(v)
     )
 }
