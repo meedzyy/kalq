@@ -60,6 +60,11 @@ pub fn export(engine: &Engine, sql: &str, format: ExportFormat, out: &Path) -> R
 }
 
 pub(crate) fn copy_to(engine: &Engine, sql: &str, out: &Path, opts: &str) -> Result<u64> {
+    let sql = if opts.contains("FORMAT parquet") {
+        engine.exact_for_parquet(sql)
+    } else {
+        sql.to_owned()
+    };
     let r = engine.query(&format!(
         "COPY ({sql}) TO {} ({opts})",
         quote_lit(&out.to_string_lossy())
@@ -183,7 +188,15 @@ fn prepare(col: &ArrayRef) -> Result<ColW> {
     use DataType::*;
     let ce = |e: kalq_engine::arrow::error::ArrowError| Error::Engine(e.to_string());
     Ok(match col.data_type() {
-        Int8 | Int16 | Int32 | Int64 | UInt8 | UInt16 | UInt32 | UInt64 | Float32 | Float64 => {
+        Int64 | UInt64 => {
+            let opts = FormatOptions::default();
+            let f = ArrayFormatter::try_new(col.as_ref(), &opts).map_err(ce)?;
+            let v = (0..col.len())
+                .map(|i| (!col.is_null(i)).then(|| f.value(i).to_string()))
+                .collect();
+            ColW::Fmt(v, true)
+        }
+        Int8 | Int16 | Int32 | UInt8 | UInt16 | UInt32 | Float32 | Float64 => {
             let a = cast(col, &Float64).map_err(ce)?;
             ColW::Num(a.as_any().downcast_ref::<Float64Array>().unwrap().clone())
         }
@@ -267,7 +280,11 @@ fn write_batch(
                 }
                 ColW::Fmt(v, numeric) => {
                     if let Some(s) = &v[i] {
-                        match (numeric, s.parse::<f64>()) {
+                        // Excel rounds a longer whole number (2^53): it is written as text.
+                        let rounds = s
+                            .parse::<i128>()
+                            .is_ok_and(|x| x.unsigned_abs() > 9_007_199_254_740_992);
+                        match (*numeric && !rounds, s.parse::<f64>()) {
                             (true, Ok(x)) => ws.write_number(r, c, x).map_err(xerr)?,
                             _ => ws.write_string(r, c, s).map_err(xerr)?,
                         };

@@ -867,7 +867,9 @@ pub fn criteria_sql(col: &str, text: &str) -> String {
     if let Some((lo, hi)) = text.split_once("..") {
         if let (Ok(a), Ok(b)) = (lo.trim().parse::<f64>(), hi.trim().parse::<f64>()) {
             return format!(
-                "(TRY_CAST({col} AS DOUBLE) >= {a} AND TRY_CAST({col} AS DOUBLE) <= {b})"
+                "({} AND {})",
+                kalq_engine::compare_sql(col, ">=", lo, a),
+                kalq_engine::compare_sql(col, "<=", hi, b)
             );
         }
     }
@@ -905,11 +907,15 @@ pub fn criteria_sql(col: &str, text: &str) -> String {
         if n.is_finite() {
             return match op {
                 None | Some("=") => format!(
-                    "(TRY_CAST({col} AS DOUBLE) = {n} OR {txt} = {})",
+                    "({} OR {txt} = {})",
+                    kalq_engine::compare_sql(col, "=", rest, n),
                     kalq_engine::quote_lit(&rest.to_lowercase())
                 ),
-                Some("<>") => format!("(TRY_CAST({col} AS DOUBLE) IS DISTINCT FROM {n})"),
-                Some(o) => format!("(TRY_CAST({col} AS DOUBLE) {o} {n})"),
+                Some("<>") => format!(
+                    "(({}) IS DISTINCT FROM TRUE)",
+                    kalq_engine::compare_sql(col, "=", rest, n)
+                ),
+                Some(o) => format!("({})", kalq_engine::compare_sql(col, o, rest, n)),
             };
         }
     }

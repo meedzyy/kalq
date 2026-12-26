@@ -681,6 +681,8 @@
     };
     return [columns.map(q).join(","), ...rows.map((r) => r.map(q).join(","))].join("\n") + "\n";
   }
+  // Long whole numbers arrive as text, so that no digit is lost.
+  const isWhole = (v) => (typeof v === "number" ? Number.isSafeInteger(v) : typeof v === "string" && /^-?\d+$/.test(v));
   function sortRows(rows, i, dir) {
     return rows.slice().sort((a, b) => {
       const x = a[i];
@@ -688,6 +690,11 @@
       if (x === y) return 0;
       if (x === null || x === undefined) return 1;
       if (y === null || y === undefined) return -1;
+      if (isWhole(x) && isWhole(y)) {
+        const p = BigInt(x);
+        const q = BigInt(y);
+        return p === q ? 0 : (p < q ? -1 : 1) * dir;
+      }
       return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true })) * dir;
     });
   }

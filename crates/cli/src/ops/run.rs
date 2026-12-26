@@ -182,7 +182,8 @@ pub(crate) fn save_table(ctx: &mut Ctx, name: &str, batches: &[RecordBatch]) -> 
     let copy = res.map_err(|e| OpError::new("engine", e)).and_then(|_| {
         ctx.engine
             .exec(&format!(
-                "COPY {q} TO {} (FORMAT PARQUET, COMPRESSION ZSTD)",
+                "COPY ({}) TO {} (FORMAT PARQUET, COMPRESSION ZSTD)",
+                ctx.engine.exact_for_parquet(&format!("SELECT * FROM {q}")),
                 kalq_engine::quote_lit(&path.to_string_lossy())
             ))
             .map_err(OpError::from)

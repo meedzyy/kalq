@@ -1140,112 +1140,156 @@ fn max_and_min_of_a_column_with_times() {
     assert!(value("=MAX(Log[at])-MIN(Log[at])").starts_with("177.229"));
 }
 
-/// Long numbers (parcels, invoices, meters) keep every digit: 20 digits stay text, 16 to 19 digits
-/// are compared exactly by the filters.
-#[test]
-fn long_numbers_keep_every_digit() {
-    let (d, mut ctx) = sales_project();
-    std::fs::write(
-        d.path().join("long.csv"),
-        "parcel,meter,share\n\
-         10000000000000000000,9007199254740992,0.5\n\
-         10000000000000000001,9007199254740993,0.25\n",
-    )
-    .unwrap();
-    let imported = ops::import(
-        &mut ctx,
+fn import_text(d: &Path, ctx: &mut Ctx, name: &str, text: &str) -> String {
+    let path = d.join(format!("{name}.csv"));
+    std::fs::write(&path, text).unwrap();
+    let r = ops::import(
+        ctx,
         &ImportArgs {
-            path: d.path().join("long.csv").display().to_string(),
-            name: Some("Long".into()),
+            path: path.display().to_string(),
+            name: Some(name.into()),
             ..Default::default()
         },
     )
     .unwrap();
-    let said = serde_json::to_string(&imported).unwrap();
-    assert!(
-        said.contains("'parcel'") && said.contains("no digit is lost"),
-        "{said}"
-    );
-    let check = |ctx: &Ctx| {
-        let r = ctx
-            .engine
-            .query("SELECT parcel, meter, share FROM Long ORDER BY share")
-            .unwrap();
-        assert_eq!(
-            r.rows,
-            vec![
-                vec![
-                    json!("10000000000000000001"),
-                    json!(9007199254740993_i64),
-                    json!(0.25)
-                ],
-                vec![
-                    json!("10000000000000000000"),
-                    json!(9007199254740992_i64),
-                    json!(0.5)
-                ],
-            ]
-        );
-        let found = |op: &str, value: &str| {
-            ops::rows(
-                ctx,
-                &ops::RowsArgs {
-                    table: "Long".into(),
-                    offset: 0,
-                    limit: None,
-                    sort_col: None,
-                    sort_dir: None,
-                    filters: vec![ops::RowFilter {
-                        column: "meter".into(),
-                        op: op.into(),
-                        value: Some(value.into()),
-                    }],
-                },
-            )
-            .unwrap()
-            .filtered_rows
-        };
-        assert_eq!(found("eq", "9007199254740993"), 1);
-        assert_eq!(found("neq", "9007199254740993"), 1);
-        assert_eq!(found("gt", "9007199254740992"), 1);
-        assert_eq!(found("lte", "9007199254740992"), 1);
-        assert_eq!(found("gt", "5"), 2);
-    };
-    check(&ctx);
-    // And after the project is opened again.
-    drop(ctx);
-    check(&Ctx::open(d.path(), &Default::default(), false).unwrap());
+    serde_json::to_string(&r).unwrap()
 }
 
-/// A cell too large for the exact comparison is still found.
-#[test]
-fn exact_filter_keeps_very_large_values() {
-    let (d, mut ctx) = sales_project();
-    std::fs::write(d.path().join("big.csv"), "v\n1e40\n1.5\n").unwrap();
-    ops::import(
-        &mut ctx,
-        &ImportArgs {
-            path: d.path().join("big.csv").display().to_string(),
-            name: Some("Big".into()),
-            ..Default::default()
-        },
-    )
-    .unwrap();
-    let r = ops::rows(
-        &ctx,
+fn found(ctx: &Ctx, table: &str, column: &str, op: &str, value: &str) -> u64 {
+    ops::rows(
+        ctx,
         &ops::RowsArgs {
-            table: "Big".into(),
+            table: table.into(),
             offset: 0,
             limit: None,
             sort_col: None,
             sort_dir: None,
             filters: vec![ops::RowFilter {
-                column: "v".into(),
-                op: "gt".into(),
-                value: Some("1234567890123456".into()),
+                column: column.into(),
+                op: op.into(),
+                value: Some(value.into()),
             }],
         },
     )
-    .unwrap();
-    assert_eq!(r.filtered_rows, 1);
+    .unwrap()
+    .filtered_rows
+}
+
+/// Long numbers (parcels, invoices, meters) keep every digit, stay numbers, and are compared
+/// digit for digit by the filters.
+#[test]
+fn long_numbers_keep_every_digit() {
+    let (d, mut ctx) = sales_project();
+    import_text(
+        d.path(),
+        &mut ctx,
+        "Long",
+        "parcel,meter\n9,9007199254740992\n10000000000000000000,9007199254740993\n10000000000000000001,5\n",
+    );
+    let check = |ctx: &Ctx| {
+        let r = ctx
+            .engine
+            .query("SELECT MAX(parcel), COUNT(DISTINCT parcel), MAX(parcel) + 9223372036854775807 FROM Long")
+            .unwrap();
+        assert_eq!(
+            r.rows[0],
+            vec![
+                json!(10000000000000000001_u64),
+                json!(3),
+                json!("19223372036854775808")
+            ]
+        );
+        for (op, n) in [("eq", 1), ("neq", 2), ("gt", 0), ("lte", 3)] {
+            assert_eq!(
+                found(ctx, "Long", "meter", op, "9007199254740993"),
+                n,
+                "{op}"
+            );
+        }
+        assert_eq!(
+            found(ctx, "Long", "parcel", "eq", "10000000000000000001"),
+            1
+        );
+        assert_eq!(
+            found(ctx, "Long", "parcel", "gt", "10000000000000000000"),
+            1
+        );
+        assert_eq!(found(ctx, "Long", "parcel", "gt", "8"), 3);
+    };
+    check(&ctx);
+    drop(ctx);
+    check(&Ctx::open(d.path(), &Default::default(), false).unwrap());
+}
+
+/// The exact comparison leaves decimal numbers, very large values and texts as they were.
+#[test]
+fn exact_filters_leave_other_cells_alone() {
+    let (d, mut ctx) = sales_project();
+    import_text(d.path(), &mut ctx, "One", "v\n1000000000000001.0\n");
+    assert_eq!(found(&ctx, "One", "v", "eq", "1000000000000001"), 1);
+    assert_eq!(found(&ctx, "One", "v", "neq", "1000000000000001"), 0);
+    assert_eq!(found(&ctx, "One", "v", "gt", "1000000000000001"), 0);
+    import_text(d.path(), &mut ctx, "Big", "v\n1e40\n1.0000001\n");
+    assert_eq!(found(&ctx, "Big", "v", "gt", "1234567890123456"), 1);
+    assert_eq!(found(&ctx, "Big", "v", "gt", "0000000000000001"), 2);
+    import_text(d.path(), &mut ctx, "Mixed", "v\nx\n9007199254740993\n");
+    assert_eq!(found(&ctx, "Mixed", "v", "neq", "9007199254740993"), 1);
+    let nines = "9".repeat(32);
+    let next = format!("1{}", "0".repeat(32));
+    import_text(
+        d.path(),
+        &mut ctx,
+        "Text",
+        &format!("v\nx\n{nines}\n{next}\n"),
+    );
+    assert_eq!(found(&ctx, "Text", "v", "eq", &nines), 1);
+}
+
+/// Studio's criteria box compares the same way.
+#[test]
+fn criteria_compare_long_numbers_exactly() {
+    let (d, mut ctx) = sales_project();
+    import_text(
+        d.path(),
+        &mut ctx,
+        "Ids",
+        "v\n9007199254740992\n9007199254740993\n5\n",
+    );
+    let n = |text: &str| {
+        let w = ops::formulas::criteria_sql("v", text);
+        ctx.engine
+            .query(&format!("SELECT COUNT(*) FROM Ids WHERE {w}"))
+            .unwrap()
+            .rows[0][0]
+            .clone()
+    };
+    assert_eq!(n("=9007199254740993"), json!(1));
+    assert_eq!(n("9007199254740993"), json!(1));
+    assert_eq!(n("<>9007199254740993"), json!(2));
+    assert_eq!(n(">9007199254740992"), json!(1));
+    assert_eq!(n("9007199254740993..9007199254740999"), json!(1));
+    assert_eq!(n("<6"), json!(1));
+}
+
+/// Where a long number does have to be rounded, the import says so and names the column.
+#[test]
+fn rounded_long_numbers_are_reported() {
+    let (d, mut ctx) = sales_project();
+    let said = import_text(
+        d.path(),
+        &mut ctx,
+        "Mix",
+        "id,x\n9007199254740993,1.5\n0.5,2.5\n",
+    );
+    assert!(
+        said.contains("column 'id'") && said.contains("rounded"),
+        "{said}"
+    );
+    let quiet = import_text(
+        d.path(),
+        &mut ctx,
+        "Fine",
+        "x\n1e20\n9007199254740992\n0.5\n",
+    );
+    assert!(!quiet.contains("rounded"), "{quiet}");
 }

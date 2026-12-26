@@ -10,7 +10,7 @@ import { NotebookView } from "./notebook.js";
 import { ChartBuilder } from "./charts.js";
 import { DashboardView } from "./dashboard.js";
 import { DashApp } from "./dash-app.js";
-import { formatDisplayNumber, importDatesNote, stripInferredUnits } from "./format.js";
+import { formatDisplayNumber, importDatesNote, importWarningsNote, stripInferredUnits } from "./format.js";
 import { confirmDialog, triggerUndo, undoToast, warningBox } from "./ui.js";
 import { CommandPalette, MOD } from "./palette.js";
 import { renderOnboarding, showShortcuts } from "./help.js";
@@ -555,6 +555,8 @@ async function uploadFiles(files) {
         const note = importDatesNote(res);
         toast(`Imported "${res.table}" (${res.row_count.toLocaleString()} rows)${note ? "; " + note : ""}`, "success");
       }
+      const warned = importWarningsNote(res);
+      if (warned) toast(`${file.name}: ${warned}`, "error");
       last = res.table;
       ok += 1;
     } catch (err) {

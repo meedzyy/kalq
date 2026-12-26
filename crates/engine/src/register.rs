@@ -496,18 +496,12 @@ impl Engine {
         );
         let mut overrides = std::collections::BTreeMap::new();
         let mut warnings = Vec::new();
-        let (long, candidates): (Vec<_>, Vec<_>) = candidates
-            .into_iter()
-            .partition(|(_, ty)| snapshot::is_long(ty));
-        for (name, _) in long {
-            warnings.push(snapshot::long_warning(&t.name, &name));
-            overrides.insert(name, "VARCHAR".to_string());
-        }
         let failed = snapshot::count_failures(self, &raw, &candidates)?;
         for ((name, ty), count) in candidates.iter().zip(failed) {
-            if count > 0 {
+            // BIGNUM (40 digits and more) has no form of its own outside DuckDB: text, as in a snapshot.
+            if count > 0 || ty == "BIGNUM" {
                 overrides.insert(name.clone(), "VARCHAR".to_string());
-                if ty != "BOOLEAN" {
+                if ty != "BOOLEAN" && count > 0 {
                     warnings.push(snapshot::lost_warning(&t.name, name, ty, count));
                 }
             }

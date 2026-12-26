@@ -1012,3 +1012,50 @@ fn linked_import_saves_an_ordinary_windows_path() {
         Some(saved_path.as_str())
     );
 }
+
+/// Excel rounds whole numbers beyond 2^53: they are written as text, all others as numbers.
+#[test]
+fn export_xlsx_long_numbers_keep_every_digit() {
+    let e = Engine::open_memory().unwrap();
+    let d = tempfile::tempdir().unwrap();
+    let p = d.path().join("long.xlsx");
+    export(
+        &e,
+        "SELECT 9007199254740993::BIGINT AS a, 12::BIGINT AS b, 10000000000000000001::HUGEINT AS c, 1.5::DECIMAL(9,2) AS d",
+        ExportFormat::Xlsx,
+        &p,
+    )
+    .unwrap();
+    let r = read_xlsx(&p);
+    assert_eq!(
+        r.get((1, 0)),
+        Some(&calamine::Data::String("9007199254740993".into()))
+    );
+    assert_eq!(r.get((1, 1)), Some(&calamine::Data::Float(12.0)));
+    assert_eq!(
+        r.get((1, 2)),
+        Some(&calamine::Data::String("10000000000000000001".into()))
+    );
+    assert_eq!(r.get((1, 3)), Some(&calamine::Data::Float(1.5)));
+}
+
+#[test]
+fn export_parquet_long_numbers_keep_every_digit() {
+    let e = Engine::open_memory().unwrap();
+    let d = tempfile::tempdir().unwrap();
+    let p = d.path().join("long.parquet");
+    export(
+        &e,
+        "SELECT 10000000000000000000::HUGEINT + i AS a FROM range(2) t(i)",
+        ExportFormat::Parquet,
+        &p,
+    )
+    .unwrap();
+    let r = e
+        .query(&format!(
+            "SELECT COUNT(DISTINCT a) FROM read_parquet('{}')",
+            p.display()
+        ))
+        .unwrap();
+    assert_eq!(r.rows[0][0], serde_json::json!(2));
+}

@@ -107,7 +107,17 @@ fn fmt_column(col: &ArrayRef, rows: &mut [Vec<Value>], off: usize, numeric: bool
                 let v = if numeric {
                     s.parse::<i64>()
                         .map(Value::from)
-                        .or_else(|_| s.parse::<f64>().map(num_f64))
+                        .or_else(|_| s.parse::<u64>().map(Value::from))
+                        .or_else(|er| {
+                            // A whole number beyond 64 bits keeps its digits, as text.
+                            if s.trim_start_matches('-')
+                                .bytes()
+                                .all(|b| b.is_ascii_digit())
+                            {
+                                return Err(er.to_string());
+                            }
+                            s.parse::<f64>().map(num_f64).map_err(|e| e.to_string())
+                        })
                         .unwrap_or(Value::String(s))
                 } else {
                     Value::String(s)

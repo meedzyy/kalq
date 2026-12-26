@@ -10,6 +10,7 @@
 //! conversion error is the offending column demoted to VARCHAR and the read retried.
 
 use crate::dates::{self, DateColumn};
+use crate::long;
 use crate::register::{is_url, opt_args, READER_SKIP};
 use crate::{quote_ident, quote_lit, Engine};
 use kalq_core::{Error, Format, Project, Result, TableDef};
@@ -62,26 +63,6 @@ pub(crate) fn eligible(e: &Engine, t: &TableDef, loc: &str) -> bool {
         && t.source.url.is_none()
         && !is_url(loc)
         && t.options.get("snapshot") != Some(&Value::Bool(false))
-        && !asks_for_long(t)
-}
-
-/// Whole-number types beyond 64 bits. Parquet has none of them: DuckDB writes HUGEINT as DOUBLE,
-/// and two different 20-digit numbers become the same one.
-pub(crate) fn is_long(ty: &str) -> bool {
-    matches!(ty, "HUGEINT" | "UHUGEINT" | "BIGNUM" | "VARINT")
-}
-
-/// The project itself asks for such a type: the file is then read directly, without a snapshot.
-fn asks_for_long(t: &TableDef) -> bool {
-    ["types", "columns"]
-        .iter()
-        .any(|k| match t.options.get(*k) {
-            Some(Value::Object(m)) => m
-                .values()
-                .filter_map(Value::as_str)
-                .any(|ty| is_long(&ty.trim().to_uppercase())),
-            _ => false,
-        })
 }
 
 /// DuckDB readers glob their path argument. A local file whose own name holds glob
@@ -620,13 +601,22 @@ fn build(e: &Engine, t: &TableDef, loc: &str, out: &Path) -> Result<Meta> {
             };
             let run = |def: &TableDef| -> Result<()> {
                 let args = opt_args(def, READER_SKIP, &[("format", fmt)])?;
-                e.exec(&copy_sql(
-                    &format!("SELECT * FROM read_json_auto({}{args})", quote_lit(loc)),
-                    out,
-                ))
+                let select = format!("SELECT * FROM read_json_auto({}{args})", quote_lit(loc));
+                e.exec(&copy_sql(&e.exact_for_parquet(&select), out))
+            };
+            let meta = || -> Result<Meta> {
+                Ok(Meta {
+                    // Beyond 21 digits a DOUBLE is a measurement, not an identifier.
+                    warnings: e
+                        .long_doubles(&parquet_from(out), "1e21")?
+                        .iter()
+                        .map(|c| long::json_warning(&t.name, c))
+                        .collect(),
+                    ..Default::default()
+                })
             };
             match run(t) {
-                Ok(()) => Ok(Meta::default()),
+                Ok(()) => meta(),
                 // Sampled inference failed later in the file: infer over every record.
                 Err(er)
                     if !t.options.contains_key("sample_size")
@@ -637,7 +627,7 @@ fn build(e: &Engine, t: &TableDef, loc: &str, out: &Path) -> Result<Meta> {
                     let mut def = t.clone();
                     def.options.insert("sample_size".into(), Value::from(-1));
                     run(&def).map_err(|_| er)?;
-                    Ok(Meta::default())
+                    meta()
                 }
                 Err(er) => Err(er),
             }
@@ -865,13 +855,6 @@ pub(crate) fn count_failures(
     Ok(r.rows[0].iter().map(|v| v.as_u64().unwrap_or(0)).collect())
 }
 
-/// A column of whole numbers with 19 digits or more: nearly always an identifier.
-pub(crate) fn long_warning(table: &str, col: &str) -> String {
-    format!(
-        "table '{table}', column '{col}': holds whole numbers too long to calculate with exactly; kept as text so that no digit is lost"
-    )
-}
-
 pub(crate) fn lost_warning(table: &str, col: &str, ty: &str, n: u64) -> String {
     format!(
         "table '{table}', column '{col}': auto-typing as {ty} would lose {n} non-empty values; retained VARCHAR"
@@ -921,10 +904,7 @@ fn build_csv(e: &Engine, t: &TableDef, loc: &str, out: &Path) -> Result<Meta> {
         .filter(|(_, ty)| ty == "BOOLEAN")
         .cloned()
         .collect();
-    // Numbers too long for 64 bits stay text (see `is_long`).
-    let (long, candidates): (Vec<_>, Vec<_>) =
-        candidates.into_iter().partition(|(_, ty)| is_long(ty));
-    let mut demoted: BTreeMap<String, String> = long.into_iter().collect();
+    let mut demoted: BTreeMap<String, String> = BTreeMap::new();
     let mut retries = 0;
     let mut checked = false;
     loop {
@@ -941,10 +921,8 @@ fn build_csv(e: &Engine, t: &TableDef, loc: &str, out: &Path) -> Result<Meta> {
             def.options.insert("types".into(), Value::Object(types));
         }
         let args = opt_args(&def, READER_SKIP, csv_defaults(t))?;
-        let sql = copy_sql(
-            &format!("SELECT * FROM read_csv_auto({}{args})", quote_lit(loc)),
-            out,
-        );
+        let select = format!("SELECT * FROM read_csv_auto({}{args})", quote_lit(loc));
+        let sql = copy_sql(&e.exact_for_parquet(&select), out);
         let err = match e.exec(&sql) {
             Ok(()) => break,
             Err(er) => er,
@@ -1025,14 +1003,33 @@ fn build_csv(e: &Engine, t: &TableDef, loc: &str, out: &Path) -> Result<Meta> {
     if dates::enabled(t) {
         convert_dates(e, t, out, &date_cols, &mut meta)?;
     }
-    for (c, _) in meta.demoted.iter().filter(|(_, ty)| is_long(ty)) {
-        meta.warnings.push(long_warning(&t.name, c));
+    // Long whole numbers among decimal ones: the column is DOUBLE and rounds them. Say so.
+    let doubles = e.long_doubles(&parquet_from(out), "1e38")?;
+    if !doubles.is_empty() {
+        let raw_args = opt_args(
+            t,
+            &[
+                READER_SKIP,
+                &["auto_type_candidates", "all_varchar", "types", "columns"],
+            ]
+            .concat(),
+            csv_defaults(t),
+        )?;
+        let raw = format!(
+            "read_csv_auto({}{raw_args}, all_varchar=true)",
+            quote_lit(loc)
+        );
+        // Names the person gave with `columns` are not in the raw read: then nothing is said.
+        if let Ok(counts) = e.count_rounded(&raw, &doubles) {
+            for (c, n) in doubles.iter().zip(counts).filter(|(_, n)| *n > 0) {
+                meta.warnings.push(long::rounded_warning(&t.name, c, n));
+            }
+        }
     }
     // One columnar pass over the text-read columns: strict-boolean check + lost values.
     let lossy: Vec<(String, String)> = meta
         .demoted
         .iter()
-        .filter(|(_, ty)| !is_long(ty))
         .map(|(c, ty)| (c.clone(), ty.clone()))
         .chain(bools.iter().cloned())
         .collect();

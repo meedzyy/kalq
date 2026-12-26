@@ -2569,35 +2569,55 @@ fn count_failures_refuses_a_hostile_type() {
     assert_eq!(pwned.rows[0][0], json!(0));
 }
 
-/// Whole numbers beyond 64 bits stay text, with and without a snapshot, and Kalq says so.
+/// Whole numbers beyond 64 bits keep every digit, with and without a snapshot, also when the
+/// person set the type.
 #[test]
-fn numbers_beyond_64_bits_stay_text() {
+fn numbers_beyond_64_bits_keep_every_digit() {
     let long = "9".repeat(45);
-    for extra in [vec![], vec![("snapshot", json!(false))]] {
+    let max = "170141183460469231731687303715884105727";
+    for extra in [
+        vec![],
+        vec![("snapshot", json!(false))],
+        vec![("types", json!({"a": "HUGEINT"}))],
+        vec![("types", json!({"a": "INT128"}))],
+    ] {
         let d = tempfile::tempdir().unwrap();
         fs::write(
             d.path().join("l.csv"),
-            format!("a,b,c\n10000000000000000000,{long},7\n10000000000000000001,{long},8\n"),
+            format!("a,b,m,c\n10000000000000000000,{long},{max},7\n10000000000000000001,{long},{max},8\n"),
         )
         .unwrap();
         let mut def = td("l", "l.csv", Format::Csv, None);
-        for (k, v) in extra {
+        for (k, v) in extra.clone() {
             def.options.insert(k.into(), v);
         }
-        let p = proj(d.path(), vec![def]);
-        let e = Engine::open(&p).unwrap();
+        let e = Engine::open(&proj(d.path(), vec![def])).unwrap();
         assert_eq!(
-            scalar(&e, "SELECT COUNT(DISTINCT a) FROM l"),
-            json!(2),
-            "a digit was lost"
-        );
-        assert_eq!(scalar(&e, "SELECT MAX(b) FROM l"), json!(long));
-        assert_eq!(scalar(&e, "SELECT SUM(c) FROM l"), json!(15));
-        let w = e.take_warnings();
-        assert_eq!(
-            w.iter().filter(|w| w.contains("no digit is lost")).count(),
-            2,
-            "{w:?}"
+            e.query("SELECT COUNT(DISTINCT a), MAX(a), MAX(b), MAX(m), SUM(c) FROM l")
+                .unwrap()
+                .rows[0],
+            vec![
+                json!(2),
+                json!(10000000000000000001_u64),
+                json!(long),
+                json!(max),
+                json!(15)
+            ],
+            "{extra:?}"
         );
     }
+}
+
+#[test]
+fn long_results_keep_every_digit() {
+    let e = Engine::open_memory().unwrap();
+    assert_eq!(
+        scalar(&e, "SELECT 9223372036854775809::HUGEINT"),
+        json!(9223372036854775809_u64)
+    );
+    assert_eq!(
+        scalar(&e, "SELECT -9223372036854775809::HUGEINT"),
+        json!("-9223372036854775809")
+    );
+    assert_eq!(scalar(&e, "SELECT 1e30::DOUBLE"), json!(1e30));
 }

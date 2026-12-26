@@ -397,7 +397,8 @@ pub fn create_table(ctx: &mut Ctx, mut def: CreateTable) -> Result<CreatedTable>
                 return Err(OpError::invalid("materialized output already exists"));
             }
             ctx.engine.exec(&format!(
-                "COPY ({sql}) TO {} (FORMAT PARQUET)",
+                "COPY ({}) TO {} (FORMAT PARQUET)",
+                ctx.engine.exact_for_parquet(&sql),
                 quote_lit(&path.to_string_lossy())
             ))?;
             let result = super::import(
@@ -528,7 +529,8 @@ fn update(ctx: &mut Ctx, defs: Vec<CreateTable>, index: usize) -> Result<()> {
             ));
         }
         if let Err(e) = ctx.engine.exec(&format!(
-            "COPY ({sql}) TO {} (FORMAT PARQUET)",
+            "COPY ({}) TO {} (FORMAT PARQUET)",
+            ctx.engine.exact_for_parquet(&sql),
             quote_lit(&temp.to_string_lossy())
         )) {
             let _ = std::fs::remove_file(&temp);

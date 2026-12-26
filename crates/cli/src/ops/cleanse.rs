@@ -2712,7 +2712,8 @@ pub fn query_save(ctx: &mut Ctx, name: &str, query: &Value) -> Result<Value> {
             std::fs::create_dir_all(d).map_err(|e| OpError::new("io", e.to_string()))?;
         }
         ctx.engine.exec(&format!(
-            "COPY ({sql}) TO {} (FORMAT PARQUET)",
+            "COPY ({}) TO {} (FORMAT PARQUET)",
+            ctx.engine.exact_for_parquet(&sql),
             ql(&p.display().to_string())
         ))?;
         format!(

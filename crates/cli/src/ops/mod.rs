@@ -973,21 +973,6 @@ pub struct RowsOut {
     pub limit: usize,
 }
 
-/// `col op number` as SQL. A whole number of 16 to 32 digits is compared digit for digit: as a
-/// DOUBLE, 9007199254740993 also equals 9007199254740992. Cells that do not fit fall back.
-fn compare(col: &str, op: &str, val: &str, n: f64) -> String {
-    let approx = format!("TRY_CAST({col} AS DOUBLE) {op} {n}");
-    let v = val.trim();
-    let digits = v.strip_prefix(['-', '+']).unwrap_or(v);
-    if (16..=32).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit()) {
-        return format!(
-            "COALESCE(TRY_CAST({col} AS DECIMAL(38,6)) {op} CAST({} AS DECIMAL(38,6)), {approx})",
-            kalq_engine::quote_lit(v)
-        );
-    }
-    approx
-}
-
 fn build_filter_clause(f: &RowFilter, col_exists: &dyn Fn(&str) -> bool) -> Result<String> {
     if !col_exists(&f.column) {
         return Err(OpError::invalid(format!(
@@ -1020,7 +1005,7 @@ fn build_filter_clause(f: &RowFilter, col_exists: &dyn Fn(&str) -> bool) -> Resu
                 if n.is_finite() {
                     format!(
                         "({} OR CAST({col} AS VARCHAR) = {})",
-                        compare(&col, "=", val, n),
+                        kalq_engine::compare_sql(&col, "=", val, n),
                         kalq_engine::quote_lit(val)
                     )
                 } else {
@@ -1034,8 +1019,8 @@ fn build_filter_clause(f: &RowFilter, col_exists: &dyn Fn(&str) -> bool) -> Resu
             if let Ok(n) = val.parse::<f64>() {
                 if n.is_finite() {
                     format!(
-                        "({} AND CAST({col} AS VARCHAR) != {})",
-                        compare(&col, "!=", val, n),
+                        "(COALESCE({}, {col} IS NOT NULL) AND CAST({col} AS VARCHAR) != {})",
+                        kalq_engine::compare_sql(&col, "!=", val, n),
                         kalq_engine::quote_lit(val)
                     )
                 } else {
@@ -1054,7 +1039,7 @@ fn build_filter_clause(f: &RowFilter, col_exists: &dyn Fn(&str) -> bool) -> Resu
             };
             if let Ok(n) = val.parse::<f64>() {
                 if n.is_finite() {
-                    compare(&col, sql_op, val, n)
+                    kalq_engine::compare_sql(&col, sql_op, val, n)
                 } else {
                     format!(
                         "CAST({col} AS VARCHAR) {sql_op} {}",

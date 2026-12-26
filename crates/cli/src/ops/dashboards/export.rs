@@ -363,7 +363,8 @@ fn needs_gl(json: &str) -> bool {
 }
 
 pub(super) fn export(ctx: &Ctx, name: &str, assets: &OfflineAssets) -> Result<String> {
-    let payload = payload(ctx, name)?;
+    let mut payload = payload(ctx, name)?;
+    keep_digits(&mut payload);
     let raw = serde_json::to_string(&payload)?;
     if raw.len() > MAX_BYTES {
         return Err(OpError::invalid(format!(
@@ -404,6 +405,25 @@ pub(super) fn export(ctx: &Ctx, name: &str, assets: &OfflineAssets) -> Result<St
     html.push_str(&data);
     html.push_str(";\nwindow.KalqOffline.mount(payload,document.getElementById('kalq-root'));</script></body></html>");
     Ok(html)
+}
+
+/// JavaScript rounds whole numbers beyond 2^53: outside chart options they travel as text.
+fn keep_digits(v: &mut serde_json::Value) {
+    use serde_json::Value;
+    match v {
+        Value::Number(n) => {
+            let long = n.as_i64().map(i64::unsigned_abs).or_else(|| n.as_u64());
+            if long.is_some_and(|x| x > 9_007_199_254_740_991) {
+                *v = Value::String(n.to_string());
+            }
+        }
+        Value::Array(a) => a.iter_mut().for_each(keep_digits),
+        Value::Object(o) => o
+            .iter_mut()
+            .filter(|(k, _)| k.as_str() != "option")
+            .for_each(|(_, x)| keep_digits(x)),
+        _ => {}
+    }
 }
 
 /// `</script` in any letter case becomes `<\/script`, so embedded JS cannot end its element.

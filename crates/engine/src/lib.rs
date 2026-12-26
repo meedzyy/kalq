@@ -7,6 +7,7 @@ mod convert;
 mod dates;
 mod excel_cells;
 mod extensions;
+mod long;
 #[cfg(test)]
 mod network_tests;
 mod register;
@@ -27,6 +28,7 @@ pub use duckdb::InterruptHandle;
 // re-exported: other crates get the constructor-free [`Conn`] handle.
 pub use duckdb::{vscalar, Appender, Error as DbError, Params, Result as DbResult, Row, Statement};
 pub use kalq_core::{paths, Error, Result, DATABASE_UNAVAILABLE, MAIN_STACK_BYTES};
+pub use long::compare_sql;
 pub use register::is_url;
 pub use snapshot::project_subdir;
 pub use sqltype::checked_type;

@@ -9,7 +9,7 @@ const THIN = " ";
 
 /** Remove binary float artefacts (38558.969999999994 -> 38558.97). */
 export function cleanFloat(v) {
-  return Number.isFinite(v) ? Number(v.toPrecision(12)) : v;
+  return Number.isFinite(v) && !Number.isSafeInteger(v) ? Number(v.toPrecision(12)) : v;
 }
 
 const trueMinus = (s) => (s.startsWith("-") ? MINUS + s.slice(1) : s);
@@ -156,4 +156,12 @@ export function importDatesNote(res) {
   const dates = Array.isArray(res?.dates) ? res.dates : [];
   if (!dates.length) return "";
   return "dates: " + dates.map((d) => `${d.column} ${DATE_ORDER_LABEL[d.order] || d.order}`).join(", ");
+}
+
+/** Import warnings about single columns ("column 'id': …"), at most three. */
+export function importWarningsNote(res) {
+  const all = (Array.isArray(res?.warnings) ? res.warnings : []).filter((w) => typeof w === "string" && w.includes(", column '"));
+  const shown = all.slice(0, 3).map((w) => w.replace(/^table '.*?', /, ""));
+  if (all.length > 3) shown.push(`and ${all.length - 3} more`);
+  return shown.join("; ");
 }
