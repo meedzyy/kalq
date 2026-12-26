@@ -206,7 +206,7 @@ def main():
         said = []
         bad = []
         for name, (rows, count, question, answer) in TABLES.items():
-            told = {"row_count": count}
+            told = None
             if first:
                 file = out / f"{name}.xlsx"
                 xlsx(file, rows)
@@ -214,9 +214,9 @@ def main():
             really = call(state["url"], state["token"], "/api/query",
                           json.dumps({"sql": f"SELECT count(*) FROM {name}"}).encode())["rows"][0][0]
             got = call(state["url"], state["token"], "/api/query", json.dumps({"sql": question}).encode())["rows"][0][0]
-            line = f"{name}: told {told.get('row_count')}, really {really}, file {count}; answer {got}, expected {answer}"
+            line = f"{name}: told {told.get('row_count') if told else "(not imported again)"}, really {really}, file {count}; answer {got}, expected {answer}"
             said.append(line)
-            if told.get("row_count") != count or not same(really, count) or not same(got, answer):
+            if (told and told.get("row_count") != count) or not same(really, count) or not same(got, answer):
                 bad.append(line)
         run.say("\n".join(said))
         assert not bad, "; ".join(bad)
@@ -243,7 +243,9 @@ def main():
     def again():
         # A second start while the first runs must end by itself and leave the first alone.
         second = subprocess.Popen([str(state["exe"])], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        second.wait(timeout=60)
+        code = second.wait(timeout=60)
+        assert code == 0, f"the second start ended with code {code}"
+        assert state["proc"].poll() is None, "the second start took the first one down"
         tables(first=False)
         smoke.kill_tree(state["proc"].pid)
         time.sleep(2)

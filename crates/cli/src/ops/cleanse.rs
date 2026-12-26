@@ -2608,35 +2608,36 @@ pub fn check_name(name: &str) -> Result<()> {
     }
 }
 
-fn read_yaml(p: &std::path::Path) -> Option<serde_yaml::Value> {
-    std::fs::read_to_string(p)
-        .ok()
-        .and_then(|t| serde_yaml::from_str(&t).ok())
-}
-
-fn legacy_queries_of(v: &serde_yaml::Value) -> Vec<QueryDef> {
-    v.get("queries")
-        .and_then(|q| serde_json::to_value(q).ok())
-        .and_then(|j| serde_json::from_value::<Vec<QueryDef>>(j).ok())
-        .unwrap_or_default()
+/// The queries in an old `.queries.yaml`: a list, alone or under `queries:`.
+fn legacy_queries(text: &str) -> std::result::Result<Vec<QueryDef>, String> {
+    let all: serde_yaml::Value = serde_yaml::from_str(text).map_err(|e| e.to_string())?;
+    let list = all.get("queries").cloned().unwrap_or(all);
+    if list.is_null() {
+        return Ok(vec![]);
+    }
+    let list = serde_json::to_value(list).map_err(|e| e.to_string())?;
+    serde_json::from_value(list).map_err(|e| e.to_string())
 }
 
 /// One-time migration from the obsolete `.queries.yaml` sidecar into typed `project.yaml`.
+/// The old file is renamed, not deleted; one that can't be read stays as it is, with a warning.
 pub(super) fn migrate(ctx: &mut Ctx) -> Result<()> {
     let side = ctx.project.dir.join(LEGACY_SIDECAR);
     if !side.exists() || ctx.read_only {
         return Ok(());
     }
-    let old = read_yaml(&side)
-        .map(|v| {
-            let wrapped = v
-                .get("queries")
-                .cloned()
-                .map(|q| serde_yaml::Value::Mapping([("queries".into(), q)].into_iter().collect()))
-                .unwrap_or(v);
-            legacy_queries_of(&wrapped)
-        })
-        .unwrap_or_default();
+    let old = match std::fs::read_to_string(&side)
+        .map_err(|e| e.to_string())
+        .and_then(|text| legacy_queries(&text))
+    {
+        Ok(old) => old,
+        Err(e) => {
+            ctx.warnings.push(format!(
+                "the old saved queries in {LEGACY_SIDECAR} could not be read, so they are missing here; the file was left as it is ({e})"
+            ));
+            return Ok(());
+        }
+    };
     let mut changed = false;
     for q in old {
         if !ctx
@@ -2652,7 +2653,16 @@ pub(super) fn migrate(ctx: &mut Ctx) -> Result<()> {
     if changed {
         ctx.project.save()?;
     }
-    let _ = std::fs::remove_file(&side);
+    let free = (1..1000)
+        .map(|n| match n {
+            1 => format!("{LEGACY_SIDECAR}.old"),
+            n => format!("{LEGACY_SIDECAR}.old{n}"),
+        })
+        .map(|name| ctx.project.dir.join(name))
+        .find(|p| !p.exists());
+    if let Some(free) = free {
+        let _ = std::fs::rename(&side, free);
+    }
     Ok(())
 }
 

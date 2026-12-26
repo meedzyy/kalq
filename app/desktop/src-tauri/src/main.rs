@@ -4,8 +4,8 @@
 use std::{
     path::{Path, PathBuf},
     sync::{
-        atomic::{AtomicUsize, Ordering},
-        mpsc, Mutex,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        mpsc, Arc, Mutex, RwLock,
     },
 };
 use tauri::{
@@ -21,7 +21,12 @@ fn current_window(app: &tauri::AppHandle) -> Option<tauri::WebviewWindow> {
     app.webview_windows().into_values().next()
 }
 
-type Reply = mpsc::Sender<Result<String, String>>;
+/// The project as the running server holds it; every change goes through this one copy.
+type Shared = Arc<RwLock<kalq_cli::ops::Ctx>>;
+type Reply = mpsc::Sender<Result<(String, Shared), String>>;
+/// A file is being linked; the project must not be opened a second time until that is done.
+static LINKING: AtomicBool = AtomicBool::new(false);
+const BUSY: &str = "Kalq is still adding your file. Please try again when its table is there.";
 /// What the server thread is asked to do. A new project's server runs beside the old one until
 /// its window is there (`Settle(true)`) or could not be made (`Settle(false)`).
 enum Ask {
@@ -32,6 +37,9 @@ struct Server(mpsc::Sender<Ask>);
 struct Projects {
     recent: Vec<PathBuf>,
     config: PathBuf,
+    /// The project in the window, with its folder.
+    shared: Option<Shared>,
+    folder: Option<PathBuf>,
 }
 
 fn remember(recent: &mut Vec<PathBuf>, path: PathBuf) {
@@ -74,19 +82,12 @@ fn project_root(picked: &Path) -> Result<PathBuf, String> {
     }
 }
 
-/// The project shown in the window: the most recently opened one.
-fn current_project(app: &tauri::AppHandle) -> Option<PathBuf> {
-    app.state::<Mutex<Projects>>()
-        .lock()
-        .unwrap()
-        .recent
-        .first()
-        .cloned()
-}
-
-/// Register `file` as a table of `project` without copying it (large files stay where they are).
-fn link_file(project: &Path, file: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    let mut ctx = kalq_cli::ops::Ctx::open(project, &kalq_engine::EngineConfig::default(), false)?;
+/// Register `file` as a table without copying it (large files stay where they are). `project` is
+/// the copy the server itself works on, so that nothing saved in the window meanwhile is lost.
+fn link_file(project: &Shared, file: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let mut ctx = project
+        .write()
+        .map_err(|_| "The project is no longer available. Close Kalq and start it again.")?;
     kalq_cli::ops::import(
         &mut ctx,
         &kalq_cli::ops::ImportArgs {
@@ -128,8 +129,8 @@ fn worker() -> Server {
                     }
                 };
                 let result = runtime
-                    .block_on(kalq_server::start(&path, 0))
-                    .map(|(addr, token, task)| {
+                    .block_on(kalq_server::start_shared(&path, 0))
+                    .map(|(addr, token, task, shared)| {
                         if let Some(old) = waiting.replace(task) {
                             old.abort();
                         }
@@ -151,22 +152,22 @@ fn worker() -> Server {
 /// The example project in `dir`; made if there is none that can be opened. The work (a first
 /// import) runs on a thread of its own with 8 MiB: Windows gives the window's thread only 1 MiB.
 fn sample(dir: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
-    sample_beside(dir, None)
+    example(dir, false)
 }
 
-/// Like [`sample`], but never the project `avoid` (one that has just failed to open).
-fn sample_beside(dir: &Path, avoid: Option<&Path>) -> Result<PathBuf, Box<dyn std::error::Error>> {
+/// Like [`sample`]; with `fresh` always a new one, whatever is there already.
+fn example(dir: &Path, fresh: bool) -> Result<PathBuf, Box<dyn std::error::Error>> {
     std::thread::scope(|scope| {
         std::thread::Builder::new()
             .stack_size(kalq_engine::MAIN_STACK_BYTES)
-            .spawn_scoped(scope, || make_sample(dir, avoid).map_err(|e| e.to_string()))?
+            .spawn_scoped(scope, || make_sample(dir, fresh).map_err(|e| e.to_string()))?
             .join()
             .map_err(|_| "the sample project could not be made".to_string())?
             .map_err(Into::into)
     })
 }
 
-fn make_sample(dir: &Path, avoid: Option<&Path>) -> Result<PathBuf, Box<dyn std::error::Error>> {
+fn make_sample(dir: &Path, fresh: bool) -> Result<PathBuf, Box<dyn std::error::Error>> {
     std::fs::create_dir_all(dir)?;
     for n in 1..1000 {
         let path = dir.join(match n {
@@ -177,10 +178,7 @@ fn make_sample(dir: &Path, avoid: Option<&Path>) -> Result<PathBuf, Box<dyn std:
         match std::fs::create_dir(&path) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                let avoided = avoid.is_some_and(|a| {
-                    a == path || kalq_engine::paths::canonical(&path).is_ok_and(|p| p == a)
-                });
-                if !avoided && kalq_server::SourceProject::load(&path).is_ok() {
+                if !fresh && kalq_server::SourceProject::load(&path).is_ok() {
                     return Ok(path);
                 }
                 continue;
@@ -274,12 +272,30 @@ fn menu(app: &tauri::AppHandle) -> tauri::Result<()> {
 }
 
 fn open(app: &tauri::AppHandle, path: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
+    if LINKING.load(Ordering::SeqCst) {
+        return Err(BUSY.into());
+    }
     let path = kalq_engine::paths::canonical(&path)?;
+    // Already in the window: show it afresh. Two servers on one project would undo each other.
+    if app
+        .state::<Mutex<Projects>>()
+        .lock()
+        .unwrap()
+        .folder
+        .as_ref()
+        == Some(&path)
+    {
+        if let Some(w) = current_window(app) {
+            w.reload()?;
+            return Ok(());
+        }
+    }
     // Preserve the typed project error before the worker serialises errors for its channel.
     kalq_server::SourceProject::load(&path)?;
     let (tx, rx) = mpsc::channel();
     app.state::<Server>().0.send(Ask::Open(path.clone(), tx))?;
-    let url: tauri::Url = rx.recv()?.map_err(std::io::Error::other)?.parse()?;
+    let (url, shared) = rx.recv()?.map_err(std::io::Error::other)?;
+    let url: tauri::Url = url.parse()?;
     // Each replacement gets a new immutable allowed origin, revoking the old server.
     // Window destruction is asynchronous, so a reused label can still be registered when
     // the replacement is built: give every project window a fresh label, build it first
@@ -307,16 +323,24 @@ fn open(app: &tauri::AppHandle, path: PathBuf) -> Result<(), Box<dyn std::error:
     let built = builder.build();
     app.state::<Server>().0.send(Ask::Settle(built.is_ok()))?;
     built?;
+    // The project is open: whatever fails from here on must not be told as "could not open".
     for w in old {
-        w.destroy()?;
+        let _ = w.destroy();
     }
     {
         let state = app.state::<Mutex<Projects>>();
         let mut state = state.lock().unwrap();
+        state.shared = Some(shared);
+        state.folder = Some(path.clone());
         remember(&mut state.recent, path);
-        std::fs::write(&state.config, serde_json::to_vec_pretty(&state.recent)?)?;
+        let list = serde_json::to_vec_pretty(&state.recent)?;
+        if let Err(e) = std::fs::write(&state.config, list) {
+            eprintln!("the list of recent projects was not saved: {e}");
+        }
     }
-    menu(app)?;
+    if let Err(e) = menu(app) {
+        eprintln!("the menu was not renewed: {e}");
+    }
     Ok(())
 }
 
@@ -401,7 +425,12 @@ fn main() {
                         first.display()
                     )
                 });
-            app.manage(Mutex::new(Projects { recent, config }));
+            app.manage(Mutex::new(Projects {
+                recent,
+                config,
+                shared: None,
+                folder: None,
+            }));
             app.manage(worker());
             let path = match last {
                 Some(p) => p,
@@ -417,13 +446,13 @@ fn main() {
                     app.handle().exit(0);
                 } else {
                     // A damaged last project must not keep Kalq from starting.
-                    let example =
-                        sample_beside(&storage_dir(app.handle(), false)?, Some(path.as_path()))?;
-                    open(app.handle(), example)?;
+                    let made =
+                        example(&storage_dir(app.handle(), false)?, true)?;
+                    open(app.handle(), made)?;
                     report(
                         app.handle(),
                         format!(
-                            "Kalq could not open {}:\n{error}\n\nNothing in it was changed. You see an example project instead.",
+                            "Kalq could not open {}:\n{error}\n\nYou see a new example project instead. Your own is still in its folder.",
                             path.display()
                         ),
                     );
@@ -475,41 +504,38 @@ fn main() {
                         )
                         .pick_file(move |selected| {
                             let Some(selected) = selected else { return };
-                            // The window rests meanwhile: a change saved in it now could be lost.
-                            let window = current_window(&app);
-                            if let Some(w) = &window {
-                                let _ = w.set_enabled(false);
+                            let project =
+                                app.state::<Mutex<Projects>>().lock().unwrap().shared.clone();
+                            let Some(project) = project else {
+                                return report(&app, "Open a project before linking a data file.");
+                            };
+                            if LINKING.swap(true, Ordering::SeqCst) {
+                                return report(&app, BUSY);
                             }
                             // Import off the main thread: a first snapshot of a huge file takes a while.
-                            let _ = std::thread::Builder::new()
+                            let spawned = std::thread::Builder::new()
                                 .stack_size(kalq_engine::MAIN_STACK_BYTES)
                                 .spawn(move || {
-                                    let result =
-                                        (|| -> Result<PathBuf, Box<dyn std::error::Error>> {
-                                            let file = selected
-                                                .into_path()
-                                                .map_err(std::io::Error::other)?;
-                                            let project = current_project(&app).ok_or(
-                                                "Open a project before linking a data file.",
-                                            )?;
-                                            link_file(&project, &file)?;
-                                            Ok(project)
-                                        })()
-                                        .map_err(|e| e.to_string());
-                                    let handle = app.clone();
-                                    let _ = app.run_on_main_thread(move || {
-                                        // Reopen so the running server picks up the new table.
-                                        let result = result.and_then(|project| {
-                                            open(&handle, project).map_err(|e| e.to_string())
+                                    let result = selected
+                                        .into_path()
+                                        .map_err(|e| e.to_string())
+                                        .and_then(|file| {
+                                            link_file(&project, &file).map_err(|e| e.to_string())
                                         });
-                                        if let Err(e) = result {
-                                            if let Some(w) = window {
-                                                let _ = w.set_enabled(true);
+                                    LINKING.store(false, Ordering::SeqCst);
+                                    match result {
+                                        // The page asks the same server again and shows the new table.
+                                        Ok(()) => {
+                                            if let Some(w) = current_window(&app) {
+                                                let _ = w.reload();
                                             }
-                                            report(&handle, e);
                                         }
-                                    });
+                                        Err(e) => report(&app, e),
+                                    }
                                 });
+                            if spawned.is_err() {
+                                LINKING.store(false, Ordering::SeqCst);
+                            }
                         });
                 }
                 "open" | "new" => {
@@ -594,7 +620,20 @@ mod tests {
         let outside = tempfile::tempdir().unwrap();
         let big = outside.path().join("events.csv");
         std::fs::write(&big, "id,kind\n1,a\n2,b\n").unwrap();
-        link_file(&project, &big).unwrap();
+        let server = worker();
+        let (tx, rx) = mpsc::channel();
+        server.0.send(Ask::Open(project.clone(), tx)).unwrap();
+        let (_, shared) = rx.recv().unwrap().unwrap();
+        // Something the page saves before and after must survive the link.
+        let note = |text: &str| {
+            let mut ctx = shared.write().unwrap();
+            ctx.project.name.push_str(text);
+            ctx.project.save().unwrap();
+        };
+        note(" one");
+        link_file(&shared, &big).unwrap();
+        note(" two");
+        drop(shared);
         let ctx = kalq_cli::ops::Ctx::open(&project, &kalq_engine::EngineConfig::default(), false)
             .unwrap();
         let table = ctx
@@ -603,6 +642,11 @@ mod tests {
             .iter()
             .find(|t| t.name == "events")
             .expect("linked table registered");
+        assert!(
+            ctx.project.name.ends_with(" one two"),
+            "{}",
+            ctx.project.name
+        );
         assert_eq!(
             std::path::Path::new(table.source.path.as_deref().unwrap()),
             kalq_engine::paths::canonical(&big).unwrap()
@@ -647,7 +691,7 @@ mod tests {
         let server = worker();
         let (tx, rx) = mpsc::channel();
         server.0.send(Ask::Open(project, tx)).unwrap();
-        let url: tauri::Url = rx.recv().unwrap().unwrap().parse().unwrap();
+        let url: tauri::Url = rx.recv().unwrap().unwrap().0.parse().unwrap();
         let (tx, rx) = mpsc::channel();
         server
             .0
@@ -663,7 +707,7 @@ mod tests {
         let (tx, rx) = mpsc::channel();
         let other = sample(&dir.path().join("other")).unwrap();
         server.0.send(Ask::Open(other, tx)).unwrap();
-        let second: tauri::Url = rx.recv().unwrap().unwrap().parse().unwrap();
+        let second: tauri::Url = rx.recv().unwrap().unwrap().0.parse().unwrap();
         assert!(up(&url) && up(&second));
         server.0.send(Ask::Settle(false)).unwrap();
         for _ in 0..100 {
@@ -713,6 +757,6 @@ mod tests {
             std::fs::read_to_string(second.join("sales.csv")).unwrap(),
             "mine"
         );
-        assert_ne!(sample_beside(dir.path(), Some(&third)).unwrap(), third);
+        assert_ne!(example(dir.path(), true).unwrap(), third);
     }
 }
