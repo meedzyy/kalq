@@ -496,14 +496,28 @@ impl Engine {
         );
         let mut overrides = std::collections::BTreeMap::new();
         let mut warnings = Vec::new();
+        // BIGNUM (40 digits and more) has no form of its own outside DuckDB: text, as in a snapshot.
+        let (big, candidates): (Vec<_>, Vec<_>) =
+            candidates.into_iter().partition(|(_, ty)| ty == "BIGNUM");
+        overrides.extend(big.into_iter().map(|(c, _)| (c, "VARCHAR".to_string())));
         let failed = snapshot::count_failures(self, &raw, &candidates)?;
         for ((name, ty), count) in candidates.iter().zip(failed) {
-            // BIGNUM (40 digits and more) has no form of its own outside DuckDB: text, as in a snapshot.
-            if count > 0 || ty == "BIGNUM" {
+            if count > 0 {
                 overrides.insert(name.clone(), "VARCHAR".to_string());
-                if ty != "BOOLEAN" && count > 0 {
+                if ty != "BOOLEAN" {
                     warnings.push(snapshot::lost_warning(&t.name, name, ty, count));
                 }
+            }
+        }
+        let doubles: Vec<String> = candidates
+            .iter()
+            .filter(|(c, ty)| ty == "DOUBLE" && !overrides.contains_key(c))
+            .map(|(c, _)| c.clone())
+            .collect();
+        if !doubles.is_empty() {
+            let counts = self.count_rounded(&raw, &doubles)?;
+            for (c, n) in doubles.iter().zip(counts).filter(|(_, n)| *n > 0) {
+                warnings.push(crate::long::rounded_warning(&t.name, c, n));
             }
         }
         Ok((overrides, warnings))

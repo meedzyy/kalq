@@ -1285,6 +1285,24 @@ fn rounded_long_numbers_are_reported() {
         said.contains("column 'id'") && said.contains("rounded"),
         "{said}"
     );
+    let path = d.path().join("j.json");
+    std::fs::write(&path, r#"[{"id":10000000000000000001},{"id":0.5}]"#).unwrap();
+    ops::import(
+        &mut ctx,
+        &ImportArgs {
+            path: path.display().to_string(),
+            name: Some("J".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(
+        ctx.warnings
+            .iter()
+            .any(|w| w.contains("'J', column 'id'") && w.contains("quotes")),
+        "{:?}",
+        ctx.warnings
+    );
     let quiet = import_text(
         d.path(),
         &mut ctx,
