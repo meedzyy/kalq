@@ -2250,6 +2250,7 @@ fn column_json(s: &Stat, n: i64) -> Value {
         "date_ambiguous": s.ambiguous,
         "integral": s.integral,
         "decimal": s.decimal.to_string(),
+        "decimal_open": s.decimal_open,
         "rows": n,
         "nulls": n - s.nn,
         "blanks": s.blanks,
@@ -2528,11 +2529,11 @@ pub fn suggest_sql(ctx: &Ctx, base: &str) -> Result<Value> {
                 push(
                     "numbers_as_text",
                     Some(c),
-                    json!({"op": "change_type", "column": c, "to": to, "decimal": s.decimal.to_string(), "on_error": "null"}),
+                    json!({"op": "change_type", "column": c, "to": to, "decimal": s.decimal, "on_error": "null"}),
                     format!(
                         "Convert {c} from text to {to} ({:.1}% valid{})",
                         s.valid_pct_of_nonblank(),
-                        if s.decimal == ',' {
+                        if s.decimal == "," {
                             "; the comma is read as the decimal sign"
                         } else if s.decimal_open {
                             "; check the decimal sign: 1,234 is read as 1234, and 1.234 as a little more than 1"
@@ -2683,6 +2684,8 @@ struct Cols {
     inferred: String,
     date_format: Option<String>,
     ambiguous: bool,
+    decimal: String,
+    decimal_open: bool,
     integral: bool,
     valid: i64,
     empty: i64,
@@ -2714,6 +2717,8 @@ impl Cols {
             inferred: c["inferred_type"].as_str().unwrap_or("").into(),
             date_format: c["date_format"].as_str().map(String::from),
             ambiguous: c["date_ambiguous"].as_bool().unwrap_or(false),
+            decimal: c["decimal"].as_str().unwrap_or(".").to_string(),
+            decimal_open: c["decimal_open"].as_bool().unwrap_or(false),
             integral: c["integral"].as_bool().unwrap_or(false),
             valid: c["valid"].as_i64().unwrap_or(0),
             empty,
