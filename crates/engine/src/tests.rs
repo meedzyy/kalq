@@ -265,6 +265,7 @@ fn xlsx_fallback_reads_dates_and_messy_headings() {
     ws.write_number(1, 6, 100.0).unwrap();
     ws.write_string(2, 6, "A12").unwrap();
     // `=IF(…,"",…)` leaves empty text beside a number.
+    ws.set_formula_result_default(""); // the library's own default is "0"
     let f = |r: &str| rust_xlsxwriter::Formula::new("=IF(A2>0,\"\",5)").set_result(r);
     ws.write_formula(1, 7, f("")).unwrap();
     ws.write_formula(2, 7, f("5")).unwrap();
@@ -302,6 +303,10 @@ fn xlsx_fallback_reads_dates_and_messy_headings() {
             "SELECT concat_ws('|', CAST(max(day) AS VARCHAR), CAST(min(\"at\") AS VARCHAR), min(mixed), min(code)) FROM X"
         ),
         "2026-12-25|2026-07-01 08:30:00|2026-07-01|100"
+    );
+    assert_eq!(
+        scalar(&e, "SELECT COUNT(*) FROM X WHERE maybe IS NULL"),
+        json!(1)
     );
     let notes = e.take_warnings().join("\n");
     for part in [

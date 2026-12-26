@@ -1236,7 +1236,7 @@ pub(crate) fn load_xlsx_fallback(e: &Engine, target: &str, path: &str, t: &Table
     }
     if first.iter().flatten().any(|c| c.note.is_some()) {
         notes.push(format!(
-            "table '{}': a heading is a date that Kalq cannot read as Excel shows it; it stays as Excel stores it",
+            "table '{}': Kalq cannot show one of the headings the way Excel does, and uses the value Excel stores",
             t.name
         ));
     }
