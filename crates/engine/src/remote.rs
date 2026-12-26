@@ -376,7 +376,7 @@ impl RemoteTable {
             Format::Postgres => vec!["postgres"],
             #[cfg(feature = "db-connect")]
             Format::Mysql => vec!["mysql"],
-            _ => vec!["httpfs"],
+            _ => vec![],
         }
     }
 }

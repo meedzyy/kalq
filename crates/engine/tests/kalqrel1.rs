@@ -2453,12 +2453,12 @@ fn hostile_values_never_become_sql_or_extension_loads() {
         .unwrap();
     assert_eq!(cols.rows[0][0], json!(header_a));
     assert_eq!(cols.rows[1][0], json!(header_b));
-    // The ready inspection engine never installs: the smuggled URL source finds no httpfs.
+    // A web address is refused before anything could fetch it.
     let err = inspection
         .register_table(&project, &url_defs[0])
-        .expect_err("no httpfs on a ready inspection engine")
+        .expect_err("a web address is refused")
         .to_string();
-    assert!(err.contains("httpfs"), "{err}");
+    assert!(err.contains("web addresses"), "{err}");
     // Sanity: nothing was written to HOME and no extension file exists in the guard directory.
     assert!(tree(&PathBuf::from(setting(&inspection, "extension_directory"))).is_empty());
     assert!(tree(home.path()).is_empty());

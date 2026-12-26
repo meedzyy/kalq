@@ -242,15 +242,20 @@ fn xlsx_keeps_rows_after_an_empty_row() {
     let ws = wb.add_worksheet();
     ws.write_string(0, 0, "n").unwrap();
     ws.write_string(0, 1, "v").unwrap();
+    ws.write_string(0, 2, "day").unwrap();
     for (row, n) in [(1, 1.0), (2, 2.0), (4, 3.0), (7, 4.0)] {
         ws.write_number(row, 0, n).unwrap();
         ws.write_number(row, 1, n).unwrap();
+        ws.write_string(row, 2, "03/04/2026").unwrap();
     }
     ws.write_string(8, 1, "PASS").unwrap();
     wb.save(d.path().join("gap.xlsx")).unwrap();
     let mut t = td("X", "gap.xlsx", Format::Xlsx, None);
     let e = Engine::open(&proj(d.path(), vec![t.clone()])).unwrap();
+    assert_eq!(scalar(&e, "SELECT COUNT(*) FROM X"), json!(8));
     assert_eq!(scalar(&e, "SELECT SUM(n) FROM X"), json!(10.0));
+    assert_eq!(col_type(&e, "X", "day"), "DATE");
+    assert_eq!(scalar(&e, "SELECT COUNT(day) FROM X"), json!(4));
     assert_eq!(scalar(&e, "SELECT COUNT(v) FROM X"), json!(5));
     assert_eq!(col_type(&e, "X", "v"), "VARCHAR");
     assert!(std::fs::read_dir(e.ext_guard.path())

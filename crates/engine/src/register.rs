@@ -438,7 +438,7 @@ impl Engine {
         crate::refuse_database(t)?;
         let l = self.project_source(&resolve_loc(project, t)?)?;
         check_folder_name(self, &l)?;
-        maybe_httpfs(self, &l)?;
+        refuse_web(&l)?;
         if snapshot::eligible(self, t, &l) {
             let snap = snapshot::ensure(self, project, t, &l)?;
             // Columns converted to dates are Kalq's to type, never persisted as text.
@@ -762,7 +762,7 @@ pub(crate) fn register(e: &Engine, project: &Project, t: &TableDef) -> Result<()
             if snapshot::eligible(e, t, &l) {
                 return snapshot_view(&l);
             }
-            maybe_httpfs(e, &l)?;
+            refuse_web(&l)?;
             let rl = snapshot::reader_pattern(&l);
             // Text dates are read as text and converted by Kalq in the view (see `dates`).
             // Remote files are not sampled for them.
@@ -817,7 +817,7 @@ pub(crate) fn register(e: &Engine, project: &Project, t: &TableDef) -> Result<()
         Format::Parquet => {
             let l = loc(t)?;
             check_folder_name(e, &l)?;
-            maybe_httpfs(e, &l)?;
+            refuse_web(&l)?;
             let args = opt_args(t, READER_SKIP, &[])?;
             view(format!(
                 "SELECT * FROM read_parquet({}{args})",
@@ -830,7 +830,7 @@ pub(crate) fn register(e: &Engine, project: &Project, t: &TableDef) -> Result<()
             if snapshot::eligible(e, t, &l) {
                 return snapshot_view(&l);
             }
-            maybe_httpfs(e, &l)?;
+            refuse_web(&l)?;
             let fmt = match t.format {
                 Format::Ndjson => "'newline_delimited'",
                 _ => "'auto'",
@@ -1115,13 +1115,13 @@ fn attach_database(
     Ok(())
 }
 
-fn maybe_httpfs(e: &Engine, loc: &str) -> Result<()> {
+/// Reading a web address would need a downloaded program part, so it is refused on every engine,
+/// whatever extensions the computer happens to have.
+fn refuse_web(loc: &str) -> Result<()> {
     if is_url(loc) {
-        e.ensure_ext("httpfs").map_err(|er| {
-            Error::Engine(format!(
-                "Kalq does not read web addresses in this version. Download the file with your browser and import it from your computer ({er})"
-            ))
-        })?;
+        return Err(Error::Engine(
+            "Kalq does not read web addresses in this version. Download the file with your browser and import it from your computer".into(),
+        ));
     }
     Ok(())
 }
