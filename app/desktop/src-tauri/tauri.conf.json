@@ -12,6 +12,7 @@
     "active": true,
     "targets": ["dmg", "app", "nsis", "deb", "appimage"],
     "shortDescription": "Tables, formulas and charts on your own computer",
+    "macOS": { "signingIdentity": "-" },
     "windows": {
       "webviewInstallMode": { "type": "skip" },
       "nsis": { "installMode": "currentUser" }

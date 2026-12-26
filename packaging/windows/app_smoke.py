@@ -116,7 +116,9 @@ def call(url, token, path, body, kind="application/json"):
     request = urllib.request.Request(url + path, data=body, method="POST",
                                      headers={"x-kalq-token": token, "Content-Type": kind})
     with urllib.request.urlopen(request, timeout=120) as r:
-        return json.loads(r.read())
+        answer = json.loads(r.read())
+    assert answer.get("ok") and "data" in answer, answer
+    return answer["data"]
 
 
 def upload(url, token, file, table):

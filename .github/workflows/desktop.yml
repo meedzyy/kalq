@@ -59,6 +59,23 @@ jobs:
           test -s files.txt
           mkdir -p app-out && xargs -0 -I{} cp {} app-out/ < files.txt
           python -c "import hashlib,pathlib; d=pathlib.Path('app-out'); t=''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+chr(10) for p in sorted(d.iterdir())); (d/'SHA256SUMS').write_text(t,newline=chr(10)); print(t)"
+      # The seal has no name behind it ("-"): it shows that the app is complete, not who made it.
+      - name: Seal, start, example, answer (Mac)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p app-smoke mnt
+          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/mnt" app-out/*.dmg
+          ditto mnt/Kalq.app "$RUNNER_TEMP/Kalq.app" && hdiutil detach mnt
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/Kalq.app"
+          open --stdout "$PWD/app-smoke/mac.log" --stderr "$PWD/app-smoke/mac-errors.log" "$RUNNER_TEMP/Kalq.app"
+          for i in $(seq 60); do grep -q token= app-smoke/mac.log 2>/dev/null && break; sleep 1; done
+          line=$(grep -o 'http://127.0.0.1:[0-9]*/?token=[0-9a-f]*' app-smoke/mac.log | head -1)
+          answer=$(curl -sf -H "x-kalq-token: ${line##*=}" -H 'Content-Type: application/json' -d '{"sql":"SELECT count(*) FROM \"Sales\""}' "${line%%/?*}/api/query")
+          echo "$answer" | tee app-smoke/mac-answer.json
+          python -c "import json,sys; assert int(json.load(open('app-smoke/mac-answer.json'))['data']['rows'][0][0]) == 5"
+          sleep 10; pgrep -x kalq-desktop
+          screencapture -x app-smoke/mac.png || true
       - name: Install, start, read tables, remove (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
