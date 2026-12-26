@@ -1,6 +1,7 @@
 // Reading answers without losing digits of long whole numbers.
 
-const PLAIN = new Set(["option", "kpi"]);
+/** A chart option or the amounts of a KPI tile (a parameter may have these names, too). */
+const isPlain = (k, v) => v !== null && typeof v === "object" && ((k === "option" && !Array.isArray(v)) || (k === "kpi" && "spark" in v));
 
 /** `text` with every whole number that JavaScript would round in quotes; null when there is none. */
 function quoteLong(text) {
@@ -41,6 +42,6 @@ export function parseExact(text) {
 function merge(exact, plain) {
   if (Array.isArray(exact)) return exact.map((v, i) => merge(v, plain[i]));
   if (exact === null || typeof exact !== "object") return exact;
-  for (const k of Object.keys(exact)) exact[k] = PLAIN.has(k) ? plain[k] : merge(exact[k], plain[k]);
+  for (const k of Object.keys(exact)) exact[k] = isPlain(k, plain[k]) ? plain[k] : merge(exact[k], plain[k]);
   return exact;
 }

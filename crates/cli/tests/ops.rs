@@ -1246,6 +1246,11 @@ fn exact_filters_leave_other_cells_alone() {
     ctx.engine
         .exec("CREATE OR REPLACE VIEW Scaled AS SELECT unnest([9007199254740992, 9007199254740993])::DECIMAL(38,1) AS v")
         .unwrap();
+    ctx.engine
+        .exec("CREATE OR REPLACE VIEW Single AS SELECT 9007199254740992::FLOAT AS v")
+        .unwrap();
+    assert_eq!(found(&ctx, "Single", "v", "eq", "9007199254740992"), 1);
+    assert_eq!(found(&ctx, "Single", "v", "eq", "9007199000000000"), 0);
     assert_eq!(found(&ctx, "Scaled", "v", "eq", "9007199254740993"), 1);
     assert_eq!(found(&ctx, "Scaled", "v", "gt", "9007199254740992"), 1);
 }

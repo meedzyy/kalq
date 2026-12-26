@@ -106,9 +106,10 @@ pub fn compare_sql(col: &str, op: &str, val: &str, n: f64) -> String {
     if digits.len() < 16 || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return approx;
     }
+    // A FLOAT shows fewer digits than it holds (9007199000000000.0): compared as DOUBLE.
     let text = format!("trim(CAST({col} AS VARCHAR))");
     format!(
-        "CASE WHEN regexp_full_match({text}, '[+-]?[0-9]+(\\.0*)?') THEN TRY_CAST({text} AS BIGNUM) {op} CAST({} AS BIGNUM) ELSE {approx} END",
+        "CASE WHEN typeof({col}) <> 'FLOAT' AND regexp_full_match({text}, '[+-]?[0-9]+(\\.0*)?') THEN TRY_CAST({text} AS BIGNUM) {op} CAST({} AS BIGNUM) ELSE {approx} END",
         quote_lit(v)
     )
 }

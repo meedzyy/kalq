@@ -875,3 +875,15 @@ fn long_whole_numbers_on_tiles_and_offline_pages() {
     assert!(html.contains(r#""[\"9007199254740993\"]""#));
     assert!(html.contains(r#"[["9007199254740993"]]"#));
 }
+
+/// The same long number as text and as a number would share one result on an offline page.
+#[test]
+fn offline_choices_that_look_alike_are_refused() {
+    let tmp = tempfile::tempdir().unwrap();
+    ops::init(tmp.path(), Some("test")).unwrap();
+    let ctx = ops::Ctx::open(tmp.path(), &EngineConfig::default(), false).unwrap();
+    let d=kalq_core::Dashboard::from_yaml("name: twin\nparameters:\n- {id: k, kind: select, values: [\"9007199254740992\", 9007199254740992], default: \"9007199254740992\"}\npages:\n- id: main\n  tiles:\n  - id: t\n    kind: table\n    sql: SELECT typeof({{k}}) AS t\n").unwrap();
+    put(&ctx, "twin", &d).unwrap();
+    let er = export(&ctx, "twin").unwrap_err();
+    assert!(er.message.contains("same long number"), "{}", er.message);
+}

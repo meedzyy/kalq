@@ -194,6 +194,7 @@ pub(super) fn payload(ctx: &Ctx, name: &str) -> Result<Snapshot> {
                 )));
             }
             let mut keys = Vec::with_capacity(count);
+            let mut combos: Vec<Vec<Value>> = Vec::with_capacity(count);
             let mut jobs = Vec::with_capacity(count);
             for n in 0..count {
                 let mut index = n;
@@ -225,7 +226,16 @@ pub(super) fn payload(ctx: &Ctx, name: &str) -> Result<Snapshot> {
                 // The page looks a selection up by its values as they are in the payload.
                 let mut key = json!(combo);
                 keep_digits(&mut key);
-                keys.push(serde_json::to_string(&key)?);
+                let key = serde_json::to_string(&key)?;
+                let same = keys.iter().position(|k| *k == key);
+                if same.is_some_and(|i| combos[i] != combo) {
+                    return Err(OpError::invalid(format!(
+                        "tile '{}': two choices are the same long number, once as text and once as a number; keep one of them",
+                        t.id
+                    )));
+                }
+                keys.push(key);
+                combos.push(combo.clone());
                 jobs.push(prepare(
                     ctx, &d, &r, t, &resolved, &values, &bindings, &catalog,
                 ));
@@ -424,7 +434,12 @@ fn keep_digits(v: &mut serde_json::Value) {
         Value::Array(a) => a.iter_mut().for_each(keep_digits),
         Value::Object(o) => o
             .iter_mut()
-            .filter(|(k, _)| !matches!(k.as_str(), "option" | "charts" | "kpi"))
+            .filter(|(k, x)| match k.as_str() {
+                // A parameter may have these names too: then it is no object.
+                "option" | "charts" => !x.is_object(),
+                "kpi" => x.get("spark").is_none(),
+                _ => true,
+            })
             .for_each(|(_, x)| keep_digits(x)),
         _ => {}
     }
